@@ -12,6 +12,7 @@ import { Lamps } from '../src/core/lamps.js';
 import { Game } from '../src/core/game.js';
 import { PluginManager } from '../src/core/plugins.js';
 import { storyPlugin } from '../src/core/story.js';
+import ballSave from '../src/plugins/ball-save.js';
 
 const layout = await loadLayout('classic');
 
@@ -227,7 +228,10 @@ for (const id of ids) {
       let still = 0;
       let pullUntil = -1;
       run(ph, 50, (i) => {
-        if (i % 40 === 0) { ph.setFlipper('left', (i / 40) % 3 === 0); ph.setFlipper('right', (i / 40) % 3 === 1); }
+        // half the balls get a player who aims, which sends them to places blind flipping does not
+        if (k % 2) {
+          if (i % 6 === 0) for (const f of ph.flippers.slice(0, 2)) ph.setFlipper(f.def.key, !b.ride && !b.held && b.vy < 0 && Math.abs(b.y - f.def.y - 1.5) < 4.5 && Math.abs(b.x - f.def.x) < 11 && Math.random() < 0.6);
+        } else if (i % 40 === 0) { ph.setFlipper('left', (i / 40) % 3 === 0); ph.setFlipper('right', (i / 40) % 3 === 1); }
         if (!Number.isFinite(b.x) || !Number.isFinite(b.y) || b.x < -3 || b.x > L.width + 3 || b.y > L.length + 3) bad++;
         // a plunge too soft to leave the lane rolls back onto the plunger: pull again, as a player would
         const onPlunger = b.x > L.laneX && b.y < 9 && Math.hypot(b.vx, b.vy) < 2;
@@ -301,6 +305,41 @@ for (const id of ids) {
       check(`${tag} story: an unfinished chapter times out`, started && game.story === null, `started=${started} panel after=${game.story && game.story.name}`);
     }
   }
+}
+
+// ball save: a ball that drains right away is given back once; if it drains again it is lost
+for (const id of ['classic', ...ids]) {
+  const files = id === 'classic' ? null : await readMachineDir(id);
+  const m = files ? machineFromFiles(files) : { layout: await loadLayout('classic') };
+  const own = [];
+  for (const p of files ? files.keys() : []) if (/^plugins\/.*\.js$/.test(p)) own.push((await import(new URL(`../machines/${id}/${p}`, import.meta.url))).default);
+  const bus = new Bus();
+  const lamps = new Lamps(m.layout.lamps);
+  const physics = new Physics(m.layout, (n, e) => bus.emit(n, e));
+  const game = new Game({ bus, physics, lamps, layout: m.layout });
+  const plugins = new PluginManager({ bus, game, physics, lamps, audio: { play() {}, define() {}, removeOwner() {} }, layout: m.layout, getView: () => null }, null);
+  for (const def of [ballSave, ...own]) plugins.register(def);
+  let saves = 0;
+  let endedAt = null;
+  let firstLaunch = null;
+  bus.on('ball:saved', () => saves++);
+  bus.on('ball:end', () => { endedAt ??= game.t; });
+  bus.on('ball:launch', () => { firstLaunch ??= game.t; });
+  game.start();
+  physics.plungerPull(true);
+  let out = 0;
+  for (let i = 0; i < 90 * 60 && endedAt === null; i++) {
+    if (i === 40) physics.plungerPull(false);
+    physics.step(1 / 60);
+    game.update(1 / 60);
+    bus.emit('frame', { dt: 1 / 60, t: game.t });
+    // two seconds after every launch the ball goes straight down the middle
+    out = game.state.mode === 'play' ? out + 1 : 0;
+    if (out === 120) for (const b of [...physics.balls]) { physics.removeBall(b); physics.spawnBall(m.layout.width / 2, 1.5, 0, -50); }
+  }
+  const allowed = Math.max(...[ballSave, ...own].flatMap((d) => d.settings || []).filter((s) => ['seconds', 'save'].includes(s.key)).map((s) => s.default));
+  const lasted = endedAt === null ? Infinity : endedAt - firstLaunch;
+  check(`[${id}] ball save: gives a quick drain back once, then the ball is lost`, saves === 1 && lasted < allowed, `${saves} saves, ball lost ${lasted.toFixed(1)}s after launch (save lasts ${allowed}s)`);
 }
 
 // physics.json really changes the feel: each machine's slope comes from its own file

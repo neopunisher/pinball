@@ -6,6 +6,7 @@
 // standup, drop, rollover, spinner, kicker, eject, ramp, drain, flipper, plunger, nudge):
 //   game:start  game:over  ball:ready  ball:launch  ball:end  ball:lost
 //   before:drain {ball, saved}   score:before {points, source}   score {points, source}
+//   ball:launch {power, relaunch}   (relaunch: a saved ball going back out, not a fresh one)
 //   bank:complete {bank}   lanes:complete   tilt   frame {dt, t}
 
 export class Display {
@@ -123,10 +124,11 @@ export class Game {
     this.serve();
   }
 
-  /** Put a new ball on the plunger (does not consume a ball). */
-  serve() {
+  /** Put a new ball on the plunger (does not consume a ball). `relaunch`: ball save gave this one back. */
+  serve(relaunch = false) {
     this.state.mode = 'ready';
     this.state.launched = false;
+    this.state.relaunch = relaunch;
     this.physics.serve();
     this.bus.emit('ball:ready', { ball: this.state.ball });
   }
@@ -311,7 +313,7 @@ export class Game {
       if (e.phase === 'fire' && this.state.mode === 'ready') {
         this.state.mode = 'play';
         this.state.launched = true;
-        this.bus.emit('ball:launch', { power: e.power });
+        this.bus.emit('ball:launch', { power: e.power, relaunch: this.state.relaunch });
       }
     });
     on('drain', (ball) => {
@@ -320,7 +322,7 @@ export class Game {
       const ev = { ball: ball.ball, saved: false, remaining: this.physics.balls.length };
       this.bus.emit('before:drain', ev);
       if (ev.saved) {
-        this.serve();
+        this.serve(true);
         this.bus.emit('ball:saved', ev);
         return;
       }

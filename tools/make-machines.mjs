@@ -124,11 +124,12 @@ function layoutA({ flip = false, colors, toy, bumpers }) {
     { id: 'rampGuideA', mat: 'metal', pts: [[34.2, 53.5], [34.8, 65]].map(pt) },
     { id: 'rampGuideB', mat: 'metal', pts: [[39.3, 54], [39.3, 66.1]].map(pt) },
     { id: 'backstop', mat: 'metal', pts: [[34.8, 65], [45.2, 67.5]].map(pt) },
+    { id: 'flipGuide', mat: 'metal', pts: [[0, 65.5], [2.2, 61.5]].map(pt) }, // or a ball rests between the side wall and the upper flipper
   );
   t.posts.push({ id: 'gp1', x: X(34.2), y: 53.5, r: 0.5, mat: 'metal' }, { id: 'gp2', x: X(39.3), y: 54, r: 0.5, mat: 'metal' }, { id: 'gp3', x: X(45.2), y: 55, r: 0.5, mat: 'metal' });
   t.flippers.push({ id: 'flipU', x: X(1.6), y: 60, len: 6.6, rBase: 1.5, rTip: 0.9, restDeg: -29.8, upDeg: 29.8, dir: flip ? -1 : 1, key: flip ? 'right' : 'left', power: 0.92 });
   [[41.5, 44.9], [45.7, 49.1], [49.9, 53.3]].forEach(([a, b], i) => t.drops.push({ id: 'd' + (i + 1), bank: 'A', a: [X(1), a], b: [X(1), b], points: 250 }));
-  t.standups.push({ id: 'st1', a: [X(51.2), 38], b: [X(51.2), 42.2], mat: 'plastic', points: 500 }, { id: 'st2', a: [X(51.2), 43.8], b: [X(51.2), 48], mat: 'plastic', points: 500 });
+  t.standups.push({ id: 'st1', a: [X(51.2), 40], b: [X(51.2), 44.2], mat: 'plastic', points: 500 }, { id: 'st2', a: [X(51.2), 45.8], b: [X(51.2), 50], mat: 'plastic', points: 500 });
   for (const [i, [x, y]] of (bumpers || [[17, 84], [31, 82.5], [23.5, 75.5]]).entries()) t.bumpers.push({ id: 'b' + (i + 1), x: X(x), y, r: 2.8, points: 100 });
   t.kickers.push({ id: 'saucer', x: X(42), y: 79, r: 2.5, hold: 0.9, eject: { angleDeg: A(190.7), speed: 180, spread: 0.1 } });
   t.spinners.push({ id: 'spin1', x: X(48.6), y: 62, w: 5.4, h: 2.2 });
@@ -590,7 +591,7 @@ export default {
   setup(api) {
     const colors = ['#ff8fc7', '#7de8ff', '#ffe14a', '#9dff7a', '#c9a2ff'];
     let n = 0;
-    api.on('ball:launch', () => { api.state.saveUntil = Math.max(api.state.saveUntil || 0, api.game.t + api.settings.save); });
+    api.on('ball:launch', (e) => { if (!e.relaunch) api.state.saveUntil = Math.max(api.state.saveUntil || 0, api.game.t + api.settings.save); });
     api.on('bumper', (e) => api.fx.burst(e.x, e.y, { color: colors[n++ % colors.length], count: 14, speed: 70, up: 60 }));
     api.audio.define('squeak', (a) => {
       a.tone({ f: 900, f2: 1900, dur: 0.09, gain: 0.16, type: 'square' });

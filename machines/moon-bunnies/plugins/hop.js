@@ -8,7 +8,7 @@ export default {
   setup(api) {
     const colors = ['#ff8fc7', '#7de8ff', '#ffe14a', '#9dff7a', '#c9a2ff'];
     let n = 0;
-    api.on('ball:launch', () => { api.state.saveUntil = Math.max(api.state.saveUntil || 0, api.game.t + api.settings.save); });
+    api.on('ball:launch', (e) => { if (!e.relaunch) api.state.saveUntil = Math.max(api.state.saveUntil || 0, api.game.t + api.settings.save); });
     api.on('bumper', (e) => api.fx.burst(e.x, e.y, { color: colors[n++ % colors.length], count: 14, speed: 70, up: 60 }));
     api.audio.define('squeak', (a) => {
       a.tone({ f: 900, f2: 1900, dur: 0.09, gain: 0.16, type: 'square' });

@@ -17,7 +17,8 @@
     {"id": "orbitWall", "mat": "metal", "style": "wire", "pts": [[45.2, 55], [45.2, 67.5]]},
     {"id": "rampGuideA", "mat": "metal", "pts": [[34.2, 53.5], [34.8, 65]]},
     {"id": "rampGuideB", "mat": "metal", "pts": [[39.3, 54], [39.3, 66.1]]},
-    {"id": "backstop", "mat": "metal", "pts": [[34.8, 65], [45.2, 67.5]]}
+    {"id": "backstop", "mat": "metal", "pts": [[34.8, 65], [45.2, 67.5]]},
+    {"id": "flipGuide", "mat": "metal", "pts": [[0, 65.5], [2.2, 61.5]]}
   ],
   "posts": [
     {"id": "p1", "x": 14, "y": 43, "r": 1, "mat": "rubber"},
@@ -47,8 +48,8 @@
     {"id": "flipU", "x": 1.6, "y": 60, "len": 6.6, "rBase": 1.5, "rTip": 0.9, "restDeg": -29.8, "upDeg": 29.8, "dir": 1, "key": "left", "power": 0.92}
   ],
   "standups": [
-    {"id": "st1", "a": [51.2, 38], "b": [51.2, 42.2], "mat": "plastic", "points": 500},
-    {"id": "st2", "a": [51.2, 43.8], "b": [51.2, 48], "mat": "plastic", "points": 500}
+    {"id": "st1", "a": [51.2, 40], "b": [51.2, 44.2], "mat": "plastic", "points": 500},
+    {"id": "st2", "a": [51.2, 45.8], "b": [51.2, 50], "mat": "plastic", "points": 500}
   ],
   "drops": [
     {"id": "d1", "bank": "A", "a": [1, 41.5], "b": [1, 44.9], "points": 250},
