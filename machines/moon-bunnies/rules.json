@@ -1,0 +1,165 @@
+{
+  "game": {
+    "balls": 5
+  },
+  "shots": {
+    "ramp": {
+      "on": "ramp",
+      "id": "ramp",
+      "phase": "exit",
+      "lamp": "shotRamp",
+      "name": "LAUNCH THE ROCKET"
+    },
+    "burrow": {
+      "on": "hole",
+      "id": "burrow",
+      "lamp": "shotCenter",
+      "name": "DOWN THE RABBIT HOLE"
+    },
+    "bumper": {
+      "on": "bumper",
+      "name": "BOUNCE ON THE MOON"
+    },
+    "carrot": {
+      "on": "drop",
+      "lamp": "shotDrops",
+      "name": "PICK THE CARROTS"
+    },
+    "orbit": {
+      "on": "spinner",
+      "lamp": "shotOrbit",
+      "name": "SPIN THE STARS"
+    },
+    "bunny": {
+      "on": "bash",
+      "id": "bunny",
+      "name": "BOOP THE BUNNY"
+    }
+  },
+  "story": {
+    "name": "Rocket to the Moon",
+    "description": "Jump down the rabbit hole to start an adventure. There is always one ready, and plenty of time.",
+    "start": "burrow",
+    "autoLight": true,
+    "chapters": [
+      {
+        "id": "carrots",
+        "name": "CARROT PATCH",
+        "lamp": "ch1",
+        "image": "art/chapters/carrots.svg",
+        "intro": [
+          "THE BUNNIES ARE HUNGRY",
+          "PICK THREE CARROTS"
+        ],
+        "time": 90,
+        "shotScore": 2000,
+        "award": 20000,
+        "goals": [
+          {
+            "shot": "carrot",
+            "count": 3,
+            "say": "PICK THE CARROTS"
+          }
+        ],
+        "onStart": [
+          {
+            "ballSave": 30
+          }
+        ]
+      },
+      {
+        "id": "launch",
+        "name": "BLAST OFF",
+        "lamp": "ch2",
+        "image": "art/chapters/launch.svg",
+        "intro": [
+          "FIVE FOUR THREE TWO ONE",
+          "SHOOT THE ROCKET RAMP"
+        ],
+        "time": 90,
+        "shotScore": 3000,
+        "award": 30000,
+        "goals": [
+          {
+            "shot": "ramp",
+            "count": 2,
+            "say": "LAUNCH THE ROCKET"
+          }
+        ],
+        "onStart": [
+          {
+            "ballSave": 30
+          },
+          {
+            "flash": "all",
+            "dur": 1
+          }
+        ]
+      },
+      {
+        "id": "bounce",
+        "name": "MOON BOUNCE",
+        "lamp": "ch3",
+        "image": "art/chapters/bounce.svg",
+        "intro": [
+          "LOW GRAVITY",
+          "BOUNCE ON THE BUMPERS"
+        ],
+        "time": 90,
+        "shotScore": 500,
+        "award": 25000,
+        "goals": [
+          {
+            "shot": "bumper",
+            "count": 15,
+            "say": "BOUNCE"
+          }
+        ],
+        "onStart": [
+          {
+            "ballSave": 30
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "party",
+      "name": "MOON PARTY",
+      "lamp": "finale",
+      "image": "art/chapters/party.svg",
+      "intro": [
+        "EVERYBODY HOP",
+        "TWO BALLS"
+      ],
+      "time": 60,
+      "multiball": 2,
+      "jackpot": {
+        "shots": [
+          "ramp",
+          "burrow",
+          "bunny"
+        ],
+        "value": 10000,
+        "step": 2000
+      },
+      "onStart": [
+        {
+          "ballSave": 40
+        },
+        {
+          "show": "sparkle",
+          "dur": 3
+        }
+      ],
+      "every": {
+        "sec": 3,
+        "do": [
+          {
+            "flash": "all",
+            "dur": 0.2
+          }
+        ]
+      }
+    }
+  }
+}

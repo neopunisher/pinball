@@ -1,0 +1,315 @@
+{
+  "game": {
+    "balls": 3
+  },
+  "shots": {
+    "ramp": {
+      "on": "ramp",
+      "id": "ramp",
+      "phase": "exit",
+      "lamp": "shotRamp",
+      "name": "CLIMB THE STAIRS"
+    },
+    "scoop": {
+      "on": "hole",
+      "id": "scoop",
+      "lamp": "shotScoop",
+      "name": "THE CAVE"
+    },
+    "saucer": {
+      "on": "kicker",
+      "id": "saucer",
+      "lamp": "shotSaucer",
+      "name": "THE LANTERN ROOM"
+    },
+    "orbit": {
+      "on": "spinner",
+      "lamp": "shotOrbit",
+      "name": "SOUND THE HORN"
+    },
+    "drop": {
+      "on": "drop",
+      "lamp": "shotDrops",
+      "name": "SIGNAL S O S"
+    },
+    "bank": {
+      "on": "bank:complete"
+    },
+    "bumper": {
+      "on": "bumper",
+      "name": "RIDE THE SWELL"
+    },
+    "grab": {
+      "on": "magnet",
+      "phase": "grab",
+      "name": "THE KRAKEN"
+    }
+  },
+  "story": {
+    "name": "The Long Night",
+    "description": "Shoot the cave to start a chapter. Finish its goals before the clock runs out; knock down S-O-S to light the next one. Five chapters, then the storm.",
+    "start": "scoop",
+    "qualify": {
+      "shot": "bank",
+      "count": 1,
+      "say": "THE CAVE IS LIT"
+    },
+    "chapters": [
+      {
+        "id": "lamp",
+        "name": "LIGHT THE LAMP",
+        "lamp": "ch1",
+        "image": "art/chapters/lamp.svg",
+        "intro": [
+          "THE LAMP IS OUT",
+          "CLIMB THE STAIRS"
+        ],
+        "time": 50,
+        "ordered": true,
+        "shotScore": 5000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": "ramp",
+            "count": 2,
+            "say": "CLIMB THE STAIRS"
+          },
+          {
+            "shot": "saucer",
+            "count": 1,
+            "say": "LIGHT THE LANTERN"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.3,
+            "color": "#3a66ff"
+          }
+        ],
+        "onComplete": [
+          {
+            "gi": 1
+          },
+          {
+            "show": "radial",
+            "x": 42,
+            "y": 79,
+            "dur": 1.6
+          }
+        ]
+      },
+      {
+        "id": "fog",
+        "name": "FOG BANK",
+        "lamp": "ch2",
+        "image": "art/chapters/fog.svg",
+        "intro": [
+          "SHIPS ARE BLIND",
+          "SOUND THE HORN"
+        ],
+        "time": 45,
+        "shotScore": 600,
+        "award": 40000,
+        "goals": [
+          {
+            "shot": "orbit",
+            "count": 18,
+            "say": "SOUND THE HORN"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.45,
+            "color": "#cfe3ee"
+          },
+          {
+            "sound": "foghorn"
+          }
+        ],
+        "every": {
+          "sec": 9,
+          "do": [
+            {
+              "sound": "foghorn"
+            }
+          ]
+        }
+      },
+      {
+        "id": "ship",
+        "name": "SHIP IN DISTRESS",
+        "lamp": "ch3",
+        "image": "art/chapters/ship.svg",
+        "intro": [
+          "S O S",
+          "LAUNCH THE LIFEBOAT"
+        ],
+        "time": 55,
+        "ordered": true,
+        "shotScore": 4000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": "drop",
+            "count": 3,
+            "say": "ANSWER S O S"
+          },
+          {
+            "shot": "scoop",
+            "count": 1,
+            "say": "LAUNCH THE LIFEBOAT"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.6,
+            "color": "#ff6a4d"
+          },
+          {
+            "flash": "all",
+            "dur": 1
+          }
+        ]
+      },
+      {
+        "id": "kraken",
+        "name": "THE KRAKEN",
+        "lamp": "ch4",
+        "image": "art/chapters/kraken.svg",
+        "intro": [
+          "SOMETHING HAS THE BALL",
+          "BREAK FREE"
+        ],
+        "time": 50,
+        "shotScore": 7500,
+        "award": 75000,
+        "goals": [
+          {
+            "shot": "grab",
+            "count": 2,
+            "say": "FEED THE KRAKEN"
+          },
+          {
+            "shot": "ramp",
+            "count": 1,
+            "say": "ESCAPE UP THE STAIRS"
+          }
+        ],
+        "onStart": [
+          {
+            "magnet": "magnet",
+            "on": true
+          },
+          {
+            "gi": 0.35,
+            "color": "#1fd6b8"
+          }
+        ],
+        "onShot": {
+          "grab": [
+            {
+              "shake": 1.2
+            },
+            {
+              "flash": "slings",
+              "dur": 0.8
+            },
+            {
+              "score": 5000
+            }
+          ]
+        }
+      },
+      {
+        "id": "smugglers",
+        "name": "SMUGGLERS",
+        "lamp": "ch5",
+        "image": "art/chapters/smugglers.svg",
+        "intro": [
+          "LANTERNS IN THE CAVE",
+          "FOLLOW THE TUNNEL"
+        ],
+        "time": 55,
+        "ordered": true,
+        "shotScore": 6000,
+        "award": 80000,
+        "goals": [
+          {
+            "shot": "scoop",
+            "count": 1,
+            "say": "INTO THE CAVE"
+          },
+          {
+            "shot": "saucer",
+            "count": 1,
+            "say": "UP TO THE LANTERN"
+          },
+          {
+            "shot": "orbit",
+            "count": 6,
+            "say": "RAISE THE ALARM"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.4,
+            "color": "#c9a2ff"
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "storm",
+      "name": "THE GREAT STORM",
+      "lamp": "finale",
+      "image": "art/chapters/storm.svg",
+      "intro": [
+        "ALL HANDS",
+        "EVERY SHOT IS A JACKPOT"
+      ],
+      "time": 60,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "ramp",
+          "scoop",
+          "saucer"
+        ],
+        "value": 25000,
+        "step": 5000
+      },
+      "onStart": [
+        {
+          "gi": 0.5,
+          "color": "#9fc4ff"
+        },
+        {
+          "sound": "thunder"
+        },
+        {
+          "ballSave": 20
+        }
+      ],
+      "every": {
+        "sec": 3.5,
+        "do": [
+          {
+            "flash": "all",
+            "dur": 0.35
+          },
+          {
+            "sound": "thunder"
+          },
+          {
+            "shake": 0.5
+          }
+        ]
+      },
+      "onEnd": [
+        {
+          "gi": 1
+        }
+      ]
+    }
+  }
+}

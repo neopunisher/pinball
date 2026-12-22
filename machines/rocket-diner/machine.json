@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "rocket-diner",
+  "name": "Rocket Diner",
+  "version": "1.0.0",
+  "order": 40,
+  "theme": "fun",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "Open all night at the edge of the galaxy. Fast table: a jukebox saucer, a burger to bash, a mixer magnet and a wire-rail ramp over the counter.",
+  "plugins": [
+    "plugins/jukebox.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

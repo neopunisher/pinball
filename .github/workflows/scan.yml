@@ -1,0 +1,34 @@
+# Scans the machines a pull request adds or changes. Nothing from the pull request is run or checked
+# out: the scanner comes from the branch being merged into, and reads the new files out of git as data.
+#
+# A pull request can edit this file to fake a pass, so treat a green tick as a hint. The run that
+# counts is yours, from main, before merging:  npm run scan -- --pr <number>
+name: scan
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Scan
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          # people who can push to this repository may change the game itself; everyone else only machines/
+          TRUSTED: ${{ github.event.pull_request.head.repo.full_name == github.repository && '--trusted-author' || '' }}
+        run: |
+          git fetch --quiet --no-tags origin "+refs/pull/$PR/head:refs/scan/pr"
+          node tools/scan.mjs --pr "$BASE" "$HEAD" $TRUSTED

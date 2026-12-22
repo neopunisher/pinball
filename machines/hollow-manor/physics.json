@@ -1,0 +1,20 @@
+{
+  "tiltDeg": 7.2,
+  "bumper": {
+    "kick": 245
+  },
+  "sling": {
+    "kick": 215
+  },
+  "nudge": {
+    "strength": 28,
+    "limit": 3,
+    "window": 5,
+    "warnings": 1
+  },
+  "magnet": {
+    "strength": 3300,
+    "hold": 1.6,
+    "fling": 210
+  }
+}

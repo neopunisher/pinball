@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "moon-bunnies",
+  "name": "Moon Bunnies",
+  "version": "1.0.0",
+  "order": 30,
+  "theme": "kids",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "Help the bunnies fly their rocket to the moon. Gentle slope, five balls, big bumpers and a rabbit hole that pops you out at the top.",
+  "plugins": [
+    "plugins/hop.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

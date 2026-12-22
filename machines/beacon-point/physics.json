@@ -1,0 +1,17 @@
+{
+  "tiltDeg": 6.8,
+  "flipper": {
+    "upSpeed": 37
+  },
+  "nudge": {
+    "strength": 26,
+    "limit": 3,
+    "window": 4,
+    "warnings": 1
+  },
+  "magnet": {
+    "strength": 2900,
+    "hold": 1.3,
+    "fling": 190
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "palette": {
+    "bg1": "#1a0f2b",
+    "bg2": "#07040d",
+    "line": "#b6ff5a",
+    "accent": "#b6ff5a",
+    "accent2": "#c59bff",
+    "text": "#ece6ff",
+    "ui": "#b6ff5a"
+  },
+  "playfield": {
+    "art": "art/playfield.svg",
+    "font": "Georgia, serif",
+    "glow": 0
+  },
+  "materials": {
+    "wall": {
+      "color": "#15101c",
+      "roughness": 0.7
+    },
+    "rail": {
+      "color": "#aeb4c2",
+      "roughness": 0.25,
+      "metalness": 1
+    },
+    "plastic": {
+      "color": "#3a2a55",
+      "roughness": 0.35
+    },
+    "rubber": {
+      "color": "#101014",
+      "roughness": 0.85
+    },
+    "post": {
+      "color": "#d9d2ee",
+      "roughness": 0.6
+    },
+    "bumperBody": {
+      "color": "#120c1c",
+      "roughness": 0.4,
+      "metalness": 0.6
+    },
+    "bumperCap": {
+      "color": "#d9ffd0",
+      "roughness": 0.3,
+      "emissive": "#66ff3a"
+    },
+    "bumperRing": {
+      "color": "#b6ff5a"
+    },
+    "flipper": {
+      "color": "#e9e4f5",
+      "roughness": 0.4
+    },
+    "flipperRubber": {
+      "color": "#7dff5a"
+    },
+    "sling": {
+      "color": "#6b3fa0",
+      "roughness": 0.7,
+      "emissive": "#3d1f66"
+    },
+    "target": {
+      "color": "#c59bff",
+      "roughness": 0.4,
+      "emissive": "#8a4dff"
+    },
+    "dropTarget": {
+      "color": "#8a94a6",
+      "roughness": 0.8
+    },
+    "cabinet": {
+      "color": "#0d0814",
+      "roughness": 0.5
+    },
+    "ramp": {
+      "color": "#c9a8ff",
+      "roughness": 0.08,
+      "metalness": 0.2,
+      "opacity": 0.42
+    },
+    "ball": {
+      "color": "#c9ced6",
+      "roughness": 0.03,
+      "metalness": 1
+    },
+    "plunger": {
+      "color": "#c9ccd1",
+      "roughness": 0.3,
+      "metalness": 1
+    }
+  },
+  "lighting": {
+    "background": [
+      "#020104",
+      "#0c0714"
+    ],
+    "exposure": 0.9,
+    "env": 0.3,
+    "ambient": {
+      "color": "#b9a6ff",
+      "intensity": 0.3
+    },
+    "key": {
+      "color": "#cfd6ff",
+      "intensity": 1,
+      "pos": [
+        22,
+        90,
+        30
+      ]
+    },
+    "lights": [
+      {
+        "color": "#8cff4a",
+        "intensity": 120,
+        "pos": [
+          26,
+          80,
+          14
+        ],
+        "distance": 60
+      },
+      {
+        "color": "#9b5cff",
+        "intensity": 110,
+        "pos": [
+          26,
+          48,
+          14
+        ],
+        "distance": 55
+      },
+      {
+        "color": "#9b5cff",
+        "intensity": 70,
+        "pos": [
+          26,
+          18,
+          16
+        ],
+        "distance": 55
+      }
+    ],
+    "bloom": {
+      "strength": 0.5,
+      "radius": 0.6,
+      "threshold": 0.9
+    }
+  },
+  "backbox": {
+    "title": "HOLLOW MANOR",
+    "art": "art/backglass.svg",
+    "bg": "#07040d",
+    "fg": "#b6ff5a",
+    "font": "Georgia, serif",
+    "frame": "#3a2a55",
+    "display": {
+      "type": "dmd",
+      "color": "#ff7a1f"
+    }
+  },
+  "sound": {
+    "style": "synth",
+    "root": 50,
+    "scale": "minor",
+    "bright": 0.8,
+    "reverb": 0.42,
+    "bumperPitch": 0.7
+  }
+}

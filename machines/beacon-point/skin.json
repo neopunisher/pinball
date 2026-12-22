@@ -1,0 +1,170 @@
+{
+  "palette": {
+    "bg1": "#0d2a44",
+    "bg2": "#06131f",
+    "line": "#f3e2b3",
+    "accent": "#ffc94a",
+    "accent2": "#ff6a4d",
+    "text": "#fdf3d7",
+    "ui": "#ffc94a"
+  },
+  "playfield": {
+    "art": "art/playfield.svg",
+    "font": "Georgia, serif",
+    "glow": 0
+  },
+  "materials": {
+    "wall": {
+      "color": "#2b1c12",
+      "roughness": 0.6
+    },
+    "rail": {
+      "color": "#d9dde3",
+      "roughness": 0.18,
+      "metalness": 1
+    },
+    "plastic": {
+      "color": "#f2ead0",
+      "roughness": 0.35
+    },
+    "rubber": {
+      "color": "#16181c",
+      "roughness": 0.85
+    },
+    "post": {
+      "color": "#f3f3f3",
+      "roughness": 0.6
+    },
+    "bumperBody": {
+      "color": "#222a38",
+      "roughness": 0.4,
+      "metalness": 0.6
+    },
+    "bumperCap": {
+      "color": "#f5efe0",
+      "roughness": 0.3,
+      "emissive": "#ffb02e"
+    },
+    "bumperRing": {
+      "color": "#ffc94a"
+    },
+    "flipper": {
+      "color": "#f2f2f2",
+      "roughness": 0.4
+    },
+    "flipperRubber": {
+      "color": "#d8262c"
+    },
+    "sling": {
+      "color": "#f1ede2",
+      "roughness": 0.7
+    },
+    "target": {
+      "color": "#ffc94a",
+      "roughness": 0.4,
+      "emissive": "#ff9a00"
+    },
+    "dropTarget": {
+      "color": "#ff6a4d",
+      "roughness": 0.45
+    },
+    "cabinet": {
+      "color": "#10202e",
+      "roughness": 0.5
+    },
+    "ramp": {
+      "color": "#bfe9ff",
+      "roughness": 0.08,
+      "metalness": 0.2,
+      "opacity": 0.45
+    },
+    "ball": {
+      "color": "#c9ced6",
+      "roughness": 0.03,
+      "metalness": 1
+    },
+    "plunger": {
+      "color": "#c9ccd1",
+      "roughness": 0.3,
+      "metalness": 1
+    }
+  },
+  "lighting": {
+    "background": [
+      "#02050b",
+      "#0a1420"
+    ],
+    "exposure": 0.9,
+    "env": 0.4,
+    "ambient": {
+      "color": "#b9d4ff",
+      "intensity": 0.38
+    },
+    "key": {
+      "color": "#e8f1ff",
+      "intensity": 1.25,
+      "pos": [
+        -24,
+        90,
+        34
+      ]
+    },
+    "lights": [
+      {
+        "color": "#ffb35a",
+        "intensity": 110,
+        "pos": [
+          24,
+          80,
+          16
+        ],
+        "distance": 70
+      },
+      {
+        "color": "#35e0c8",
+        "intensity": 70,
+        "pos": [
+          26,
+          49,
+          12
+        ],
+        "distance": 45
+      },
+      {
+        "color": "#7fb6ff",
+        "intensity": 60,
+        "pos": [
+          26,
+          20,
+          16
+        ],
+        "distance": 60
+      }
+    ],
+    "bloom": {
+      "strength": 0.32,
+      "radius": 0.55,
+      "threshold": 0.95
+    }
+  },
+  "backbox": {
+    "title": "BEACON POINT",
+    "art": "art/backglass.svg",
+    "bg": "#07131f",
+    "fg": "#ffc94a",
+    "font": "Georgia, serif",
+    "frame": "#8a6a2a",
+    "display": {
+      "type": "alpha",
+      "color": "#ff9a2e"
+    }
+  },
+  "sound": {
+    "style": "em",
+    "root": 57,
+    "scale": "minor",
+    "bright": 0.9,
+    "reverb": 0.3,
+    "bumperPitch": 0.85
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "hollow-manor",
+  "name": "Hollow Manor",
+  "version": "1.0.0",
+  "order": 20,
+  "theme": "scary",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "A house that does not want you in it. Staircase ramp, a crypt that swallows the ball, a poltergeist magnet and a ghost you can hit.",
+  "plugins": [
+    "plugins/haunt.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

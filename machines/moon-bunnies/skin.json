@@ -1,0 +1,159 @@
+{
+  "palette": {
+    "bg1": "#7b5cff",
+    "bg2": "#2a1b7a",
+    "line": "#ffffff",
+    "accent": "#ffe14a",
+    "accent2": "#ff8fc7",
+    "text": "#ffffff",
+    "ui": "#ffe14a"
+  },
+  "playfield": {
+    "art": "art/playfield.svg",
+    "font": "\"Arial Rounded MT Bold\", \"Trebuchet MS\", system-ui, sans-serif",
+    "glow": 0
+  },
+  "materials": {
+    "wall": {
+      "color": "#cfc4ff",
+      "roughness": 0.5
+    },
+    "rail": {
+      "color": "#d9dde3",
+      "roughness": 0.18,
+      "metalness": 1
+    },
+    "plastic": {
+      "color": "#fff3b8",
+      "roughness": 0.3
+    },
+    "rubber": {
+      "color": "#ff5f9e",
+      "roughness": 0.8
+    },
+    "post": {
+      "color": "#ffffff",
+      "roughness": 0.5
+    },
+    "bumperBody": {
+      "color": "#ffffff",
+      "roughness": 0.3
+    },
+    "bumperCap": {
+      "color": "#ffe14a",
+      "roughness": 0.3,
+      "emissive": "#ffb000"
+    },
+    "bumperRing": {
+      "color": "#ff8fc7"
+    },
+    "flipper": {
+      "color": "#ffffff",
+      "roughness": 0.35
+    },
+    "flipperRubber": {
+      "color": "#ff9d2e"
+    },
+    "sling": {
+      "color": "#ff5f9e",
+      "roughness": 0.7
+    },
+    "target": {
+      "color": "#7de8ff",
+      "roughness": 0.4,
+      "emissive": "#2ab6e0"
+    },
+    "dropTarget": {
+      "color": "#ff9d2e",
+      "roughness": 0.45
+    },
+    "cabinet": {
+      "color": "#5b3fe0",
+      "roughness": 0.4
+    },
+    "ramp": {
+      "color": "#ffd1ec",
+      "roughness": 0.08,
+      "metalness": 0.1,
+      "opacity": 0.5
+    },
+    "ball": {
+      "color": "#c9ced6",
+      "roughness": 0.03,
+      "metalness": 1
+    },
+    "plunger": {
+      "color": "#c9ccd1",
+      "roughness": 0.3,
+      "metalness": 1
+    }
+  },
+  "lighting": {
+    "background": [
+      "#1a1147",
+      "#3a2a8f"
+    ],
+    "exposure": 0.62,
+    "env": 0.3,
+    "ambient": {
+      "color": "#ffffff",
+      "intensity": 0.3
+    },
+    "key": {
+      "color": "#fff7e6",
+      "intensity": 0.85,
+      "pos": [
+        -18,
+        95,
+        30
+      ]
+    },
+    "lights": [
+      {
+        "color": "#ff8fc7",
+        "intensity": 35,
+        "pos": [
+          26,
+          76,
+          16
+        ],
+        "distance": 70
+      },
+      {
+        "color": "#7de8ff",
+        "intensity": 30,
+        "pos": [
+          26,
+          30,
+          16
+        ],
+        "distance": 60
+      }
+    ],
+    "bloom": {
+      "strength": 0.1,
+      "radius": 0.4,
+      "threshold": 1
+    }
+  },
+  "backbox": {
+    "title": "MOON BUNNIES",
+    "art": "art/backglass.svg",
+    "bg": "#2a1b7a",
+    "fg": "#ffe14a",
+    "font": "\"Arial Rounded MT Bold\", \"Trebuchet MS\", sans-serif",
+    "frame": "#ff8fc7",
+    "display": {
+      "type": "led",
+      "color": "#5ad1ff"
+    }
+  },
+  "sound": {
+    "style": "chip",
+    "root": 67,
+    "scale": "major",
+    "bright": 1.1,
+    "reverb": 0.12,
+    "bumperPitch": 1.3
+  }
+}

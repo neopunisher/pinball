@@ -1,0 +1,242 @@
+{
+  "game": {
+    "balls": 3
+  },
+  "shots": {
+    "ramp": {
+      "on": "ramp",
+      "id": "ramp",
+      "phase": "exit",
+      "lamp": "shotRamp",
+      "name": "OVER THE COUNTER"
+    },
+    "saucer": {
+      "on": "kicker",
+      "id": "saucer",
+      "lamp": "shotCenter",
+      "name": "THE JUKEBOX"
+    },
+    "orbit": {
+      "on": "spinner",
+      "lamp": "shotOrbit",
+      "name": "SPIN THE STOOLS"
+    },
+    "drop": {
+      "on": "drop",
+      "lamp": "shotDrops",
+      "name": "TAKE THE ORDERS"
+    },
+    "bank": {
+      "on": "bank:complete"
+    },
+    "burger": {
+      "on": "bash",
+      "id": "burger",
+      "name": "FLIP THE BURGER"
+    },
+    "bumper": {
+      "on": "bumper",
+      "name": "RING THE BELL"
+    },
+    "grab": {
+      "on": "magnet",
+      "phase": "grab",
+      "name": "THE MIXER"
+    }
+  },
+  "story": {
+    "name": "The Night Shift",
+    "description": "Drop a coin in the jukebox to start a rush. Take three orders to line up the next. Four rushes, then closing time.",
+    "start": "saucer",
+    "qualify": {
+      "shot": "bank",
+      "count": 1,
+      "say": "JUKEBOX IS LIT"
+    },
+    "chapters": [
+      {
+        "id": "breakfast",
+        "name": "BREAKFAST RUSH",
+        "lamp": "ch1",
+        "image": "art/chapters/breakfast.svg",
+        "intro": [
+          "ORDER UP",
+          "FLIP FOUR BURGERS"
+        ],
+        "time": 45,
+        "shotScore": 4000,
+        "award": 40000,
+        "goals": [
+          {
+            "shot": "burger",
+            "count": 4,
+            "say": "FLIP THE BURGER"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.8,
+            "color": "#ffc928"
+          }
+        ]
+      },
+      {
+        "id": "shakes",
+        "name": "SHAKE IT UP",
+        "lamp": "ch2",
+        "image": "art/chapters/shakes.svg",
+        "intro": [
+          "THE MIXER IS ON",
+          "GET MIXED TWICE"
+        ],
+        "time": 45,
+        "shotScore": 8000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": "grab",
+            "count": 2,
+            "say": "INTO THE MIXER"
+          }
+        ],
+        "onStart": [
+          {
+            "magnet": "magnet",
+            "on": true
+          },
+          {
+            "gi": 0.55,
+            "color": "#ff8fc7"
+          }
+        ],
+        "onShot": {
+          "grab": [
+            {
+              "shake": 1
+            },
+            {
+              "flash": "slings",
+              "dur": 0.6
+            }
+          ]
+        }
+      },
+      {
+        "id": "delivery",
+        "name": "SPACE DELIVERY",
+        "lamp": "ch3",
+        "image": "art/chapters/delivery.svg",
+        "intro": [
+          "TABLE NINE IS ON MARS",
+          "OVER THE COUNTER"
+        ],
+        "time": 50,
+        "ordered": true,
+        "shotScore": 6000,
+        "award": 70000,
+        "goals": [
+          {
+            "shot": "ramp",
+            "count": 2,
+            "say": "OVER THE COUNTER"
+          },
+          {
+            "shot": "orbit",
+            "count": 8,
+            "say": "SPIN THE STOOLS"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.5,
+            "color": "#28d7d0"
+          }
+        ]
+      },
+      {
+        "id": "dance",
+        "name": "DANCE FLOOR",
+        "lamp": "ch4",
+        "image": "art/chapters/dance.svg",
+        "intro": [
+          "TURN IT UP",
+          "TWENTY BUMPER HITS"
+        ],
+        "time": 45,
+        "shotScore": 800,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": "bumper",
+            "count": 20,
+            "say": "DANCE"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.45,
+            "color": "#c9a2ff"
+          }
+        ],
+        "every": {
+          "sec": 1.2,
+          "do": [
+            {
+              "show": "chase",
+              "dur": 1.2,
+              "hz": 8
+            }
+          ]
+        }
+      }
+    ],
+    "finale": {
+      "id": "closing",
+      "name": "CLOSING TIME",
+      "lamp": "finale",
+      "image": "art/chapters/closing.svg",
+      "intro": [
+        "LAST CALL",
+        "EVERYTHING IS A JACKPOT"
+      ],
+      "time": 55,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "ramp",
+          "saucer",
+          "burger"
+        ],
+        "value": 20000,
+        "step": 4000
+      },
+      "onStart": [
+        {
+          "ballSave": 18
+        },
+        {
+          "gi": 0.7,
+          "color": "#ff4d6d"
+        }
+      ],
+      "every": {
+        "sec": 2.5,
+        "do": [
+          {
+            "flash": "all",
+            "dur": 0.25
+          },
+          {
+            "show": "sparkle",
+            "dur": 1
+          }
+        ]
+      },
+      "onEnd": [
+        {
+          "gi": 1
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "palette": {
+    "bg1": "#0e3a4a",
+    "bg2": "#071e2a",
+    "line": "#ffffff",
+    "accent": "#ff4d6d",
+    "accent2": "#28d7d0",
+    "text": "#fff8ec",
+    "ui": "#28d7d0"
+  },
+  "playfield": {
+    "art": "art/playfield.svg",
+    "font": "\"Arial Black\", Impact, system-ui, sans-serif",
+    "glow": 0
+  },
+  "materials": {
+    "wall": {
+      "color": "#e9edf2",
+      "roughness": 0.2,
+      "metalness": 0.9
+    },
+    "rail": {
+      "color": "#d9dde3",
+      "roughness": 0.18,
+      "metalness": 1
+    },
+    "plastic": {
+      "color": "#fff8ec",
+      "roughness": 0.3
+    },
+    "rubber": {
+      "color": "#ffffff",
+      "roughness": 0.8
+    },
+    "post": {
+      "color": "#f3f3f3",
+      "roughness": 0.6
+    },
+    "bumperBody": {
+      "color": "#dfe4ea",
+      "roughness": 0.2,
+      "metalness": 1
+    },
+    "bumperCap": {
+      "color": "#ff4d6d",
+      "roughness": 0.25,
+      "emissive": "#ff1f48"
+    },
+    "bumperRing": {
+      "color": "#28d7d0"
+    },
+    "flipper": {
+      "color": "#ff4d6d",
+      "roughness": 0.35
+    },
+    "flipperRubber": {
+      "color": "#ffffff"
+    },
+    "sling": {
+      "color": "#28d7d0",
+      "roughness": 0.6
+    },
+    "target": {
+      "color": "#28d7d0",
+      "roughness": 0.4,
+      "emissive": "#10a39d"
+    },
+    "dropTarget": {
+      "color": "#ffc928",
+      "roughness": 0.45
+    },
+    "cabinet": {
+      "color": "#c21f3c",
+      "roughness": 0.35
+    },
+    "ramp": {
+      "color": "#aef6f2",
+      "roughness": 0.06,
+      "metalness": 0.2,
+      "opacity": 0.45
+    },
+    "ball": {
+      "color": "#c9ced6",
+      "roughness": 0.03,
+      "metalness": 1
+    },
+    "plunger": {
+      "color": "#c9ccd1",
+      "roughness": 0.3,
+      "metalness": 1
+    }
+  },
+  "lighting": {
+    "background": [
+      "#04121a",
+      "#0b2a36"
+    ],
+    "exposure": 0.78,
+    "env": 0.45,
+    "ambient": {
+      "color": "#e8fbff",
+      "intensity": 0.3
+    },
+    "key": {
+      "color": "#ffffff",
+      "intensity": 1.05,
+      "pos": [
+        -20,
+        92,
+        30
+      ]
+    },
+    "lights": [
+      {
+        "color": "#ff4d6d",
+        "intensity": 60,
+        "pos": [
+          26,
+          74,
+          16
+        ],
+        "distance": 70
+      },
+      {
+        "color": "#28d7d0",
+        "intensity": 55,
+        "pos": [
+          26,
+          30,
+          16
+        ],
+        "distance": 60
+      }
+    ],
+    "bloom": {
+      "strength": 0.25,
+      "radius": 0.5,
+      "threshold": 0.96
+    }
+  },
+  "backbox": {
+    "title": "ROCKET DINER",
+    "art": "art/backglass.svg",
+    "bg": "#071e2a",
+    "fg": "#ff4d6d",
+    "font": "\"Arial Black\", Impact, sans-serif",
+    "frame": "#dfe4ea",
+    "panel": "rgba(7,30,42,0.9)",
+    "display": {
+      "type": "reels"
+    }
+  },
+  "sound": {
+    "style": "em",
+    "root": 60,
+    "scale": "pent",
+    "bright": 1.15,
+    "reverb": 0.16,
+    "bumperPitch": 1.1
+  }
+}

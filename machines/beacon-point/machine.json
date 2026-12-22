@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "beacon-point",
+  "name": "Beacon Point",
+  "version": "1.0.0",
+  "order": 10,
+  "theme": "moody",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "A lighthouse keeper, a storm and something large under the water. Three flippers, a wire rail across the table, a smuggler's tunnel and a magnet.",
+  "plugins": [
+    "plugins/beacon.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}
