@@ -6,6 +6,8 @@ An arcade of 3D pinball machines that runs in the browser (Three.js + a custom p
 You walk along a row of cabinets, step up to one and play it. Every machine is **one zip file**: table layout,
 a small physics config, art, rules (shots and a story told in chapters) and its own plugins.
 
+**Play it: [cartercole.net/pinball/app](https://cartercole.net/pinball/app)**
+
 **Make a machine and send it in**: [CONTRIBUTING.md](CONTRIBUTING.md) takes you from a copy of a working table to a
 pull request. The machines are free to share, change and sell with credit; the game that runs them is free to play,
 embed and change, but not to sell ([Licence](#licence)).
@@ -283,6 +285,12 @@ site, or show one table in a page:
 
 ```html
 <iframe src="/pinball/index.html?machine=beacon-point" width="800" height="900" title="Beacon Point pinball"></iframe>
+```
+
+Or embed the live copy, with no files of your own:
+
+```html
+<iframe src="https://cartercole.net/pinball/app?machine=beacon-point" width="800" height="900" title="Beacon Point pinball"></iframe>
 ```
 
 That is allowed for anyone, businesses included, as long as playing is free and the credits stay visible.
