@@ -1,51 +1,79 @@
-// Browser side of machine loading: fetch a bundled zip (or one the player added, kept in
-// IndexedDB), parse it, then turn its art into images and its plugins into modules.
+// Browser side of machine loading: fetch a zip that came with the arcade (or take one the player added, kept in
+// IndexedDB), read it, then turn its art into images and its plugins into modules.
+import { askList, askZip, once } from './ask.js';
 import { unzip } from './zip.js';
-import { machineFromFiles, mimeOf, isImage } from './machine.js';
+import { ID, isImage, machineFromFiles, mimeOf, tidy } from './machine.js';
 import { normalizeLayout } from './normalize.js';
 import { layout as classicLayout } from '../table/layout.js';
+import { bench } from '../table/bench.js';
 import { skins as classicSkins } from '../skins/index.js';
 
 const CLASSIC = { id: 'classic', name: 'Silver Ball', description: 'The house table: three bumpers, a ramp, a saucer and four skins.', theme: 'classic', order: 0, builtin: true, authors: [{ name: 'Carter Cole', github: 'neopunisher' }] };
+const HOSTED = import.meta.env.VITE_HOSTED; // a public copy plays only the machines it came with
 
 // ---- player-added zips ------------------------------------------------------
-function db() {
-  return new Promise((ok, fail) => {
-    const r = indexedDB.open('pinball', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('machines');
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => fail(r.error);
-  });
-}
+// A page that was left while it was making the database can keep it shut for good: nobody waits longer than a moment for it.
+const soon = (p) => Promise.race([p, new Promise((_, fail) => setTimeout(() => fail(new Error('This browser did not open its storage. Close other pages of the arcade and try again')), 1500))]);
+const db = once(() => soon(new Promise((ok, fail) => {
+  const r = indexedDB.open('pinball', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('machines');
+  r.onsuccess = () => ok(r.result);
+  r.onerror = () => fail(r.error);
+})));
 async function idb(mode, fn) {
   const d = await db();
   return new Promise((ok, fail) => {
     const tx = d.transaction('machines', mode);
     const rq = fn(tx.objectStore('machines'));
-    tx.oncomplete = () => ok(rq?.result);
-    tx.onerror = () => fail(tx.error);
+    tx.oncomplete = () => ok(rq.result);
+    tx.onabort = () => fail(tx.error); // also what a full storage does
   });
 }
-export const userMachineIds = () => idb('readonly', (s) => s.getAllKeys()).catch(() => []);
+/** Reads from the database, or gives `none` if there is no such thing: only adding a machine makes one. */
+async function stored(fn, none) {
+  try {
+    const all = HOSTED ? [] : await soon(indexedDB.databases?.() ?? [{ name: 'pinball' }]); // an older Firefox does not say
+    return all.some((d) => d.name === 'pinball') ? await idb('readonly', fn) : none;
+  } catch {
+    return none;
+  }
+}
+const zipOf = (id) => stored((s) => s.get(id));
+/** What a stored machine says about itself, without unpacking the rest. */
+async function labelOf(id) {
+  const files = tidy(await unzip(await zipOf(id), /(^|\/)machine\.json$/));
+  return JSON.parse(new TextDecoder().decode(files.get('machine.json')));
+}
 export const removeUserMachine = (id) => idb('readwrite', (s) => s.delete(id));
 
-/** Add a machine from a .zip the player picked. Returns its manifest (throws if the package is broken). */
+/** Add a machine from a .zip the player picked. Returns its manifest, or throws what is wrong with it. */
 export async function addUserMachine(bytes) {
   const m = machineFromFiles(await unzip(bytes));
-  if (m.errors.length) throw new Error(m.errors.slice(0, 4).join('; '));
-  await idb('readwrite', (s) => s.put(bytes, m.id));
+  if (m.errors.length) throw new Error(m.errors.slice(0, 3).join('\n'));
+  if ([CLASSIC, ...(await bundled())].some((b) => b.id === m.id)) throw new Error(`This arcade already has a machine with the id "${m.id}". Give this one another "id" in its machine.json`);
+  await idb('readwrite', (s) => s.put(bytes, m.id)).catch((e) => { throw e?.name === 'QuotaExceededError' ? new Error('There is no room left in this browser for it') : e; });
   return m.manifest;
 }
 
 // ---- catalogue ----------------------------------------------------------------
-export async function catalog() {
-  let bundled = [];
+async function bundled() {
   try {
-    bundled = await (await fetch('machines/index.json', { cache: 'no-store' })).json();
-  } catch { /* no bundled machines */ }
-  const list = [CLASSIC, ...bundled];
-  for (const id of import.meta.env.VITE_HOSTED ? [] : await userMachineIds()) if (!list.some((m) => m.id === id)) list.push({ id, name: id, description: 'Added from a zip', theme: 'yours', order: 90, user: true });
-  return list.sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
+    const r = await askList();
+    if (!r.ok) throw new Error(`the server said ${r.status}`);
+    return await r.json();
+  } catch (e) {
+    console.error('[arcade] the list of machines did not arrive', e);
+    return [];
+  }
+}
+
+export async function catalog() {
+  const [list, ids] = await Promise.all([bundled(), stored((s) => s.getAllKeys(), [])]);
+  const own = await Promise.all(ids.filter((id) => id !== CLASSIC.id).map(async (id) => {
+    const { name = id, description = '' } = await labelOf(id).catch(() => ({}));
+    return { id, name, description, theme: 'yours', order: 90, user: true };
+  }));
+  return [CLASSIC, ...list.filter((m) => !ids.includes(m.id)), ...own].sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
 }
 
 function loadImage(bytes, mime) {
@@ -58,20 +86,31 @@ function loadImage(bytes, mime) {
   });
 }
 
+/** The zip of a machine: the player's own, or the one that came with the arcade. */
+async function bytesOf(id) {
+  const came = askZip(id).catch(() => { throw new Error('The machine did not arrive. Check your connection and reload the page'); });
+  came.catch(() => {}); // looked at below, if it is needed
+  const mine = await zipOf(id);
+  if (mine) return mine;
+  const r = await came;
+  const type = r.headers.get('Content-Type') || '';
+  if (!r.ok && type.startsWith('text/plain') && r.status >= 500) throw new Error(await r.text()); // the dev server says what is wrong with the folder
+  if (r.status === 404 || type.startsWith('text/html')) throw new Error('There is no machine with that name');
+  if (!r.ok) throw new Error(`The machine did not arrive: the server said ${r.status}. Try again in a moment`);
+  return new Uint8Array(await r.arrayBuffer());
+}
+
 /** Load a machine by id and get its art ready. */
-export async function loadMachine(id) {
-  if (id === 'classic') {
-    return { id, manifest: { ...CLASSIC }, layout: normalizeLayout(classicLayout), skins: classicSkins, rules: null, files: new Map(), plugins: [], images: new Map(), image: () => null, errors: [] };
+export const loadMachine = once(async (id) => {
+  const house = { plugins: [], rules: null, files: new Map(), images: new Map(), image: () => null, errors: [], skins: classicSkins };
+  if (import.meta.env.DEV && id === 'bench') {
+    const parts = JSON.parse(new URLSearchParams(location.search).get('parts') || '{}');
+    return { ...house, id, manifest: { ...CLASSIC, id, name: 'Bench' }, layout: normalizeLayout(bench(parts)) };
   }
-  if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) throw new Error('there is no machine with that name');
-  let bytes = import.meta.env.VITE_HOSTED ? null : await idb('readonly', (s) => s.get(id)).catch(() => null);
-  if (!bytes) {
-    const r = await fetch(`machines/${id}.pinball.zip`, { cache: 'no-store' });
-    if (!r.ok) throw new Error(`machine "${id}": ${(await r.text()).slice(0, 400) || r.status}`);
-    bytes = new Uint8Array(await r.arrayBuffer());
-  }
-  const m = machineFromFiles(await unzip(bytes));
-  if (m.errors.length) throw new Error(`machine "${id}": ${m.errors.join('; ')}`);
+  if (id === CLASSIC.id) return { ...house, id, manifest: { ...CLASSIC }, layout: normalizeLayout(classicLayout) };
+  if (!ID.test(id)) throw new Error('There is no machine with that name');
+  const m = machineFromFiles(await unzip(await bytesOf(id)));
+  if (m.errors.length) throw new Error(m.errors.join('\n'));
   m.images = new Map();
   await Promise.all([...m.files].filter(([p]) => isImage(p)).map(async ([p, data]) => m.images.set(p, await loadImage(data, mimeOf(p)))));
   m.image = (p) => m.images.get(p) || null;
@@ -80,7 +119,7 @@ export async function loadMachine(id) {
     if (s.backbox?.art) s.backbox.image = m.image(s.backbox.art);
   }
   return m;
-}
+});
 
 /** Import the machine's own plugins (ES modules inside the zip). */
 export async function machinePlugins(m) {

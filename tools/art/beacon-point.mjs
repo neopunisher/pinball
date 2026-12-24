@@ -115,7 +115,7 @@ function paintPlayfield(ctx) {
     k.lin('tent', [[0, '#27b39c'], [1, '#0d5a55']]),
     k.blur('soft2', 2.2),
   ];
-  return playfield({ ...ctx, defs, back, style: { ink: C.ink, accent: C.amber, accent2: '#ff7a59', text: '#fdf3d7', plate: '#061422', font: 'Georgia, serif' }, marks: { motto: 'KEEP THE LIGHT ON', how: ['CAVE STARTS A CHAPTER', 'S-O-S LIGHTS THE CAVE'] } });
+  return playfield({ ...ctx, defs, back, style: { ink: C.ink, accent: C.amber, accent2: '#ff7a59', text: '#fdf3d7', plate: '#061422', font: 'Georgia, serif' }, marks: { shotSaucer: { dx: 3.2, size: 0.92 } } });
 }
 
 function paintBackglass() {

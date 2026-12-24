@@ -23,60 +23,68 @@ async function pipe(u8, transform) {
   return new Uint8Array(await new Response(out).arrayBuffer());
 }
 
-// Unpack one entry, stopping as soon as it grows past the size the zip claimed for it.
-async function inflate(raw, size, name) {
+// Unpack one file, stopping as soon as it grows past the size the zip claims for it.
+async function inflate(raw, size) {
   const out = new Uint8Array(size);
   let at = 0;
   const reader = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
   for (;;) {
     const { done, value } = await reader.read();
-    if (done) break;
-    if (at + value.length > size) { reader.cancel().catch(() => {}); throw new Error(`${name} is bigger than the zip says`); }
+    if (done) return at === size ? out : null;
+    if (at + value.length > size) { reader.cancel().catch(() => {}); return null; }
     out.set(value, at);
     at += value.length;
   }
-  if (at !== size) throw new Error(`${name} is smaller than the zip says`);
-  return out;
 }
 
 const MAX_TOTAL = 96 * 1024 * 1024; // refuse absurd archives (zip bombs)
+const DAMAGED = 'is damaged. Download the zip again, or pack it again if it is yours';
 
-/** zip bytes → Map(path → Uint8Array). Directories are skipped. */
-export async function unzip(input) {
-  const u8 = input instanceof Uint8Array ? input : new Uint8Array(input);
+/** What is in the zip, from the directory at its end: [{ name, method, crc, size, raw }]. */
+function directory(u8) {
   const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-  let eocd = -1;
-  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-  if (eocd < 0) throw new Error('not a zip file');
-  const count = dv.getUint16(eocd + 10, true);
-  let p = dv.getUint32(eocd + 16, true);
-  const files = new Map();
-  let total = 0;
-  for (let n = 0; n < count; n++) {
-    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('corrupt zip directory');
-    const method = dv.getUint16(p + 10, true);
-    const csize = dv.getUint32(p + 20, true);
-    const usize = dv.getUint32(p + 24, true);
-    const nl = dv.getUint16(p + 28, true);
-    const el = dv.getUint16(p + 30, true);
-    const cl = dv.getUint16(p + 32, true);
-    const off = dv.getUint32(p + 42, true);
-    const name = td.decode(u8.subarray(p + 46, p + 46 + nl)).replace(/\\/g, '/');
-    p += 46 + nl + el + cl;
-    if (name.endsWith('/')) continue;
-    if (name.startsWith('/') || name.split('/').includes('..')) throw new Error('unsafe path in zip: ' + name);
-    total += usize;
-    if (total > MAX_TOTAL) throw new Error('zip is too large');
-    const dataAt = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);
-    const raw = u8.subarray(dataAt, dataAt + csize);
-    let data;
-    if (method === 0) data = raw.slice();
-    else if (method === 8) data = await inflate(raw, usize, name);
-    else throw new Error(`unsupported zip compression (${method}) for ${name}`);
-    if (files.has(name)) throw new Error(`${name} is in the zip twice`);
-    files.set(name, data);
+  let end = u8.length - 22;
+  while (end >= Math.max(0, u8.length - 65557) && dv.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0 || dv.getUint32(end, true) !== 0x06054b50) {
+    if (!u8.length) throw new Error('the file is empty');
+    throw new Error(td.decode(u8.subarray(0, 2)) === 'PK' ? 'the end of the zip is missing. Download it again, or pack it again if it is yours' : 'this file is not a zip');
   }
-  return files;
+  const list = [];
+  let total = 0;
+  let p = dv.getUint32(end + 16, true);
+  for (let n = dv.getUint16(end + 10, true); n > 0; n--) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new RangeError('no entry here');
+    const [flags, method] = [dv.getUint16(p + 8, true), dv.getUint16(p + 10, true)];
+    const [crc, packed, size] = [16, 20, 24].map((o) => dv.getUint32(p + o, true));
+    const [nameLen, extra, comment] = [28, 30, 32].map((o) => dv.getUint16(p + o, true));
+    const from = dv.getUint32(p + 42, true);
+    const name = td.decode(u8.subarray(p + 46, p + 46 + nameLen)).replace(/\\/g, '/');
+    p += 46 + nameLen + extra + comment;
+    if (name.endsWith('/')) continue; // a folder
+    if (name.startsWith('/') || name.split('/').includes('..')) throw new Error(`${name} would land outside of the machine's folder`);
+    if (list.some((f) => f.name === name)) throw new Error(`${name} is in the zip twice`);
+    if (flags & 1) throw new Error('the zip has a password. Pack it again without one');
+    if (method !== 0 && method !== 8) throw new Error(`${name} is packed in a way this game cannot read (${method}). Pack it again as a normal zip`);
+    if ((total += size) > MAX_TOTAL) throw new Error(`the zip is too large: a machine can have ${MAX_TOTAL / 1024 / 1024} MB unpacked`);
+    const at = from + 30 + dv.getUint16(from + 26, true) + dv.getUint16(from + 28, true);
+    list.push({ name, method, crc, size, raw: u8.subarray(at, at + packed) });
+  }
+  return list;
+}
+
+/** zip bytes → Map(path → Uint8Array), without the folders, and if you say which paths you want, only those. */
+export async function unzip(input, only = /./) {
+  let list;
+  try {
+    list = directory(input instanceof Uint8Array ? input : new Uint8Array(input));
+  } catch (e) {
+    throw e instanceof RangeError ? new Error(`this zip ${DAMAGED}`) : e; // it points at places it does not have
+  }
+  return new Map(await Promise.all(list.filter((f) => only.test(f.name)).map(async ({ name, method, crc, size, raw }) => {
+    const data = method ? await inflate(raw, size).catch(() => null) : raw.slice();
+    if (!data || crc32(data) !== crc) throw new Error(`${name} ${DAMAGED}`);
+    return [name, data];
+  })));
 }
 
 /** Map / object of path → Uint8Array | string → zip bytes. */

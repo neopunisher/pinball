@@ -21,8 +21,8 @@ export default {
       api.fx.flash('#4af0ff', 220);
       show();
     });
-    api.on('ball:end', () => api.after(2.6, show));
-    api.on('game:start', show);
+    api.on('ball:ready', show);
+    show(); // switched on in the middle of a ball
     return () => { for (const id of ['mult2', 'mult3', 'mult5']) api.lamps.set(id, false); };
   },
 };

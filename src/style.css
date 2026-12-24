@@ -1,58 +1,119 @@
-:root { --ui: #ffcf3a; --bg: rgba(8, 10, 20, 0.86); }
+:root { --ui: #ffcf3a; --bg: rgba(8, 10, 20, 0.86); --line: color-mix(in srgb, var(--ui) 60%, transparent); }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #eef; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; user-select: none; -webkit-user-select: none; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #eef; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+:focus-visible { outline: 2px solid var(--ui); outline-offset: 2px; }
 #stage { position: fixed; inset: 0; }
 #stage canvas { display: block; touch-action: none; }
+body.playing #stage { cursor: grab; }
+body.playing #stage.dragging { cursor: grabbing; }
 #flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen; }
-#hud { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 18px; pointer-events: none; font-variant-numeric: tabular-nums; text-shadow: 0 0 12px color-mix(in srgb, var(--ui) 60%, transparent); }
-#hud .lbl { display: block; font-size: 11px; letter-spacing: .2em; opacity: .7; color: var(--ui); }
-#hud-score { font-size: 34px; font-weight: 800; color: #fff; letter-spacing: .02em; }
+
+/* before the first picture there is nothing to play with yet, so there is nothing to press either */
+#loading { position: fixed; inset: 0; display: grid; place-content: center; font-size: 18px; letter-spacing: .2em; text-transform: uppercase; opacity: .7; }
+body.playing #loading, body.arcade #loading, body:has(#fatal) #loading { display: none; }
+body:not(.playing) :is(#hud, #keys) { display: none; }
+
+/* ---- the strip over the table ---- */
+#hud { --side: max(150px, calc(50vw - 27vh - 36px)); position: fixed; top: 0; left: 0; right: 0; display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 12px 18px; pointer-events: none; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000, 0 0 12px var(--line); }
+#hud .lbl { display: block; font-size: 12px; font-weight: 700; letter-spacing: .18em; color: var(--ui); }
+#hud-score { font-size: 34px; font-weight: 800; line-height: 1.2; color: #fff; letter-spacing: .02em; }
 #hud-ball { font-size: 28px; font-weight: 800; color: #fff; }
 .hud-ball { text-align: right; }
-.hud-mid { flex: 1; text-align: center; padding-top: 8px; font-size: 20px; font-weight: 800; letter-spacing: .12em; color: var(--ui); text-shadow: 0 0 14px var(--ui); }
-#toast { position: fixed; left: 50%; top: 18%; transform: translate(-50%, -10px); padding: 8px 18px; border-radius: 99px; background: var(--bg); border: 1px solid var(--ui); color: #fff; opacity: 0; transition: .25s; pointer-events: none; font-weight: 700; letter-spacing: .06em; }
+#hud-players { grid-column: span 2; max-width: var(--side); display: flex; flex-wrap: wrap; gap: 4px; }
+#hud-players span { display: flex; gap: 6px; padding: 1px 7px; border-radius: 6px; background: var(--bg); border: 1px solid transparent; font-size: 13px; text-shadow: none; }
+#hud-players i { font-style: normal; color: var(--ui); }
+#hud-players .up { border-color: var(--ui); }
+/* what the machine says: beside the table, or below it, so that it never covers the backglass, the ball or the plunger */
+#hud-msg { justify-self: start; max-width: var(--side); margin-top: 6px; padding: 4px 12px; border-radius: 8px; background: var(--bg); color: color-mix(in srgb, var(--ui) 80%, #fff); font-size: clamp(14px, 1.6vw, 22px); font-weight: 800; letter-spacing: .06em; text-shadow: none; }
+#hud-msg:empty { display: none; }
+#toast { position: fixed; left: 50%; top: 18%; transform: translate(-50%, -10px); width: max-content; max-width: 92vw; padding: 8px 18px; border-radius: 20px; background: rgba(8, 10, 20, .95); border: 1px solid var(--ui); color: #fff; opacity: 0; transition: .25s; pointer-events: none; font-weight: 700; letter-spacing: .04em; text-align: center; z-index: 6; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
-#menu-btn { position: fixed; left: 14px; bottom: 14px; background: var(--bg); color: #fff; border: 1px solid color-mix(in srgb, var(--ui) 60%, transparent); border-radius: 10px; padding: 8px 14px; font: inherit; font-weight: 700; cursor: pointer; }
-#menu-btn:hover { border-color: var(--ui); }
-#help { position: fixed; right: 14px; bottom: 14px; font-size: 12px; opacity: .6; text-align: right; max-width: 52vw; pointer-events: none; }
-#launch { position: fixed; right: 18px; bottom: 60px; width: 92px; height: 92px; border-radius: 50%; border: 2px solid var(--ui); background: var(--bg); color: #fff; font-weight: 800; letter-spacing: .08em; display: none; touch-action: none; }
-@media (pointer: coarse) { #launch { display: block; } #help { display: none; } }
 
-#drawer { position: fixed; top: 0; bottom: 0; left: 0; width: min(400px, 92vw); background: var(--bg); backdrop-filter: blur(14px); border-right: 1px solid color-mix(in srgb, var(--ui) 40%, transparent); overflow: auto; padding: 16px 18px 40px; transition: transform .25s ease; user-select: none; z-index: 5; }
+/* ---- the buttons: beside the table, or below it where the window is taller than wide ---- */
+#keys { position: fixed; left: 14px; bottom: 14px; display: flex; gap: 8px; z-index: 4; }
+#keys button { min-width: 52px; height: 52px; padding: 0 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: #fff; font: 600 11px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; cursor: pointer; touch-action: manipulation; }
+#keys button:hover { border-color: var(--ui); }
+#keys button:active { background: color-mix(in srgb, var(--ui) 35%, #080a14); }
+#keys svg { display: block; width: 24px; height: 24px; margin: 0 auto 1px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#sound-btn:not(.on) .yes, #sound-btn.on .no { display: none; }
+#keys #launch { position: fixed; right: 18px; bottom: 56px; width: 96px; height: 96px; border-radius: 50%; border: 2px solid var(--ui); font-size: 15px; font-weight: 800; letter-spacing: .06em; touch-action: none; }
+#help { position: fixed; right: 14px; bottom: 14px; max-width: calc(50vw - 24vh - 20px); padding: 4px 12px; border-radius: 14px; background: var(--bg); font-size: 13px; line-height: 1.6; text-align: right; pointer-events: none; }
+#help:empty { display: none; }
+@media (pointer: coarse) {
+  #keys { left: auto; bottom: auto; right: 14px; top: 84px; display: grid; grid-template-columns: 58px 58px; }
+  #keys #launch { bottom: 18px; }
+}
+@media (orientation: portrait) {
+  body:not(.arcade) #stage { bottom: 68px; }
+  #hud { --side: 100%; }
+  #keys { inset: auto 0 0; display: flex; height: 68px; align-items: center; padding: 0 10px; background: #080a14; border-top: 1px solid var(--line); }
+  #keys #launch { position: static; flex: 1; width: auto; max-width: 240px; height: 52px; margin-left: auto; border-radius: 26px; }
+  #help { position: static; max-width: none; margin-left: auto; padding: 0; background: none; }
+  #launch:not([hidden]) + #help { display: none; }
+  #hud-msg { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); width: max-content; max-width: 94vw; font-size: clamp(14px, 4vw, 20px); text-align: center; }
+}
+
+/* ---- the pause sign ---- */
+#paused { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; background: rgba(4, 6, 14, .6); text-align: center; pointer-events: none; z-index: 3; }
+#paused b { font-size: 40px; letter-spacing: .16em; color: var(--ui); }
+#paused p { margin: 0; font-size: 17px; }
+#paused button { pointer-events: auto; }
+
+/* ---- the menu, and the card that tells how to play ---- */
+#drawer { position: fixed; top: 0; bottom: 0; left: 0; width: min(400px, 92vw); background: rgba(8, 10, 20, .93); backdrop-filter: blur(14px); border-right: 1px solid var(--line); overflow: auto; overscroll-behavior: contain; padding: 0 18px 40px; transition: transform .25s ease; z-index: 5; }
 #drawer.closed { transform: translateX(-105%); }
-#drawer h2 { margin: 0 0 4px; font-size: 18px; color: var(--ui); display: flex; justify-content: space-between; align-items: center; }
-#drawer h3 { margin: 22px 0 8px; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; opacity: .65; }
-#drawer button, #drawer select, #drawer input[type=text] { font: inherit; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
-#drawer button:hover { border-color: var(--ui); }
+#card { width: min(880px, calc(100vw - 20px)); max-width: none; max-height: calc(100dvh - 20px); padding: 0 22px; border: 1px solid var(--line); border-radius: 16px; background: #0a0c18; color: inherit; overflow: auto; overscroll-behavior: contain; }
+#card::backdrop { background: rgba(2, 3, 8, .6); }
+:is(#drawer, #card) h2 { position: sticky; top: 0; margin: 0 0 6px; padding: 12px 0 8px; font-size: 20px; color: var(--ui); background: #0a0c18; display: flex; justify-content: space-between; align-items: center; z-index: 1; }
+:is(#drawer, #card) h3 { margin: 20px 0 6px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; opacity: .8; }
+:is(#drawer, #card, #paused) :is(button, select, input[type=text]) { min-height: 34px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .1); color: #fff; font: inherit; cursor: pointer; }
+:is(#drawer, #card, #paused) button:hover { border-color: var(--ui); }
+:is(#drawer, #card) button.main { width: 100%; min-height: 44px; border: 0; background: var(--ui); color: #111; font-weight: 800; }
+option { color: #111; background: #fff; }
+.row { display: flex; gap: 10px; align-items: center; min-height: 40px; }
+.row > span { flex: 1; }
+.row.wide > button { flex: 1; }
+label.row { cursor: pointer; }
+.row input[type=file] { width: 190px; font-size: 12px; }
+.row input[type=text] { flex: 1; min-width: 0; cursor: text; }
+input[type=range] { width: 150px; height: 24px; accent-color: var(--ui); }
+input[type=checkbox] { accent-color: var(--ui); width: 20px; height: 20px; margin: 0; flex: none; }
+.note { display: block; font-size: 12px; opacity: .75; }
 .skins { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.skin { text-align: left; padding: 8px; }
-.skin.on { border-color: var(--ui); box-shadow: 0 0 0 1px var(--ui) inset; }
+#drawer .skin { text-align: left; padding: 8px; }
+#drawer .skin.on { border-color: var(--ui); box-shadow: 0 0 0 1px var(--ui) inset; }
 .skin .sw { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin-bottom: 6px; }
 .skin .sw i { flex: 1; }
 .skin b { display: block; font-size: 13px; }
-.skin small { opacity: .65; font-size: 11px; display: block; line-height: 1.25; }
-.plugin { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+.skin small { display: block; font-size: 12px; line-height: 1.25; opacity: .75; }
+.plugin { padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, .1); }
 .plugin label.top { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
-.plugin small { display: block; opacity: .6; font-size: 12px; }
-.plugin .set { margin: 6px 0 0 28px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12px; align-items: center; }
-.row { display: flex; gap: 10px; align-items: center; margin: 6px 0; }
-.row > span { flex: 1; }
-input[type=range] { width: 150px; accent-color: var(--ui); }
-input[type=checkbox] { accent-color: var(--ui); width: 16px; height: 16px; margin-top: 2px; }
-#drawer kbd { background: rgba(255,255,255,.12); border-radius: 4px; padding: 0 5px; font-size: 12px; }
-
-/* machine section of the drawer */
+.plugin small { display: block; font-size: 12px; opacity: .75; }
+.plugin .set { margin-left: 30px; font-size: 13px; }
 .machine-now b { display: block; font-size: 15px; color: var(--ui); }
-.machine-now small { display: block; opacity: .7; font-size: 12px; line-height: 1.35; margin: 2px 0 6px; }
+.machine-now small { display: block; opacity: .8; font-size: 12px; line-height: 1.35; margin: 2px 0 6px; }
 .machines { display: grid; gap: 6px; margin: 6px 0 10px; }
-.machine { display: flex; align-items: baseline; gap: 8px; padding: 7px 10px; border-radius: 8px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #fff; text-decoration: none; }
+.machine { display: flex; align-items: center; gap: 8px; border-radius: 8px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .18); }
 .machine:hover { border-color: var(--ui); }
+.machine a { flex: 1; display: flex; align-items: baseline; gap: 8px; padding: 9px 10px; color: #fff; text-decoration: none; }
 .machine b { flex: 1; font-size: 13px; }
-.machine small { opacity: .6; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; }
-.machine button { font-size: 11px !important; padding: 2px 8px !important; }
+.machine small { opacity: .75; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; }
+#drawer .machine button { min-height: 28px; margin-right: 8px; padding: 2px 8px; font-size: 12px; }
+#card .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; }
+#card dl { margin: 0; }
+#card dl div { display: grid; grid-template-columns: 7.6em 1fr; gap: 10px; padding: 4px 0; }
+#card dt { font-weight: 700; }
+#card dd { margin: 0; opacity: .9; }
+.shots { display: flex; flex-wrap: wrap; gap: 3px 14px; margin: 0; }
+.shots span { opacity: .9; }
+#card footer { position: sticky; bottom: 0; padding: 12px 0 16px; background: #0a0c18; }
+kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, .4); background: rgba(255, 255, 255, .1); font: inherit; font-size: .92em; text-align: center; }
+@media (max-width: 700px) { #card { padding: 0 16px; } #card .cols { grid-template-columns: 1fr; } }
+@media (pointer: coarse) { :is(#drawer, #paused) button, #drawer select { min-height: 44px; } #drawer .row { min-height: 48px; } }
 
 /* drain replay */
-#stage.replay::after { content: '● REPLAY'; position: absolute; left: 50%; top: 84px; transform: translateX(-50%); padding: 4px 14px; border-radius: 6px; background: rgba(0,0,0,.6); color: #ff4d4d; font-weight: 800; letter-spacing: .2em; animation: blink 1s steps(2) infinite; pointer-events: none; }
+#stage.replay::after { content: '● REPLAY'; position: absolute; left: 50%; top: calc(9vh + 14px); transform: translateX(-50%); padding: 4px 14px; border-radius: 6px; background: rgba(0,0,0,.6); color: #ff4d4d; font-weight: 800; letter-spacing: .2em; animation: blink 1s steps(2) infinite; pointer-events: none; z-index: 2; }
 #stage.replay::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 100vmax rgba(0,0,0,0), inset 0 9vh 0 #000, inset 0 -9vh 0 #000; z-index: 1; pointer-events: none; }
 @keyframes blink { 50% { opacity: .25; } }
 
@@ -63,33 +124,29 @@ input[type=checkbox] { accent-color: var(--ui); width: 16px; height: 16px; margi
 #fatal a { color: var(--ui); }
 
 /* the arcade room */
-body.arcade #hud, body.arcade #menu-btn, body.arcade #help, body.arcade #launch { display: none; }
 #arcade-ui { position: fixed; inset: 0; pointer-events: none; }
 body:not(.arcade) #arcade-ui { display: none; }
 .arcade-status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 18px; letter-spacing: .2em; text-transform: uppercase; opacity: .7; }
 .arcade-hint { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); padding: 9px 18px; border-radius: 99px; background: var(--bg); border: 1px solid rgba(255,255,255,.2); transition: opacity .25s; white-space: nowrap; }
 .arcade-hint.hidden, .arcade-card.hidden { opacity: 0; pointer-events: none; }
-.arcade-card { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); width: min(460px, 92vw); padding: 14px 18px 16px; border-radius: 14px; background: var(--bg); backdrop-filter: blur(10px); border: 1px solid color-mix(in srgb, var(--ui) 60%, transparent); pointer-events: auto; transition: opacity .2s; text-align: center; }
+.arcade-card { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); width: min(460px, 92vw); padding: 14px 18px 16px; border-radius: 14px; background: var(--bg); backdrop-filter: blur(10px); border: 1px solid var(--line); pointer-events: auto; transition: opacity .2s; text-align: center; }
 .arcade-card .theme { display: block; font-size: 10px; letter-spacing: .3em; opacity: .6; }
 .arcade-card b { display: block; font-size: 24px; color: var(--ui); letter-spacing: .02em; }
+.arcade-card .by { display: block; font-size: 12px; opacity: .7; margin-top: 1px; }
 .arcade-card p { margin: 4px 0 0; font-size: 13px; opacity: .85; line-height: 1.4; }
 .arcade-card .best { font-variant-numeric: tabular-nums; opacity: .65; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
 .arcade-card .warn { font-size: 11.5px; color: #ffd27a; opacity: .9; }
 .arcade-card button { margin-top: 10px; font: inherit; font-weight: 800; color: #111; background: var(--ui); border: 0; border-radius: 99px; padding: 8px 26px; cursor: pointer; }
-kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border-radius: 5px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); font: inherit; font-size: .9em; text-align: center; }
 .arcade-pad { position: absolute; right: 14px; bottom: 14px; display: none; gap: 6px; pointer-events: auto; }
 .arcade-pad button { width: 46px; height: 46px; border-radius: 12px; border: 1px solid rgba(255,255,255,.3); background: var(--bg); color: #fff; font-size: 18px; touch-action: none; }
 @media (pointer: coarse) { .arcade-pad { display: flex; } .arcade-hint { bottom: 76px; } .arcade-card { bottom: 76px; } }
+/* on a phone held sideways the card stands beside the machine it speaks of */
+@media (orientation: landscape) and (max-height: 500px) { .arcade-card { left: 14px; bottom: 34px; transform: none; width: 230px; } .arcade-card p:not(.best, .warn) { display: none; } }
 .arcade-fade { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .6s; }
 .arcade-fade.on { opacity: 1; }
 
-/* the message line sits at the bottom so it never covers the backglass */
-.hud-mid { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); padding-top: 0; white-space: nowrap; flex: none; }
-
 /* who made it */
-.arcade-card .by { display: block; font-size: 12px; opacity: .7; margin-top: 1px; }
-.machine-now .by { opacity: .85; margin: 0; }
-.credit { font-size: 11px; opacity: .6; }
+.credit { font-size: 11px; opacity: .7; }
 .credit a { color: inherit; }
 #drawer .credit { margin-top: 18px; }
 #arcade-ui .credit { position: absolute; left: 18px; bottom: 12px; pointer-events: auto; }

@@ -1,6 +1,17 @@
 {
+  "howTo": [
+    "The crypt starts a chapter.",
+    "Headstones and candles open it again.",
+    "Make its shots before the time runs out.",
+    "After five chapters the house wakes."
+  ],
   "game": {
-    "balls": 3
+    "balls": 3,
+    "replay": 600000,
+    "skill": {
+      "top1": 5000,
+      "top2": 25000
+    }
   },
   "shots": {
     "ramp": {
@@ -32,8 +43,9 @@
       "lamp": "shotDrops",
       "name": "TOPPLE THE HEADSTONES"
     },
-    "bank": {
-      "on": "bank:complete"
+    "candle": {
+      "on": "standup",
+      "name": "SNUFF THE CANDLES"
     },
     "ghost": {
       "on": "bash",
@@ -48,11 +60,14 @@
   },
   "story": {
     "name": "One Night in the Manor",
-    "description": "The crypt starts a chapter. Topple the three headstones to light the next. Survive all five and the house comes for you.",
+    "description": "The crypt starts a chapter. Three hits on the headstones or the candles open it again. Survive all five and the house comes for you.",
     "start": "scoop",
     "qualify": {
-      "shot": "bank",
-      "count": 1,
+      "shot": [
+        "drop",
+        "candle"
+      ],
+      "count": 3,
       "say": "THE CRYPT IS OPEN"
     },
     "chapters": [
@@ -98,7 +113,7 @@
         "goals": [
           {
             "shot": "ramp",
-            "count": 2,
+            "count": 1,
             "say": "UP THE STAIRCASE"
           },
           {
@@ -137,6 +152,11 @@
           {
             "gi": 0.4,
             "color": "#7de8ff"
+          }
+        ],
+        "onComplete": [
+          {
+            "extraBall": true
           }
         ],
         "every": {
@@ -206,7 +226,7 @@
         "goals": [
           {
             "shot": "scoop",
-            "count": 2,
+            "count": 1,
             "say": "INTO THE CRYPT"
           },
           {
@@ -230,7 +250,7 @@
       "image": "art/chapters/midnight.svg",
       "intro": [
         "THE HOUSE WAKES",
-        "JACKPOTS EVERYWHERE"
+        "LIT SHOTS ARE JACKPOTS"
       ],
       "time": 60,
       "multiball": 3,
@@ -241,8 +261,8 @@
           "saucer",
           "ghost"
         ],
-        "value": 30000,
-        "step": 5000
+        "value": 25000,
+        "step": 2500
       },
       "onStart": [
         {

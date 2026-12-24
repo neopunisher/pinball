@@ -23,7 +23,7 @@ function side(sign) {
   const id = sign > 0 ? 'L' : 'R';
   const walls = [
     // outlane rail (separates outlane from inlane) + inlane guide that ends on the flipper hub (no nook for a ball to sit in)
-    { id: 'rail' + id, mat: 'metal', pts: [[X(3.0), 38], [X(3.0), 22.5], [X(14.8), 13.1]] },
+    { id: 'rail' + id, mat: 'metal', pts: [[X(3.0), 38], [X(3.0), 22.5], [X(15.8), 13.1]] },
     // little rounded cap on top of the rail
     { id: 'railcap' + id, mat: 'metal', pts: [[X(3.0), 38], [X(3.0), 38.1]] },
   ];
@@ -36,9 +36,9 @@ function side(sign) {
   };
   const flipper = {
     id: 'flip' + id,
-    x: X(14.2),
+    x: X(15.2), // 4.8 cm between the tips, a ball and three quarters, as on a real table
     y: 11.5,
-    len: 8.6,
+    len: 9.5,
     rBase: 1.7,
     rTip: 0.95,
     rest: -0.52,
@@ -59,6 +59,9 @@ const right = side(-1);
 right.rollovers[1].x = 50.4;
 
 export const layout = {
+  name: 'Silver Ball',
+  howTo: ['Shoot the saucer to lock a ball.', 'The drop targets light the next lock.', 'Two locked balls start multiball:', 'then every ramp is a jackpot.'], // printed on a card beside the drain
+  game: { replay: 500000 },
   width: W,
   length: L,
   ballRadius: 1.35,
@@ -81,26 +84,24 @@ export const layout = {
     { id: 'tg2', mat: 'plastic', pts: [[21.25, 94], [21.25, 100]] },
     { id: 'tg3', mat: 'plastic', pts: [[30.75, 94], [30.75, 100]] },
     { id: 'tg4', mat: 'plastic', pts: [[39.5, 94], [39.5, 100]] },
+    { id: 'arcStop', mat: 'metal', oneWay: true, front: [0.79, 0.613], pts: [[12.5, 100], [10.8, 102.1]] }, // a full plunge drops into the lanes here; balls coming up the side pass
+    { id: 'rampBack', mat: 'metal', pts: [[0, 81], [7.8, 72.6], [6.3, 63]] }, // leads balls that come down the side around the ramp's low end
     // spinner lane (right) walls
     { id: 'spinLane', mat: 'metal', pts: [[45.2, 57], [45.2, 72]] },
   ],
 
   posts: [
-    { id: 'p1', x: 14, y: 43, r: 1.0, mat: 'rubber' },
-    { id: 'p2', x: 38, y: 43, r: 1.0, mat: 'rubber' },
     { id: 'p3', x: 12.5, y: 94, r: 0.5, mat: 'metal' },
     { id: 'p4', x: 21.25, y: 94, r: 0.5, mat: 'metal' },
     { id: 'p5', x: 30.75, y: 94, r: 0.5, mat: 'metal' },
     { id: 'p6', x: 39.5, y: 94, r: 0.5, mat: 'metal' },
     { id: 'p7', x: 45.2, y: 57, r: 0.5, mat: 'metal' },
-    { id: 'p8', x: 11, y: 38, r: 0.9, mat: 'rubber' },
-    { id: 'p9', x: 41, y: 38, r: 0.9, mat: 'rubber' },
   ],
 
   bumpers: [
-    { id: 'b1', x: 20, y: 75, r: 2.8, kick: 230, points: 100 },
-    { id: 'b2', x: 32, y: 75, r: 2.8, kick: 230, points: 100 },
-    { id: 'b3', x: 26, y: 65, r: 2.8, kick: 230, points: 100 },
+    { id: 'b1', x: 20, y: 75, r: 2.8, points: 100 },
+    { id: 'b2', x: 32, y: 75, r: 2.8, points: 100 },
+    { id: 'b3', x: 26, y: 65, r: 2.8, points: 100 },
   ],
 
   slings: [left.sling, right.sling],
@@ -120,27 +121,27 @@ export const layout = {
   ],
 
   rollovers: [
-    { id: 'top1', x: 16.9, y: 96, r: 1.5, kind: 'toplane', lamp: 'lane1' },
-    { id: 'top2', x: 26, y: 96, r: 1.5, kind: 'toplane', lamp: 'lane2' },
-    { id: 'top3', x: 35.1, y: 96, r: 1.5, kind: 'toplane', lamp: 'lane3' },
+    { id: 'top1', x: 16.9, y: 96, r: 1.5, w: 7, kind: 'toplane', lamp: 'lane1' },
+    { id: 'top2', x: 26, y: 96, r: 1.5, w: 7, kind: 'toplane', lamp: 'lane2' },
+    { id: 'top3', x: 35.1, y: 96, r: 1.5, w: 7, kind: 'toplane', lamp: 'lane3' },
     ...left.rollovers,
     ...right.rollovers,
   ],
 
-  spinners: [{ id: 'spin1', x: 48.6, y: 64, w: 5.4, h: 2.2 }],
+  spinners: [{ id: 'spin1', x: 48.6, y: 64, w: 5.4, h: 2.2, lamp: 'spinLamp' }],
 
   kickers: [{ id: 'saucer', x: 26, y: 47, r: 2.5, hold: 0.9, eject: { angle: Math.PI / 2, speed: 250, spread: 0.08 } }],
 
   ramps: [
     {
       id: 'ramp1',
-      entry: { x: 3.4, y: 66, r: 2.3 },
+      entry: { x: 3.4, y: 66, r: 2.6 },
       exit: { maxSpeed: 95, spread: 6 },
       width: 4.2,
       // 3D centre-line (x, y, height above playfield)
       path: [
         [3.4, 64, 0.6], [4.5, 70, 1.8], [8, 80, 4.5], [16, 87, 6.8], [26, 89.5, 7.6],
-        [36, 88, 6.8], [44, 83, 4.8], [48.2, 77, 2.4], [48.6, 72, 1.0],
+        [36, 88, 6.8], [44, 83, 5.2], [47.4, 77.5, 4.2], [47.6, 72, 3.3], // it ends high enough for a ball to roll by underneath
       ],
     },
   ],

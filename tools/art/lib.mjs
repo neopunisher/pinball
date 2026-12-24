@@ -137,12 +137,23 @@ export function kit(flip = 0) {
 
 export const doc = (w, h, viewBox, defs, body) => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="${viewBox}"><defs>${[defs].flat(9).join('')}</defs>${[body].flat(9).join('')}</svg>\n`;
 
+/** The circle through three points: [x, y, radius]. */
+function through(a, b, c) {
+  const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+  const [A, B, C] = [a, b, c].map((p) => p.x * p.x + p.y * p.y);
+  const x = (A * (b.y - c.y) + B * (c.y - a.y) + C * (a.y - b.y)) / d;
+  const y = (A * (c.x - b.x) + B * (a.x - c.x) + C * (b.x - a.x)) / d;
+  return [x, y, Math.hypot(a.x - x, a.y - y)];
+}
+
 /**
  * A whole playfield: your background, then the standard table markings (shot names, bumper rings,
- * lane guides, story ring, apron cards) drawn from table.json and rules.json, then your foreground.
+ * lane guides, story ring) drawn from table.json and rules.json, then your foreground.
  *   style: { ink, accent, accent2, text, plate, font }
+ *   marks: { <lamp id>: { dx, dy, size } moves the name of its shot or makes it smaller, { hide: true } leaves it out;
+ *            free: [[x, y, r], ...] pictures that the story ring runs behind }
  */
-export function playfield({ table: T, rules, manifest, style: S, defs = [], back = [], front = [], marks = {} }) {
+export function playfield({ table: T, rules, style: S, defs = [], back = [], front = [], marks = {} }) {
   const k = kit(T.length);
   const font = S.font || 'Arial, Helvetica, sans-serif';
   const lamp = (id) => {
@@ -151,9 +162,21 @@ export function playfield({ table: T, rules, manifest, style: S, defs = [], back
   };
   const out = [];
   const plate = (x, y, w, h, rot = 0) => `<rect x="${r2(x - w / 2)}" y="${r2(k.Y(y) - h / 2)}" width="${r2(w)}" height="${r2(h)}" rx="${r2(h / 2)}" fill="${S.plate}" opacity="0.78"${rot ? ` transform="rotate(${-rot} ${r2(x)} ${k.Y(y)})"` : ''}/>`;
-  const tag = (x, y, str, size, rot = 0, color = S.text) => {
-    const w = str.length * size * 0.66 + size * 1.2;
-    return plate(x, y, w, size * 1.65, rot) + k.text(x, y, str, { size, rot, fill: color, font, spacing: r2(size * 0.06) });
+  const wide = (str, size) => str.length * size * 0.72 + size * 1.2;
+  /** The size at which a label is no longer than `room`. */
+  const fit = (str, room, size) => Math.min(size, room / wide(str, 1));
+  const tag = (x, y, str, size, rot = 0, color = S.text) =>
+    plate(x, y, wide(str, size), size * 1.65, rot) + k.text(x, y, str, { size, rot, fill: color, font, spacing: r2(size * 0.06) });
+  /** How far down from (x, y) the playfield is free: a rail, a sling or a post in the way ends it. */
+  const roomBelow = (x, y) => {
+    let top = 0;
+    const lines = [...T.walls.filter((w) => !w.outer).map((w) => w.pts.filter(Array.isArray)), ...T.slings.map((s) => [...s.tri, s.tri[0]])];
+    for (const pts of lines) for (let i = 1; i < pts.length; i++) for (let t = 0; t <= 1; t += 0.05) {
+      const px = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t;
+      const py = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t;
+      if (Math.abs(px - x) < 1.4 && py < y) top = Math.max(top, py);
+    }
+    return y - top - 0.4;
   };
 
   // bumpers: target rings
@@ -187,55 +210,61 @@ export function playfield({ table: T, rules, manifest, style: S, defs = [], back
       out.push(k.wedge(rd.entry.x, rd.entry.y + 1, 9, ang + 180 - 16, ang + 180 + 16, { fill: S.accent, opacity: 0.22 }));
     }
   }
-  // drop targets / standups: a painted backing strip
-  for (const dt of [...T.drops, ...T.standups]) {
-    const inward = dt.a[0] < T.laneX / 2 ? 1 : -1;
-    out.push(k.poly([dt.a, dt.b, [dt.b[0] + inward * 1.6, dt.b[1]], [dt.a[0] + inward * 1.6, dt.a[1]]], { fill: S.accent, opacity: 0.4 }));
+  // drop targets and standups: an arrow in front of each, pointing at its face
+  for (const { a, b } of [...T.drops, ...T.standups]) {
+    const mx = (a[0] + b[0]) / 2;
+    const my = (a[1] + b[1]) / 2;
+    const w = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let n = [(b[1] - a[1]) / w, (a[0] - b[0]) / w];
+    if (n[0] * (T.laneX / 2 - mx) + n[1] * (T.length / 2 - my) < 0) n = [-n[0], -n[1]]; // it faces the middle of the table
+    const at = (out, side) => [mx + n[0] * out - n[1] * side, my + n[1] * out + n[0] * side];
+    const tip = at(0.7, 0);
+    if (T.lamps.some((l) => Math.hypot(l.x - tip[0], l.y - tip[1]) < l.size + 1.6)) continue; // its lamp already marks it
+    out.push(k.poly([tip, at(2.1, w * 0.32), at(1.75, 0), at(2.1, -w * 0.32)], { fill: S.accent, opacity: 0.75, stroke: S.ink, strokeWidth: 0.12 }));
   }
   // top lanes
   for (const ro of T.rollovers.filter((r) => r.kind === 'toplane')) out.push(k.rect(ro.x - 2.6, ro.y - 5, 5.2, 9, { rx: 2.6, fill: S.plate, opacity: 0.45 }), k.rect(ro.x - 2.6, ro.y - 5, 5.2, 9, { rx: 2.6, fill: 'none', stroke: S.accent, strokeWidth: 0.25, opacity: 0.8 }));
   // story ring
+  let ring = null;
   const ch = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5'].map(lamp).filter(Boolean);
   const fin = lamp('finale');
   if (ch.length && fin && rules?.story) {
-    const cx = fin.x;
-    const rad = Math.max(...ch.map((l) => Math.hypot(l.x - cx, 0))) / Math.cos((18 * Math.PI) / 180);
-    const cy = fin.y + rad;
-    out.push(k.circle(cx, cy, rad + 2.1, { fill: S.plate, opacity: 0.5 }), k.circle(cx, cy, rad + 2.1, { fill: 'none', stroke: S.accent, strokeWidth: 0.3 }), k.circle(cx, cy, rad - 2.2, { fill: 'none', stroke: S.accent2, strokeWidth: 0.2, strokeDasharray: '0.5 0.5' }));
-    out.push(k.arcText('storyArc', cx, cy, rad + 2.9, rules.story.name.toUpperCase(), { size: 1.35, fill: S.text, font, spacing: 0.12, stroke: S.plate, strokeWidth: 0.5, paintOrder: 'stroke' }));
-    ch.forEach((l, i) => {
-      const a = Math.atan2(l.y - cy, l.x - cx);
-      out.push(k.text(l.x - Math.cos(a) * 2.5, l.y - Math.sin(a) * 2.5, String(i + 1), { size: 1.25, fill: S.text, font }));
-    });
+    const [cx, cy, rad] = through(ch[0], ch[ch.length - 1], fin);
+    ring = { x: cx, y: cy, r: rad + 1.75 };
+    // it stops where a bumper, a hole or a picture stands in the way
+    const free = [...T.bumpers.map((b) => [b.x, b.y, b.r + 2.9]), ...[...T.holes, ...T.kickers].map((h) => [h.x, h.y, h.r + 1.4]), ...(marks.free || [])];
+    out.push(`<mask id="ringFree">${k.rect(0, 0, T.width, T.length, { fill: '#fff' })}${free.map(([x, y, r]) => k.circle(x, y, r + 0.3, { fill: '#000' })).join('')}</mask>`);
+    out.push(k.g({ mask: 'url(#ringFree)' }, [k.circle(cx, cy, ring.r, { fill: S.plate, opacity: 0.5 }), k.circle(cx, cy, ring.r, { fill: 'none', stroke: S.accent, strokeWidth: 0.3 }), k.circle(cx, cy, rad - 1.8, { fill: 'none', stroke: S.accent2, strokeWidth: 0.2, strokeDasharray: '0.5 0.5' })]));
+    const name = rules.story.name.toUpperCase();
+    const ink = { fill: S.text, font, spacing: 0.12, stroke: S.plate, strokeWidth: 0.5, paintOrder: 'stroke' };
+    if (fin.y < cy - rad * 0.9) out.push(k.arcText('storyArc', cx, cy, ring.r + 1.35, name, { size: 1.25, mid: 270, under: true, ...ink }));
+    else if (!T.magnets.length) name.split(' ').forEach((word, i, all) => out.push(k.text(cx, cy + ((all.length - 1) / 2 - i) * 1.15, word, { size: 0.95, ...ink })));
   }
   // shot names, from rules.json
   for (const s of Object.values(rules?.shots || {})) {
     const l = s.lamp && lamp(s.lamp);
     if (!l || !s.name) continue;
-    const size = 1.05;
-    const w = s.name.length * size * 0.66 + size * 1.2;
     const m = marks[s.lamp] || {};
     if (m.hide) continue;
-    if (l.shape === 'arrow' && Math.abs(Math.sin(l.rot || 0)) > 0.7) out.push(tag(l.x + (m.dx || 0), l.y - l.size * 1.5 - w / 2 + (m.dy || 0), s.name, size, 90));
-    else if (l.shape === 'arrow') {
+    const x = l.x + (m.dx || 0);
+    const y = l.y + (m.dy || 0);
+    const gap = l.size * 1.5; // from the middle of the lamp to its label
+    const most = m.size || 1.05;
+    if (l.shape === 'arrow' && Math.abs(Math.sin(l.rot || 0)) > 0.7) {
+      const size = fit(s.name, roomBelow(x, y - gap), most);
+      out.push(tag(x, y - gap - wide(s.name, size) / 2, s.name, size, 90));
+    } else if (l.shape === 'arrow') {
       const dir = Math.cos(l.rot || 0) < 0 ? 1 : -1;
-      out.push(tag(l.x + dir * (l.size * 1.5 + w / 2) + (m.dx || 0), l.y + (m.dy || 0), s.name, size));
-    } else out.push(tag(l.x + (m.dx || 0), l.y - l.size * 1.5 - size + (m.dy || 0), s.name, size));
+      const hits = ring && Math.abs(y - ring.y) < ring.r && (ring.x - x) * dir > 0; // the label runs towards the story ring
+      const size = fit(s.name, hits ? Math.abs(ring.x - x) - Math.sqrt(ring.r ** 2 - (y - ring.y) ** 2) - gap - 0.3 : 99, most);
+      out.push(tag(x + dir * (gap + wide(s.name, size) / 2), y, s.name, size));
+    } else out.push(tag(x, y - gap - 1.05, s.name, most));
   }
-  for (const [id, str] of [['mult2', '2X'], ['mult3', '3X'], ['mult5', '5X'], ['extra', 'EXTRA BALL'], ['save', 'BALL SAVE'], ['jackpot', 'JACKPOT']]) {
+  const above = ['mult2', 'mult3', 'mult5'].map(lamp).filter(Boolean).every((l) => !T.lamps.some((o) => o.id !== l.id && Math.hypot(o.x - l.x, o.y - l.y - 2.2) < o.size + 0.7)) ? 1 : -1;
+  for (const [id, str, side = -1] of [['mult2', '2X', above], ['mult3', '3X', above], ['mult5', '5X', above], ['extra', 'EXTRA BALL'], ['save', 'BALL SAVE'], ['jackpot', 'JACKPOT']]) {
     const l = lamp(id);
-    if (l && !marks[id]?.hide) out.push(k.text(l.x, l.y - l.size * 1.3 - 0.75, str, { size: 0.85, fill: S.text, font, stroke: S.plate, strokeWidth: 0.35, paintOrder: 'stroke' }));
+    if (l && !marks[id]?.hide) out.push(k.text(l.x, l.y + side * (l.size * 1.3 + 0.75), str, { size: 0.85, fill: S.text, font, stroke: S.plate, strokeWidth: 0.35, paintOrder: 'stroke' }));
   }
-  // apron cards either side of the drain
-  const card = (x0, x1, lines) => {
-    const flipX = x0 > x1;
-    out.push(k.poly([[x0, 0], [x1, 0], [x1, 2.2], [x0, 9.6]], { fill: S.plate, opacity: 0.92, stroke: S.accent, strokeWidth: 0.3 }));
-    lines.forEach(([str, size, color], i) => out.push(k.text(flipX ? x0 - 1.2 : x0 + 1.2, 6.6 - i * 1.75 - (i ? 0.5 : 0), str, { size, anchor: flipX ? 'end' : 'start', fill: color || S.text, font })));
-  };
-  const balls = rules?.game?.balls || 3;
-  card(0, 21, [[manifest.name.toUpperCase(), 1.5, S.accent], [`${balls} BALLS PER GAME`, 0.95], [marks.motto || '', 0.95]]);
-  card(T.laneX, T.laneX - 21, [['HOW TO PLAY', 1.3, S.accent], [marks.how?.[0] || '', 0.95], [marks.how?.[1] || '', 0.95]]);
-
   return doc(T.width * 16, T.length * 16, `0 0 ${T.width} ${T.length}`, defs, [back, out, front]);
 }
 

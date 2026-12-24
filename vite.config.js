@@ -26,7 +26,7 @@ function machines() {
           res.end(Buffer.from(bytes));
         } catch (e) {
           res.statusCode = 500;
-          res.setHeader('Content-Type', 'text/plain');
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8');
           res.end(String(e.message));
         }
       });
@@ -34,17 +34,49 @@ function machines() {
     async generateBundle() {
       // every copy of the game carries its terms and the credits it owes
       for (const f of ['LICENSE.txt', 'THIRD-PARTY.txt']) this.emitFile({ type: 'asset', fileName: f, source: await readFile(new URL(f, import.meta.url)) });
-      this.emitFile({ type: 'asset', fileName: 'machines/index.json', source: JSON.stringify(await machineIndex()) });
       for (const id of await listMachineIds()) {
         const { bytes } = await packMachine(id);
         this.emitFile({ type: 'asset', fileName: `machines/${id}.pinball.zip`, source: bytes });
       }
+      this.emitFile({ type: 'asset', fileName: 'machines/index.json', source: JSON.stringify(await machineIndex()) });
+    },
+  };
+}
+
+/**
+ * What the built page may load: its own files, and what a machine brings in its zip. So even a machine that gets past the scan
+ * cannot make a player's browser call another server. Only a copy where people add plugins by their address may load those.
+ */
+const policy = (hosted) => Object.entries({
+  default: "'none'",
+  script: `'self' blob:${hosted ? '' : ' https:'}`,
+  style: "'self' 'unsafe-inline'",
+  img: "'self' blob: data:",
+  media: 'blob:',
+  connect: "'self' blob:",
+}).map(([what, from]) => `${what}-src ${from}`).concat("base-uri 'none'", "form-action 'none'").join('; ');
+
+function page() {
+  return {
+    name: 'pinball-page',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle }) {
+        // what the arcade and the table both need, three.js above all: fetch it along with the page, not after its first script has run
+        const pages = Object.values(bundle).filter((c) => c.isDynamicEntry && /src\/(play|arcade)\.js$/.test(c.facadeModuleId));
+        const shared = pages[0].imports.filter((f) => !bundle[f].isEntry && pages.every((c) => c.imports.includes(f)));
+        return [
+          { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: policy(process.env.VITE_HOSTED) }, injectTo: 'head-prepend' },
+          ...shared.map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `./${f}` }, injectTo: 'head' })),
+        ];
+      },
     },
   };
 }
 
 export default defineConfig({
   base: './',
-  plugins: [machines()],
+  plugins: [machines(), page()],
   build: { rolldownOptions: { output: { hashCharacters: 'hex' } } }, // hex, so a site's publisher can tell a hashed name
 });

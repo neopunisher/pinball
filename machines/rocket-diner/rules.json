@@ -1,6 +1,18 @@
 {
+  "howTo": [
+    "The jukebox starts a rush.",
+    "Orders and targets light the next one.",
+    "Serve it before the time runs out.",
+    "After four rushes it is closing time."
+  ],
   "game": {
-    "balls": 3
+    "balls": 3,
+    "replay": 350000,
+    "laneChange": false,
+    "skill": {
+      "top1": 10000,
+      "top2": 20000
+    }
   },
   "shots": {
     "ramp": {
@@ -26,8 +38,9 @@
       "lamp": "shotDrops",
       "name": "TAKE THE ORDERS"
     },
-    "bank": {
-      "on": "bank:complete"
+    "stool": {
+      "on": "standup",
+      "name": "SEAT THE GUESTS"
     },
     "burger": {
       "on": "bash",
@@ -46,11 +59,14 @@
   },
   "story": {
     "name": "The Night Shift",
-    "description": "Drop a coin in the jukebox to start a rush. Take three orders to line up the next. Four rushes, then closing time.",
+    "description": "Drop a coin in the jukebox to start a rush. Take three orders, or seat the guests, to line up the next. Four rushes, then closing time.",
     "start": "saucer",
     "qualify": {
-      "shot": "bank",
-      "count": 1,
+      "shot": [
+        "drop",
+        "stool"
+      ],
+      "count": 3,
       "say": "JUKEBOX IS LIT"
     },
     "chapters": [
@@ -61,15 +77,15 @@
         "image": "art/chapters/breakfast.svg",
         "intro": [
           "ORDER UP",
-          "FLIP FOUR BURGERS"
+          "FLIP THREE BURGERS"
         ],
-        "time": 45,
+        "time": 50,
         "shotScore": 4000,
         "award": 40000,
         "goals": [
           {
             "shot": "burger",
-            "count": 4,
+            "count": 3,
             "say": "FLIP THE BURGER"
           }
         ],
@@ -109,6 +125,11 @@
             "color": "#ff8fc7"
           }
         ],
+        "onComplete": [
+          {
+            "extraBall": true
+          }
+        ],
         "onShot": {
           "grab": [
             {
@@ -137,12 +158,12 @@
         "goals": [
           {
             "shot": "ramp",
-            "count": 2,
+            "count": 1,
             "say": "OVER THE COUNTER"
           },
           {
             "shot": "orbit",
-            "count": 8,
+            "count": 6,
             "say": "SPIN THE STOOLS"
           }
         ],
@@ -160,7 +181,7 @@
         "image": "art/chapters/dance.svg",
         "intro": [
           "TURN IT UP",
-          "TWENTY BUMPER HITS"
+          "EIGHT BUMPER HITS"
         ],
         "time": 45,
         "shotScore": 800,
@@ -168,7 +189,7 @@
         "goals": [
           {
             "shot": "bumper",
-            "count": 20,
+            "count": 8,
             "say": "DANCE"
           }
         ],
@@ -197,7 +218,7 @@
       "image": "art/chapters/closing.svg",
       "intro": [
         "LAST CALL",
-        "EVERYTHING IS A JACKPOT"
+        "LIT SHOTS ARE JACKPOTS"
       ],
       "time": 55,
       "multiball": 3,
@@ -207,8 +228,8 @@
           "saucer",
           "burger"
         ],
-        "value": 20000,
-        "step": 4000
+        "value": 40000,
+        "step": 5000
       },
       "onStart": [
         {

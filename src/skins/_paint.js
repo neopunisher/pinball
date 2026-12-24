@@ -1,8 +1,19 @@
 // Shared playfield painter used by the built-in skins. A skin can use it as-is
 // (via `playfield: { pattern, ... }`), wrap it, or ignore it and paint its own
 // canvas with `playfield.paint(ctx, helpers)`.
+//
+// Everything is drawn as if the canvas had PX pixels per cm. A sharper canvas gets the same drawing, only larger.
 
-export const PX = 16; // canvas pixels per cm
+export const PX = 16;
+
+const TAU = Math.PI * 2;
+/** The outlines of the lamp inserts, for a lamp of size 1 and with x where it points. Any other shape is a circle of radius 1. */
+export const INSERTS = {
+  star: Array.from({ length: 10 }, (_, i) => [(i % 2 ? 0.5 : 1.25) * Math.cos((i / 10 + 0.25) * TAU), (i % 2 ? 0.5 : 1.25) * Math.sin((i / 10 + 0.25) * TAU)]),
+  arrow: [[1.3, 0], [-0.2, 1], [-0.2, 0.4], [-1.2, 0.4], [-1.2, -0.4], [-0.2, -0.4], [-0.2, -1]],
+  tri: [[1.25, 0], [-0.9, 1], [-0.9, -1]],
+  rect: [[1.2, 0.65], [-1.2, 0.65], [-1.2, -0.65], [1.2, -0.65]],
+};
 
 export function outlinePath(ctx, layout, S = PX) {
   const { width: W, length: L } = layout;
@@ -123,13 +134,15 @@ function ring(ctx, h, x, y, r, color, w = 3, alpha = 1) {
   ctx.globalAlpha = 1;
 }
 
-export function paintPlayfield(ctx, skin, layout) {
+/** Paint the whole playfield on a canvas of S pixels per cm. */
+export function paintPlayfield(ctx, skin, layout, S = PX) {
   const h = makeHelpers(layout);
   const P = skin.palette;
   const pf = skin.playfield || {};
   const cw = h.W * h.S;
   const ch = h.L * h.S;
   ctx.save();
+  ctx.scale(S / PX, S / PX);
   // base
   const g = ctx.createLinearGradient(0, 0, 0, ch);
   g.addColorStop(0, P.bg2);
@@ -145,17 +158,30 @@ export function paintPlayfield(ctx, skin, layout) {
     if (pf.paint) pf.paint(ctx, h, layout, P);
     else defaultArt(ctx, h, layout, P);
   }
-  // lamp sockets
+  // the lamps sit in holes of their own shape: a black edge around each and a thin light line to set it off from the art.
+  // On a table the real insert covers the colour; in the arcade room this is all there is of it
   for (const l of layout.lamps) {
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.save();
+    ctx.translate(h.X(l.x), h.Y(l.y));
+    ctx.rotate(-(l.rot || 0));
     ctx.beginPath();
-    ctx.arc(h.X(l.x), h.Y(l.y), h.s(l.size * 1.25), 0, 7);
-    ctx.fill();
+    if (INSERTS[l.shape]) for (const [x, y] of INSERTS[l.shape]) ctx.lineTo(h.s(x * l.size), -h.s(y * l.size));
+    else ctx.arc(0, 0, h.s(l.size), 0, TAU);
+    ctx.closePath();
+    ctx.lineJoin = 'round';
     ctx.strokeStyle = P.text;
-    ctx.globalAlpha = 0.55;
-    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = h.s(0.5);
     ctx.stroke();
     ctx.globalAlpha = 1;
+    ctx.strokeStyle = ctx.fillStyle = '#08080b';
+    ctx.lineWidth = h.s(0.36);
+    ctx.stroke();
+    ctx.fill();
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = l.color;
+    ctx.fill();
+    ctx.restore();
   }
   // labels
   const font = pf.font || 'system-ui, sans-serif';
@@ -168,7 +194,7 @@ export function paintPlayfield(ctx, skin, layout) {
     ctx.font = `${pf.fontWeight || '800'} ${h.s(lb.size)}px ${font}`;
     ctx.fillStyle = P[lb.color] || P.text;
     ctx.shadowColor = P[lb.color] || P.text;
-    ctx.shadowBlur = pf.glow ?? 0;
+    ctx.shadowBlur = ((pf.glow ?? 0) * S) / PX; // the one size a canvas does not scale by itself
     ctx.fillText(lb.text, 0, 0);
     ctx.restore();
   }

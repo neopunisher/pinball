@@ -7,17 +7,17 @@ export default {
   settings: [{ key: 'flicker', label: 'Flicker every (s)', type: 'range', min: 4, max: 40, step: 1, default: 14 }],
   setup(api) {
     let next = 8;
-    let hits = 0;
+    const own = () => api.own(() => ({ hits: 0 })); // every player angers their own ghost
+    // a chapter brings its own light, also one that begins in the middle of a flicker
+    const house = (level) => { if (!api.game.story) api.lights.gi(level); };
     api.onFrame(({ t }) => {
-      if (api.state.mode !== 'play' || api.game.story) return;
-      if (t > next) {
-        next = t + api.settings.flicker * (0.6 + Math.random() * 0.8);
-        api.lights.gi(0.15);
-        api.lights.flash('top', 0.25);
-        api.after(0.12, () => api.lights.gi(0.8));
-        api.after(0.22, () => api.lights.gi(0.2));
-        api.after(0.45, () => api.lights.gi(1));
-      }
+      if (t < next || api.state.mode !== 'play' || api.game.story) return;
+      next = t + api.settings.flicker * (0.6 + Math.random() * 0.8);
+      house(0.15);
+      api.lights.flash('top', 0.25);
+      api.after(0.12, () => house(0.8));
+      api.after(0.22, () => house(0.2));
+      api.after(0.45, () => house(1));
     });
     api.audio.define('organ', (a) => {
       [0, 3, 7, 12].forEach((d, i) => {
@@ -29,8 +29,8 @@ export default {
       a.noise({ dur: 0.3, gain: 0.12, type: 'bandpass', f: 2600, q: 6 });
     });
     api.on('bash', (e) => {
-      if (e.id !== 'ghost') return;
-      hits++;
+      if (e.id !== 'ghost' || api.state.tilted) return;
+      const hits = ++own().hits;
       api.audio.play('shriek', { n: hits % 5 });
       api.fx.burst(e.x, e.y, { color: '#b6ff5a', count: 26, speed: 80, up: 50 });
       if (hits % 5 === 0) {
@@ -39,6 +39,6 @@ export default {
         api.lights.flash('all', 0.5);
       }
     });
-    api.on('game:start', () => { hits = 0; });
+    return () => house(1); // switched off in the middle of a flicker
   },
 };

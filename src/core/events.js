@@ -1,14 +1,15 @@
-// Tiny event bus. Handlers can be tagged with an owner (a plugin id) so they can
-// all be removed when that plugin is disabled.
+// Tiny event bus. Handlers can be tagged with an owner (a plugin id) so they can all be removed when that plugin is
+// disabled, and with an order: lower ones hear an event first, equal ones in the order they signed up.
 export class Bus {
   constructor() {
     this.m = new Map();
   }
-  on(name, fn, owner = null) {
+  on(name, fn, owner = null, order = 0) {
     let l = this.m.get(name);
     if (!l) this.m.set(name, (l = []));
-    const h = { fn, owner };
-    l.push(h);
+    let i = l.length;
+    while (i && l[i - 1].order > order) i--;
+    l.splice(i, 0, { fn, owner, order });
     return () => this.off(name, fn);
   }
   off(name, fn) {

@@ -1,13 +1,17 @@
-// Core rules: score, balls, plunger serve, drain handling, end-of-ball bonus,
-// tilt. Everything "special" (multiball, ball save, mystery awards...) lives in
-// plugins that listen to the events emitted here.
+// Core rules: players and their turns, score, serving, drains, the end-of-ball bonus, extra balls, tilt, high scores
+// and the match. Everything "special" (multiball, ball save, mystery awards...) lives in plugins that listen to the
+// events emitted here.
 //
-// Events emitted on the bus (besides the physics ones: impact, bumper, sling,
-// standup, drop, rollover, spinner, kicker, eject, ramp, drain, flipper, plunger, nudge):
-//   game:start  game:over  ball:ready  ball:launch  ball:end  ball:lost
-//   before:drain {ball, saved}   score:before {points, source}   score {points, source}
-//   ball:launch {power, relaunch}   (relaunch: a saved ball going back out, not a fresh one)
-//   bank:complete {bank}   lanes:complete   tilt   frame {dt, t}
+// Events emitted on the bus (besides the physics ones: impact, bumper, sling, standup, drop, rollover, spinner, kicker,
+// eject, ramp, drain, flipper, plunger, nudge, and those of src/core/elements):
+//   game:start   game:over {score, scores}   player {player, players}: the next one's turn   player:joined {players}
+//   ball:ready {ball, relaunch, others}      ball:launch {power, relaunch}
+//   before:drain {ball, saved, remaining}    ball:saved   ball:lost {remaining}   ball:end {bonus, mult}   bonus {left}
+//      relaunch: a ball given back or added, not the player's next one.  others, remaining: balls still in play
+//   score:before {points, source}   score {points, source, pos}   extra   replay {score}   match {n, won}
+//   bank:complete {bank}   lanes:complete   tilt:warning   tilt   search {tries, x, y}   frame {dt, t}
+
+import { ELEMENTS } from './elements/index.js';
 
 export class Display {
   constructor() {
@@ -31,6 +35,11 @@ export class Display {
   }
 }
 
+const MAX_PLAYERS = 4;
+/** What each player has to themselves. `lanes`: the top lanes they have made. `own`: what plugins keep with api.own(). */
+const seat = () => ({ score: 0, extraBalls: 0, given: 0, replayed: false, lanes: new Set(), lamps: null, own: {} });
+const initials = (letters) => letters.map((n) => (n === 26 ? ' ' : String.fromCharCode(65 + n))).join('');
+
 export class Game {
   constructor({ bus, physics, lamps, layout, storage = null }) {
     this.bus = bus;
@@ -40,14 +49,21 @@ export class Game {
     this.storage = storage;
     this.display = new Display();
     this.t = 0;
-    this.config = { balls: 3, ...(layout.game || {}) };
+    // extraBalls: how many one player can win in a game.  replay: the score that wins one, if any
+    this.config = { balls: 3, extraBalls: 3, replay: 0, laneChange: true, ...(layout.game || {}) };
     this.key = layout.storageKey || 'pinball'; // per-machine prefix for saved scores
     this.story = null; // { name, goal, progress, timeLeft, timeTotal, image } set by the story engine, drawn on the backbox
-    this.state = this.freshState();
+    this.players = [seat()];
+    this.up = 0; // whose turn it is
+    this.state = this.freshState(); // score and extraBalls in it belong to the player whose turn it is
     this.scores = this.loadScores();
     this.state.high = this.scores[0]?.score || 0;
-    this.nudges = [];
     this.timers = [];
+    this.feeds = []; // when the balls on their way to the plunger get there
+    this.idle = 0; // how long a ball has lain on the plunger that the machine is to shoot out
+    this.gone = 0; // how long there has been no ball at all
+    this.count = null; // the bonus while it is being counted
+    this.topLanes = layout.rollovers.filter((r) => r.kind === 'toplane').sort((a, b) => a.x - b.x);
     this.wire();
   }
 
@@ -60,10 +76,12 @@ export class Game {
       bonus: 0,
       bonusMult: 1,
       extraBalls: 0,
+      saveUntil: 0, // a ball that drains before this is given back (src/plugins/ball-save.js)
+      warnings: 0,
       tilted: false,
       launched: false,
+      relaunch: false,
       high: this.state?.high || 0,
-      shots: 0,
     };
   }
 
@@ -95,21 +113,110 @@ export class Game {
 
   update(dt) {
     this.t += dt;
-    for (let i = this.timers.length - 1; i >= 0; i--) {
-      if (this.timers[i].at <= this.t) {
-        const [x] = this.timers.splice(i, 1);
-        x.fn();
-      }
+    if (this.timers.some((x) => x.at <= this.t)) {
+      const due = this.timers.filter((x) => x.at <= this.t).sort((a, b) => a.at - b.at);
+      this.timers = this.timers.filter((x) => x.at > this.t);
+      for (const x of due) x.fn();
     }
-    this.nudges = this.nudges.filter((n) => this.t - n < this.physics.cfg.nudge.window);
+    const { mode } = this.state;
+    if (mode === 'play' || mode === 'ready') this.watch(dt);
+    else if (mode === 'bonus') this.countBonus();
+  }
+
+  // ---- the balls ----------------------------------------------------------
+  /** Balls the player still has: on the table, or on their way to the plunger. Not those in a lock. */
+  get left() {
+    return this.physics.inPlay + this.feeds.length;
+  }
+
+  /** Put a ball on the plunger (does not consume one). `relaunch`: it is given back or added, not the player's next ball. */
+  serve(relaunch = false) {
+    const s = this.state;
+    const others = this.physics.inPlay;
+    if (!others || s.mode !== 'play') s.mode = 'ready'; // with other balls still in play, the game goes on around it
+    s.launched = false;
+    s.relaunch = relaunch;
+    if (!relaunch) this.physics.fresh();
+    this.physics.serve();
+    this.bus.emit('ball:ready', { ball: s.ball, relaunch, others });
+  }
+  /** The ball is on its way up the lane, or out of it. */
+  away(power) {
+    const s = this.state;
+    if (s.launched || (s.mode !== 'ready' && s.mode !== 'play')) return;
+    s.mode = 'play';
+    s.launched = true;
+    this.bus.emit('ball:launch', { power, relaunch: s.relaunch });
+  }
+  /** Another ball, or n, for the player at the table: one by one they roll to the plunger and the machine shoots them out. */
+  feed(n = 1, sec = 0.8) {
+    for (let i = 0; i < n; i++) this.feeds.push(this.t + sec + i * 0.8);
+  }
+
+  /** Look after the balls: shoot out those that wait, bring back those that are stuck or lost. */
+  watch(dt) {
+    const s = this.state;
+    const ph = this.physics;
+    const p = ph.plunger;
+    const ball = ph.waiting;
+    const still = !p.pulling && !p.vy;
+    if (this.feeds.length && this.t >= this.feeds[0] && !ball && still) {
+      this.feeds.shift();
+      this.serve(true);
+      return;
+    }
+    if (ball && still && s.launched && s.mode === 'play' && ph.inPlay === 1 && !s.tilted) {
+      // the plunge was too soft and the ball has rolled back: it has not been launched yet
+      s.mode = 'ready';
+      s.launched = false;
+      if (!s.relaunch) s.saveUntil = 0;
+    }
+    if (!s.launched && ph.inPlay && !ph.balls.some((b) => b.x > p.x0)) this.away(0); // it left by itself: everything falls up just now
+    this.idle = ball && still && (s.relaunch || s.tilted || ph.inPlay > 1) ? this.idle + dt : 0;
+    if (this.idle > 0.5) {
+      this.idle = 0;
+      ph.plungerPull(true);
+      this.after(0.75, () => ph.plungerPull(false));
+    }
+    if (s.mode !== 'play') return;
+    this.gone = this.left ? 0 : this.gone + dt;
+    if (this.gone > 3) { // a plugin took the ball and never gave it back
+      this.gone = 0;
+      if (s.tilted) this.endBall(); else this.serve(true);
+      return;
+    }
+    if (!ph.flippers.some((f) => f.pressed)) for (const b of [...ph.balls]) if (b !== ball) this.search(b);
+  }
+  /** A ball that lies where nothing can reach it is kicked loose, harder each time. If that fails, a new one comes. */
+  search(b) {
+    const at = (b.at ||= { x: b.x, y: b.y, t: this.t, tries: 0 });
+    if (b.held || Math.hypot(b.x - at.x, b.y - at.y) > 2) {
+      Object.assign(at, { x: b.x, y: b.y, t: this.t, tries: 0 });
+    } else if (this.t - at.t > (at.tries ? 1.5 : 6)) {
+      at.t = this.t;
+      if (++at.tries > 4) { this.physics.removeBall(b, 'lost'); this.feed(); return; }
+      const a = Math.PI * (0.2 + 0.6 * this.physics.rand());
+      b.vx += Math.cos(a) * 40 * at.tries;
+      b.vy += Math.sin(a) * 40 * at.tries;
+      this.display.show('BALL SEARCH', 1200, 2);
+      this.bus.emit('search', { tries: at.tries, x: b.x, y: b.y });
+    }
   }
 
   // ---- flow ---------------------------------------------------------------
-  start() {
+  start(players = 1) {
     if (this.state.mode !== 'attract' && this.state.mode !== 'over') return;
     if (this.entry) return;
     for (const b of [...this.physics.balls]) this.physics.removeBall(b);
-    this.timers.length = 0;
+    const p = this.physics.plunger;
+    Object.assign(p, { y: p.rest, vy: 0, pulling: false, pull: 0 }); // the machine may have been drawing it
+    this.idle = 0;
+    this.timers = [];
+    this.feeds = [];
+    this.count = null;
+    this.gone = 0;
+    this.players = Array.from({ length: Math.min(players, MAX_PLAYERS) }, seat);
+    this.up = 0;
     this.state = this.freshState();
     this.state.mode = 'ready';
     this.state.ball = 1;
@@ -118,119 +225,193 @@ export class Game {
     this.physics.flippersEnabled = true;
     this.display.clear();
     this.story = null;
-    this.entry = null;
     this.bus.emit('game:start', {});
-    this.display.show('BALL 1', 1500, 2);
+    this.announce();
     this.serve();
+    if (this.gift) this.after(1.6, () => this.extraBall('THE MATCH  EXTRA BALL'));
+    this.gift = false;
   }
 
-  /** Put a new ball on the plunger (does not consume a ball). `relaunch`: ball save gave this one back. */
-  serve(relaunch = false) {
-    this.state.mode = 'ready';
-    this.state.launched = false;
-    this.state.relaunch = relaunch;
-    this.physics.serve();
-    this.bus.emit('ball:ready', { ball: this.state.ball });
+  /** "New game" from the menu, whatever is going on. Initials that were being entered are kept as they stand. */
+  restart(players = 1) {
+    if (this.entry) {
+      const { letters, score } = this.entry;
+      this.entry = null;
+      this.addScore(initials(letters), score);
+      for (const e of this.toEnter.splice(0)) if (this.qualifies(e.score)) this.addScore('AAA', e.score); // of the players still to come
+      this.bus.emit('entry:done', {});
+    }
+    this.state.mode = 'attract';
+    this.start(players);
+  }
+
+  /** The start button during a game: one more player joins, as long as everyone is on their first ball. */
+  addPlayer() {
+    if (this.players.length >= MAX_PLAYERS || this.state.ball !== 1 || !/ready|play|bonus/.test(this.state.mode)) return false;
+    this.players.push(seat());
+    this.display.show(this.players.length + ' PLAYERS', 1500, 4);
+    this.bus.emit('player:joined', { players: this.players.length });
+    return true;
+  }
+  announce() {
+    this.display.show((this.players.length > 1 ? `PLAYER ${this.up + 1}  ` : '') + 'BALL ' + this.state.ball, 1600, 4); // over what is left of the bonus
+  }
+
+  /** Write down what the player at the table has. */
+  keep() {
+    Object.assign(this.players[this.up], { score: this.state.score, extraBalls: this.state.extraBalls, lamps: this.lamps.save() });
+  }
+  /** The next player's turn. They find the table as they left it, with all targets standing. */
+  handTo(i) {
+    if (i === this.up) return;
+    this.keep();
+    this.up = i;
+    const p = this.players[i];
+    this.state.score = p.score;
+    this.state.extraBalls = p.extraBalls;
+    this.lamps.load(p.lamps);
+    this.physics.resetDrops();
+    for (const d of this.physics.drops) this.lamps.set(this.dropLamp(d), false);
+    this.bus.emit('player', { player: i, players: this.players.length });
   }
 
   endBall() {
     const s = this.state;
     s.mode = 'bonus';
     this.physics.flippersEnabled = true;
-    const bonus = s.bonus * s.bonusMult;
+    const bonus = s.tilted ? 0 : s.bonus * s.bonusMult;
     this.bus.emit('ball:end', { bonus, mult: s.bonusMult });
-    const finish = () => {
-      s.bonus = 0;
-      s.bonusMult = 1;
-      s.tilted = false;
-      if (s.extraBalls > 0) {
-        s.extraBalls--;
-        this.display.show('SHOOT AGAIN', 1800, 3);
-        this.serve();
-      } else if (s.ball >= s.balls) this.gameOver();
-      else {
-        s.ball++;
-        this.display.show('BALL ' + s.ball, 1500, 2);
-        this.serve();
-      }
-    };
-    if (bonus > 0 && !s.tilted) {
-      this.display.show('BONUS ' + bonus.toLocaleString() + (s.bonusMult > 1 ? ' (x' + s.bonusMult + ')' : ''), 2200, 3);
-      this.after(0.6, () => this.award(bonus, 'bonus', null, true));
-      this.after(2.4, finish);
-    } else this.after(1.2, finish);
+    if (bonus) this.display.show('BONUS ' + bonus.toLocaleString() + (s.bonusMult > 1 ? ' (x' + s.bonusMult + ')' : ''), 3000, 3);
+    this.count = { left: bonus, step: Math.ceil(bonus / 160) * 10, at: this.t + (bonus ? 0.6 : 1.2) };
+  }
+  /** The bonus is counted onto the score step by step, or at once for a player who holds both flippers. */
+  countBonus() {
+    const c = this.count;
+    if (!c || this.t < c.at) return;
+    if (!c.left) { this.count = null; this.nextBall(); return; }
+    const hurry = ['left', 'right'].every((key) => this.physics.flippers.some((f) => f.def.key === key && f.pressed));
+    const n = hurry ? c.left : Math.min(c.left, c.step);
+    c.left -= n;
+    this.award(n, 'bonus', null, true);
+    this.bus.emit('bonus', { left: c.left });
+    c.at = this.t + (c.left ? 0.08 : hurry ? 0.2 : 0.7);
+  }
+  nextBall() {
+    const s = this.state;
+    s.bonus = 0;
+    s.bonusMult = 1;
+    s.tilted = false;
+    s.warnings = 0;
+    if (s.extraBalls > 0) {
+      s.extraBalls--;
+      this.lamps.set('extra', s.extraBalls > 0);
+      this.display.show('SHOOT AGAIN', 1600, 4);
+    } else {
+      const next = (this.up + 1) % this.players.length;
+      if (next === 0 && s.ball >= s.balls) { this.gameOver(); return; }
+      if (next === 0) s.ball++;
+      this.handTo(next);
+      this.announce();
+    }
+    this.serve();
   }
 
   gameOver() {
-    const s = this.state;
-    s.mode = 'over';
+    this.state.mode = 'over';
     this.story = null;
-    this.bus.emit('game:over', { score: s.score });
-    if (this.qualifies(s.score)) {
-      // initials entry, arcade style: flippers change the letter, launch locks it in
-      this.entry = { letters: [0, 0, 0], pos: 0, score: s.score, top: s.score > s.high };
-      this.display.show(this.entry.top ? 'NEW HIGH SCORE' : 'GREAT SCORE', 2500, 4);
-      this.bus.emit('entry:start', {});
-      return;
-    }
-    this.display.show('GAME OVER', 5000, 3);
-    this.after(6, () => {
-      if (this.state.mode === 'over') this.state.mode = 'attract';
-    });
+    this.keep();
+    this.bus.emit('game:over', { score: this.state.score, scores: this.players.map((p) => p.score) });
+    this.toEnter = this.players.map((p, i) => ({ player: i, score: p.score }));
+    this.nextEntry();
   }
-
+  /** Initials, arcade style: flippers change the letter, launch locks it in. One good score after the other. */
+  nextEntry() {
+    const e = this.toEnter.shift();
+    if (!e) { this.match(); return; }
+    if (!this.qualifies(e.score)) { this.nextEntry(); return; }
+    this.entry = { letters: [0, 0, 0], pos: 0, ...e, top: e.score > this.state.high };
+    this.display.show((this.players.length > 1 ? `PLAYER ${e.player + 1}  ` : '') + (this.entry.top ? 'NEW HIGH SCORE' : 'GREAT SCORE'), 2500, 4);
+    this.bus.emit('entry:start', {});
+  }
   /** Initials entry input: dir -1/+1 changes the letter, 0 confirms it. */
   entryInput(dir) {
     const e = this.entry;
     if (!e) return false;
     if (dir) e.letters[e.pos] = (e.letters[e.pos] + dir + 27) % 27;
     else if (++e.pos >= 3) {
-      const name = e.letters.map((n) => (n === 26 ? ' ' : String.fromCharCode(65 + n))).join('');
+      const name = initials(e.letters);
       this.entry = null;
       this.addScore(name, e.score);
-      this.display.show('GAME OVER', 3000, 3);
       this.bus.emit('entry:done', { name });
-      this.after(3, () => {
-        if (this.state.mode === 'over') this.state.mode = 'attract';
-      });
+      this.nextEntry();
     }
     this.bus.emit('entry', { dir });
     return true;
   }
+  /** The last thing a machine does: it draws two digits, and if a score ends in them the next game has an extra ball. */
+  match() {
+    const n = Math.floor(Math.random() * 10) * 10;
+    const won = this.players.flatMap((p, i) => (p.score > 0 && p.score % 100 === n ? [i] : []));
+    this.gift = won.length > 0;
+    this.display.show('MATCH  ' + (n || '00'), 2600, 3);
+    this.bus.emit('match', { n, won });
+    this.after(2.6, () => this.display.show(won.length ? 'EXTRA BALL NEXT GAME' : 'GAME OVER', 3400, 3));
+    this.after(6, () => { if (this.state.mode === 'over') this.state.mode = 'attract'; });
+  }
 
+  // ---- score --------------------------------------------------------------
   award(points, source = 'misc', pos = null, silent = false) {
-    if (this.state.mode === 'attract') return 0;
+    const s = this.state;
+    if (s.mode === 'attract' || s.tilted) return 0;
     const ev = { points, source, pos, silent };
     this.bus.emit('score:before', ev);
-    this.state.score += ev.points;
+    s.score += ev.points;
     this.bus.emit('score', ev);
+    const me = this.players[this.up];
+    if (this.config.replay && !me.replayed && s.score >= this.config.replay) {
+      me.replayed = true;
+      this.bus.emit('replay', { score: this.config.replay });
+      this.extraBall('REPLAY  EXTRA BALL');
+    }
     return ev.points;
   }
   addBonus(n) {
-    this.state.bonus += n;
+    if (!this.state.tilted) this.state.bonus += n;
+  }
+  /** Give the player another ball. After a few it is points instead, so that every game ends some day. */
+  extraBall(say = 'EXTRA BALL') {
+    if (this.state.tilted) return;
+    const me = this.players[this.up];
+    if (me.given >= this.config.extraBalls) {
+      this.display.show('EXTRA BALL  50,000', 2500, 5);
+      this.award(50000, 'extra');
+      return;
+    }
+    me.given++;
+    this.state.extraBalls++;
+    this.lamps.set('extra', true);
+    this.display.show(say, 2500, 5);
+    this.bus.emit('extra', {});
   }
 
   // ---- input --------------------------------------------------------------
   flipper(key, pressed) {
-    if (this.entry) { if (pressed) this.entryInput(key === 'left' ? -1 : 1); return; }
-    if (this.state.tilted && pressed) return;
-    this.physics.setFlipper(key, pressed);
+    if (!pressed) { this.physics.setFlipper(key, false); return; } // always let go, whatever is going on
+    if (this.entry) { this.entryInput(key === 'left' ? -1 : 1); return; }
+    if (this.state.tilted) return;
+    this.physics.setFlipper(key, true);
+    if (this.state.mode === 'play' && this.config.laneChange) this.laneChange(key === 'left' ? -1 : 1);
   }
   plunger(on) {
-    if (this.entry) { if (on) this.entryInput(0); return; }
+    if (this.entry) {
+      if (on) this.entryInput(0); else this.physics.plungerPull(false);
+      return;
+    }
     this.physics.plungerPull(on);
+    if (this.state.mode === 'play' && !this.state.tilted) this.physics.action(on); // no ball to launch: it is the action button
   }
   nudge(dx, dy = 0) {
-    if (this.state.mode !== 'play' && this.state.mode !== 'ready') return;
-    this.physics.nudge(dx, dy);
-    this.nudges.push(this.t);
-    if (this.state.mode !== 'play') return;
-    const nc = this.physics.cfg.nudge;
-    if (this.nudges.length > nc.limit) this.tilt();
-    else if (this.nudges.length > nc.limit - nc.warnings) {
-      this.display.show('DANGER', 1200, 4);
-      this.bus.emit('tilt:warning', {});
-    }
+    if (this.state.mode === 'play' || this.state.mode === 'ready') this.physics.nudge(dx, dy);
   }
   tilt() {
     if (this.state.tilted) return;
@@ -239,6 +420,27 @@ export class Game {
     for (const f of this.physics.flippers) f.pressed = false;
     this.display.show('TILT', 4000, 5);
     this.bus.emit('tilt', {});
+    this.feeds = []; // no more balls come
+    if (this.physics.bent) this.physics.gravity({}, 0.6); // or those that are left would never fall out
+    if (!this.left) this.endBall();
+  }
+
+  // ---- top lanes and drop targets -----------------------------------------
+  /** Every flipper button moves the lit lanes along by one, so a good player steers the dark one under the ball. */
+  laneChange(dir) {
+    const all = this.topLanes;
+    const me = this.players[this.up];
+    if (!me.lanes.size) return;
+    me.lanes = new Set([...me.lanes].map((id) => all[(all.findIndex((r) => r.id === id) + dir + all.length) % all.length].id));
+    this.paintLanes();
+  }
+  /** Show which lanes are made. One that blinks belongs to the skill shot for now. */
+  paintLanes() {
+    const { lanes } = this.players[this.up];
+    for (const r of this.topLanes) if (this.lamps.get(r.lamp)?.mode !== 'blink') this.lamps.set(r.lamp, lanes.has(r.id));
+  }
+  dropLamp(d) {
+    return 'drop' + d.def.bank + (this.physics.drops.filter((x) => x.def.bank === d.def.bank).indexOf(d) + 1);
   }
 
   // ---- event wiring -------------------------------------------------------
@@ -258,34 +460,33 @@ export class Game {
       this.award(e.def.points ?? 250, 'drop', where(e));
       this.addBonus(100);
       const bank = this.physics.drops.filter((d) => d.def.bank === e.bank);
-      for (const d of bank) {
-        const l = this.lamps.get('drop' + e.bank + (bank.indexOf(d) + 1));
-        if (l) this.lamps.set(l.def.id, d.down);
-      }
+      for (const d of bank) this.lamps.set(this.dropLamp(d), d.down);
       if (bank.every((d) => d.down)) {
-        this.bus.emit('bank:complete', { bank: e.bank });
+        if (!this.state.tilted) this.bus.emit('bank:complete', { bank: e.bank });
         this.award(2500, 'bank', where(e));
         this.addBonus(500);
         this.display.show('BANK COMPLETE', 1600, 2);
         this.after(1.4, () => {
           this.physics.resetDrops(e.bank);
-          for (const d of bank) this.lamps.set('drop' + e.bank + (bank.indexOf(d) + 1), false);
+          for (const d of bank) this.lamps.set(this.dropLamp(d), false);
         });
       }
     });
     on('rollover', (e) => {
       const k = e.def.kind;
-      if (k === 'toplane') {
-        const lit = this.lamps.isOn(e.def.lamp);
-        this.lamps.set(e.def.lamp, true);
-        this.award(lit ? 100 : 500, 'lane', where(e));
+      if (k === 'toplane' && !this.state.tilted) {
+        const { lanes } = this.players[this.up];
+        this.award(lanes.has(e.def.id) ? 100 : 500, 'lane', where(e));
         this.addBonus(50);
-        const ids = this.layout.rollovers.filter((r) => r.kind === 'toplane').map((r) => r.lamp);
-        if (ids.every((id) => this.lamps.isOn(id))) {
+        lanes.add(e.def.id);
+        const all = this.topLanes.every((r) => lanes.has(r.id));
+        if (all) lanes.clear();
+        this.paintLanes();
+        if (all) {
+          for (const r of this.topLanes) this.lamps.flash(r.lamp, 0.9, 8);
           this.bus.emit('lanes:complete', {});
           this.award(5000, 'lanes', where(e));
           this.display.show('LANES COMPLETE', 1600, 2);
-          this.after(0.8, () => ids.forEach((id) => this.lamps.set(id, false)));
         }
       } else if (k === 'inlane') this.award(100, 'inlane', where(e));
       else if (k === 'outlane') this.award(1000, 'outlane', where(e));
@@ -304,30 +505,50 @@ export class Game {
     });
     on('ramp', (e) => {
       if (e.phase === 'exit') {
-        this.award(2500, 'ramp', where(e));
+        const pts = e.def.points ?? 2500; // 0 for a piece of track that only leads to another one
+        if (!pts) return;
+        this.award(pts, 'ramp', where(e));
         this.addBonus(250);
-        this.display.show('RAMP 2,500', 1200, 1);
+        this.display.show('RAMP ' + pts.toLocaleString(), 1200, 1);
       }
     });
-    on('plunger', (e) => {
-      if (e.phase === 'fire' && this.state.mode === 'ready') {
-        this.state.mode = 'play';
-        this.state.launched = true;
-        this.bus.emit('ball:launch', { power: e.power, relaunch: this.state.relaunch });
+    for (const el of ELEMENTS) {
+      for (const [name, worth] of Object.entries(el.score || {})) {
+        on(name, (e) => {
+          const w = worth(e, this);
+          const { points = 0, bonus = 0, say = null, source = name } = typeof w === 'number' ? { points: w } : w || {};
+          if (points) this.award(points, source, e.x != null ? where(e) : null);
+          if (bonus) this.addBonus(bonus);
+          if (say) this.display.show(say, 1400, 1);
+        });
       }
+    }
+    on('plunger', (e) => { if (e.phase === 'fire') this.away(e.power); });
+    on('lock', (e) => {
+      if (e.phase !== 'keep' || this.left) return;
+      if (this.state.tilted) this.endBall();
+      else this.after(0, () => { if (!this.left) this.feed(); }); // unless the rules, who hear this next, let the balls go
+    });
+    // the tilt bob has swung against its ring
+    on('bob', () => {
+      const s = this.state;
+      if (s.mode !== 'play' || s.tilted) return;
+      if (++s.warnings > this.physics.cfg.nudge.warnings) { this.tilt(); return; }
+      this.display.show('DANGER', 1200, 4);
+      this.bus.emit('tilt:warning', {});
     });
     on('drain', (ball) => {
       const s = this.state;
       if (s.mode !== 'play' && s.mode !== 'ready') return;
-      const ev = { ball: ball.ball, saved: false, remaining: this.physics.balls.length };
+      const ev = { ball: ball.ball, saved: false, remaining: this.left };
       this.bus.emit('before:drain', ev);
       if (ev.saved) {
-        this.serve(true);
+        this.feed(1, 0.5);
         this.bus.emit('ball:saved', ev);
         return;
       }
       this.bus.emit('ball:lost', ev);
-      if (this.physics.balls.length === 0 && !this.pendingServe) this.endBall();
+      if (!this.left) this.endBall();
     });
   }
 }

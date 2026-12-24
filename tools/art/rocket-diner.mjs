@@ -139,6 +139,7 @@ const DEFS = (p) => [
 
 function paintPlayfield(ctx) {
   const k = kit(108);
+  const [M] = ctx.table.magnets; // the mixer
   const rand = rng(11);
   const H = 37; // where the diner floor meets the sky
 
@@ -165,7 +166,7 @@ function paintPlayfield(ctx) {
   const swirl = [];
   const spiral = (base, t) => {
     const a = ((base + t * 200) * Math.PI) / 180;
-    return [26 + Math.cos(a) * t * 8.4, 54 + Math.sin(a) * t * 8.4];
+    return [M.x + Math.cos(a) * t * 8.4, M.y + Math.sin(a) * t * 8.4];
   };
   for (let i = 0; i < 6; i++) {
     const pts = [];
@@ -237,9 +238,9 @@ function paintPlayfield(ctx) {
     k.circle(38.5, 63, 3.1, { fill: C.cream, opacity: 0.92 }),
     k.circle(38.5, 63, 2.45, { fill: 'none', stroke: C.turq, strokeWidth: 0.22 }),
     // the mixer
-    k.circle(26, 54, 8.7, { fill: '#7b2a5c', opacity: 0.9 }),
+    k.circle(M.x, M.y, 8.7, { fill: '#7b2a5c', opacity: 0.9 }),
     swirl,
-    [[16.3, 61.2, 0.5], [35.7, 48.2, 0.45], [16.6, 46.9, 0.35], [36, 59.3, 0.4], [15.2, 55, 0.3]].map(([x, y, r]) => k.circle(x, y, r, { fill: C.pink, opacity: 0.7 })),
+    [[-9.7, 7.2, 0.5], [9.7, -5.8, 0.45], [-9.4, -7.1, 0.35], [10, 5.3, 0.4], [-10.8, 1, 0.3]].map(([x, y, r]) => k.circle(M.x + x, M.y + y, r, { fill: C.pink, opacity: 0.7 })),
     // the floor
     k.rect(0, 0, 56, H, { fill: '#081820' }),
     tiles,
@@ -295,7 +296,7 @@ function paintPlayfield(ctx) {
     back,
     style: { ink: C.cream, accent: C.cherry, accent2: C.turq, text: C.cream, plate: C.ink, font: FONT },
     // the two labels the table stacks on top of other lamps are nudged clear
-    marks: { motto: 'OPEN ALL NIGHT', how: ['JUKEBOX STARTS A RUSH', '3 ORDERS LIGHT IT'], shotCenter: { dx: 2.55, dy: 2 }, shotRamp: { dx: -2.4, dy: 7.3 } },
+    marks: { shotCenter: { hide: true }, shotRamp: { dx: -2.4, dy: 7.6, size: 0.95 }, free: [[26, 46, 6.7]] }, // the jukebox itself is painted around its saucer
   });
 }
 

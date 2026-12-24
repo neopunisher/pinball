@@ -1,9 +1,10 @@
 // Turns a raw table description (table.json, or the built-in layout object) into the layout the
 // engine reads: arcs expanded to points, "*Deg" keys converted to radians, defaults filled in.
 import { resolvePhysics } from '../core/physics-config.js';
+import { ELEMENTS, ELEMENT_LISTS } from '../core/elements/index.js';
 
 const RAD = Math.PI / 180;
-const LISTS = ['walls', 'posts', 'bumpers', 'slings', 'flippers', 'standups', 'drops', 'rollovers', 'spinners', 'kickers', 'holes', 'magnets', 'ramps', 'gates', 'lamps', 'labels', 'flashers', 'toys'];
+export const LISTS = ['walls', 'posts', 'bumpers', 'slings', 'flippers', 'standups', 'drops', 'rollovers', 'spinners', 'kickers', 'holes', 'magnets', 'ramps', 'gates', 'lamps', 'labels', 'flashers', 'toys', ...ELEMENT_LISTS];
 
 function arcPts([cx, cy, r, a0, a1, n = 24]) {
   const pts = [];
@@ -51,33 +52,40 @@ export function normalizeLayout(raw) {
     r.width ||= 4.2;
     r.kind ||= 'ramp';
   }
+  for (const f of L.flippers) {
+    f.rBase ??= 1.7;
+    f.rTip ??= 0.95;
+    f.dir ??= f.key === 'right' ? -1 : 1;
+  }
   L.plunger ||= { x0: L.laneX, x1: L.width, rest: 3.0, min: 0.4 };
   return L;
 }
 
-/** Problems that would break the engine or the game. Empty array = good. */
+/** Problems between the parts of a table, in words its author can act on. Empty array = good. (check.js has looked at each part by itself.) */
 export function validateLayout(L) {
   const err = [];
   const ids = new Set();
   for (const k of LISTS) {
     for (const o of L[k]) {
       if (k === 'labels') continue;
-      if (!o.id) { err.push(`${k}: an entry has no id`); continue; }
       const key = k === 'lamps' ? 'lamp:' + o.id : o.id;
-      if (ids.has(key)) err.push(`duplicate id "${o.id}" in ${k}`);
+      if (ids.has(key)) err.push(`${k} "${o.id}": something else has that id already, give one of them another`);
       ids.add(key);
     }
   }
-  const num = (v) => typeof v === 'number' && Number.isFinite(v);
-  for (const w of L.walls) if (!w.pts?.length || w.pts.some((p) => !num(p[0]) || !num(p[1]))) err.push(`wall "${w.id}" has bad points`);
-  for (const k of ['posts', 'bumpers', 'kickers', 'holes', 'magnets', 'lamps', 'rollovers']) for (const o of L[k]) if (!num(o.x) || !num(o.y)) err.push(`${k} "${o.id}" needs x and y`);
-  if (!L.flippers.length) err.push('table has no flippers');
-  for (const f of L.flippers) if (!['left', 'right'].includes(f.key)) err.push(`flipper "${f.id}" key must be "left" or "right"`);
+  if (!L.flippers.length) err.push('there are no flippers: add two under "flippers", with "key": "left" and "key": "right"');
+  for (const f of L.flippers) if (!['left', 'right'].includes(f.key)) err.push(`flipper "${f.id}": "key" must be "left" or "right"`);
   for (const r of L.ramps) {
-    if (!(r.path?.length >= 2)) err.push(`ramp "${r.id}" needs a path of at least 2 points`);
-    if (r.kind === 'tunnel' ? !L.holes.some((h) => h.to === r.id) : !r.entry) err.push(`ramp "${r.id}" has no way in (entry, or a hole with "to")`);
+    const fed = [...L.holes, ...ELEMENT_LISTS.flatMap((k) => L[k])].some((h) => h.to === r.id) || L.ramps.some((x) => x.next === r.id || x.switch?.to === r.id);
+    if (!fed && (r.kind === 'tunnel' || !r.entry)) err.push(`ramp "${r.id}" has no way in (entry, or a hole with "to")`);
   }
   for (const h of L.holes) if (h.to && !L.ramps.some((r) => r.id === h.to)) err.push(`hole "${h.id}" leads to unknown tunnel "${h.to}"`);
+  for (const el of ELEMENTS) for (const d of L[el.list]) for (const e of el.check?.(d, L) || []) err.push(`${el.list} "${d.id}": ${e}`);
+  // a ramp can run straight on into another one, or let a diverter choose
+  for (const r of L.ramps) {
+    for (const to of [r.next, r.switch?.to]) if (to && !L.ramps.some((x) => x.id === to)) err.push(`ramp "${r.id}" goes on to unknown ramp "${to}"`);
+    if (r.switch && !L.diverters?.some((d) => d.id === r.switch.by)) err.push(`ramp "${r.id}" is switched by unknown diverter "${r.switch.by}"`);
+  }
   const lamp = new Set(L.lamps.map((l) => l.id));
   for (const r of L.rollovers) if (r.lamp && !lamp.has(r.lamp)) err.push(`rollover "${r.id}" lights unknown lamp "${r.lamp}"`);
   return err;

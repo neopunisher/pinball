@@ -69,5 +69,67 @@ export default {
     bloom: { strength: 0.35, radius: 0.55, threshold: 0.9 },
   },
   backbox: { title: 'DEEP SPACE', bg: '#020716', fg: '#7df9ff', font: '"Futura", sans-serif', frame: '#8a97ab' },
-  sound: { style: 'synth', root: 62, scale: 'pent', bright: 0.85, reverb: 0.42, bumperPitch: 1.15 },
+  sound: {
+    style: 'synth', root: 62, scale: 'pent', bright: 0.85, reverb: 0.42, bumperPitch: 1.15,
+    // weightless, somewhere above D major, see src/core/music.js
+    music: {
+      bpm: 84,
+      echo: 0.75,
+      band: { lead: ['glass', 1.3], second: 'choir', arp: ['pluck', 0.6], pad: ['synthpad', 0.65], bass: ['synthbass', 1.2], drums: ['machine', 0.9] },
+      parts: {
+        drift: {
+          chords: 'Iadd9 | II | Iadd9 | II',
+          lead: "5 - - - | . . #4 - | 2' - - - | . . 7 -",
+          pad: 'x - - -',
+          bass: '1 - - - - - . .',
+        },
+        orbit: {
+          chords: 'Iadd9 | II | Iadd9 | II | vi7 | iii7 | IVmaj7 | V',
+          lead: `5 . . 3' . . 2' . | 7 . . #4' . . 2' . | 1' . . 5 . . 3 . | 2 . #4 . 7 . . .
+               | 6 . . 1' . . 3' . | 5' . . 3' . . 7 . | 4' . . 1' . . 6 . | 5 . 7 . 2' . . .`,
+          pad: 'x - - -',
+          bass: '1 - - 1 - - 5 -',
+          drums: { kick: 'x . . . . . o .', hat: '. o . o . o . o', rim: '. . . . o . . .' },
+        },
+        sail: {
+          chords: 'IVmaj7 | I | IVmaj7 | I | ii7 | vi7 | IVmaj7 | Vsus4 V',
+          second: `3' - - - 2' - 1' - | 5 - - - - - 3 - | 6 - - - 1' - 3' - | 2' - - - - - 1' -
+                 | 2' - - - 4' - 2' - | 1' - - - 6 - 5 - | 4 - - - 6 - 1' -  | 1' - - - 7 - - -`,
+          arp: '1 5 8 5 3 5 8 5 1 5 8 5 3 5 8 5',
+          pad: 'x - - -',
+          bass: '1 - - 1 - - 5 -',
+          drums: { kick: 'x . . x . . x .', snare: '. . . . o . . .', hat: 'o x o x o x o x' },
+        },
+        alert: {
+          chords: 'vi | vi | IV | IV | ii | ii | V | V',
+          lead: `6 . 6 . 1' . 6 . | 3' . 1' . 6 . . . | 6 . 6 . 1' . 6 . | 4' . 1' . 6 . . .
+               | 2' . 2' . 4' . 2' . | 6 . 4' . 2' . . . | 2' . 2' . 5 . 7 . | 2' . 7 . 5 . 7 .`,
+          arp: '1 5 8 1 5 8 1 5 8 1 5 8 1 5 8 5',
+          pad: 'x . x . x . x .',
+          bass: '1 1 1 1 1 1 1 1',
+          drums: { kick: 'x . x . x . x .', snare: '. . x . . . x .', hat: 'o x o x o x o x', tom: '. | . . . . . x . x' },
+        },
+        nova: {
+          chords: 'IVmaj7 | V | vi7 | iii7 | IVmaj7 | V | I | II',
+          lead: `6 . 1' . 3' . 1' . | 5 . 7 . 2' . 7 .  | 6 . 1' . 3' . 5' . | 3' . 7 . 5 . 7 .
+               | 1' . 3' . 4' . 1' . | 7 . 2' . 5' . 2' . | 1' . 3' . 5' . 3' . | 2' . #4' . 2' . 7 .`,
+          second: "3' - - - | 2' - - - | 1' - - - | 7 - - - | 6 - - - | 7 - - - | 1' - - - | 7 - - -",
+          arp: '1 3 5 8 5 3 5 8 1 3 5 8 5 3 5 8',
+          pad: 'x - - -',
+          bass: '1 1 8 1 1 1 8 5',
+          drums: { kick: 'X x X x', snare: '. x . x', hat: 'x o x o x o x o', open: '. o . o . o . o', crash: 'x . . . | . | . | .' },
+        },
+        home: {
+          chords: 'IVmaj7 | Vsus4 V | Iadd9 | Iadd9',
+          lead: "1' . . 6 . . 4 . | 1' . . . 7 . . . | 1' . 2' . 3' . 5' . | 8' - - - - - - -",
+          second: "3' - - - | 1' - 7 - | 1' - - - | - - - -",
+          pad: 'x - - - | x - x - | x - - - | - - - -',
+          bass: '1 - - - | 1 - - - | 1 - - - | - - - -',
+          drums: { kick: 'x . . . | x . . . | x . . . | .' },
+        },
+      },
+      fill: { kick: 'x . . .', tom: '. . . x . x x x', hat: 'x x x x x x x x' },
+      play: { wait: 'drift', play: 'orbit sail', chapter: 'alert', multi: 'nova', over: 'home' },
+    },
+  },
 };

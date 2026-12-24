@@ -1,6 +1,18 @@
 {
+  "howTo": [
+    "The cave starts a chapter.",
+    "S-O-S targets and flags light the next.",
+    "Make its shots before the time runs out.",
+    "After five chapters comes the Great Storm."
+  ],
   "game": {
-    "balls": 3
+    "balls": 3,
+    "replay": 450000,
+    "skill": {
+      "top1": 5000,
+      "top2": 25000,
+      "top3": 25000
+    }
   },
   "shots": {
     "ramp": {
@@ -32,8 +44,9 @@
       "lamp": "shotDrops",
       "name": "SIGNAL S O S"
     },
-    "bank": {
-      "on": "bank:complete"
+    "signal": {
+      "on": "standup",
+      "name": "SIGNAL FLAGS"
     },
     "bumper": {
       "on": "bumper",
@@ -47,11 +60,14 @@
   },
   "story": {
     "name": "The Long Night",
-    "description": "Shoot the cave to start a chapter. Finish its goals before the clock runs out; knock down S-O-S to light the next one. Five chapters, then the storm.",
+    "description": "Shoot the cave to start a chapter and finish its goals before the clock runs out. Three hits on S-O-S or the signal flags light the next one. Five chapters, then the storm.",
     "start": "scoop",
     "qualify": {
-      "shot": "bank",
-      "count": 1,
+      "shot": [
+        "drop",
+        "signal"
+      ],
+      "count": 3,
       "say": "THE CAVE IS LIT"
     },
     "chapters": [
@@ -65,7 +81,6 @@
           "CLIMB THE STAIRS"
         ],
         "time": 50,
-        "ordered": true,
         "shotScore": 5000,
         "award": 50000,
         "goals": [
@@ -73,11 +88,6 @@
             "shot": "ramp",
             "count": 2,
             "say": "CLIMB THE STAIRS"
-          },
-          {
-            "shot": "saucer",
-            "count": 1,
-            "say": "LIGHT THE LANTERN"
           }
         ],
         "onStart": [
@@ -126,6 +136,11 @@
             "sound": "foghorn"
           }
         ],
+        "onComplete": [
+          {
+            "extraBall": true
+          }
+        ],
         "every": {
           "sec": 9,
           "do": [
@@ -142,10 +157,9 @@
         "image": "art/chapters/ship.svg",
         "intro": [
           "S O S",
-          "LAUNCH THE LIFEBOAT"
+          "KNOCK DOWN THE SIGNALS"
         ],
         "time": 55,
-        "ordered": true,
         "shotScore": 4000,
         "award": 60000,
         "goals": [
@@ -153,11 +167,6 @@
             "shot": "drop",
             "count": 3,
             "say": "ANSWER S O S"
-          },
-          {
-            "shot": "scoop",
-            "count": 1,
-            "say": "LAUNCH THE LIFEBOAT"
           }
         ],
         "onStart": [
@@ -226,19 +235,13 @@
         "lamp": "ch5",
         "image": "art/chapters/smugglers.svg",
         "intro": [
-          "LANTERNS IN THE CAVE",
-          "FOLLOW THE TUNNEL"
+          "LANTERNS ON THE CLIFF",
+          "UP TO THE LANTERN ROOM"
         ],
         "time": 55,
-        "ordered": true,
         "shotScore": 6000,
         "award": 80000,
         "goals": [
-          {
-            "shot": "scoop",
-            "count": 1,
-            "say": "INTO THE CAVE"
-          },
           {
             "shot": "saucer",
             "count": 1,
@@ -265,7 +268,7 @@
       "image": "art/chapters/storm.svg",
       "intro": [
         "ALL HANDS",
-        "EVERY SHOT IS A JACKPOT"
+        "LIT SHOTS ARE JACKPOTS"
       ],
       "time": 60,
       "multiball": 3,
@@ -275,7 +278,7 @@
           "scoop",
           "saucer"
         ],
-        "value": 25000,
+        "value": 40000,
         "step": 5000
       },
       "onStart": [

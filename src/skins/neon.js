@@ -67,5 +67,76 @@ export default {
     bloom: { strength: 0.5, radius: 0.55, threshold: 0.9 },
   },
   backbox: { title: 'NEON DRIVE', bg: '#07001a', fg: '#00f0ff', font: '"Avenir Next", Arial, sans-serif', frame: '#ff2bd6' },
-  sound: { style: 'synth', root: 57, scale: 'minor', bright: 1.3, reverb: 0.3, bumperPitch: 0.8 },
+  sound: {
+    style: 'synth', root: 57, scale: 'minor', bright: 1.3, reverb: 0.3, bumperPitch: 0.8,
+    // a drive through the city at night, see src/core/music.js
+    music: {
+      bpm: 104,
+      echo: 0.75,
+      band: { lead: 'lead', second: ['pluck', 0.8], arp: ['pluck', 0.55], pad: ['synthpad', 0.65], bass: 'synthbass', drums: ['machine', 0.9] },
+      parts: {
+        idle: {
+          chords: 'i | VI | III | VII',
+          pad: 'x - - -',
+          arp: '1 . 5 . 8 . 5 . 3 . 5 . 8 . 5 .',
+          bass: '1 - - - - - . .',
+          drums: { hat: '. o . o . o . o' },
+        },
+        drive: {
+          chords: 'i | i | VI | VI | III | III | VII | VII',
+          lead: `5 - . 3 - . 5 - | 4 - 3 - 1 - - . | 3 - . 1 - . 3 - | 2 - 1 - 6, - - .
+               | 5 - . 3 - . 5 - | 7 - 5 - 3 - 4 5 | 4 - . 2 - . 4 - | 7 - - - 2' - - .`,
+          bass: '1 1 8 1 1 1 8 1',
+          pad: 'o - - -',
+          drums: { kick: 'x . . . x . . . | x . . . x . x .', snare: '. x . x', hat: 'x x x x x x x x' },
+        },
+        skyline: {
+          chords: 'VI | VII | i | i | VI | VII | III | VII',
+          lead: `3' - . 1' - . 6 - | 2' - . 7 - . 2' - | 1' - - - 3' - - . | 3' - 2' - 1' - - .
+               | 3' - . 1' - . 6 - | 2' - . 7 - . 4 -  | 5 - . 7 - . 3' -  | 2' - - - 7 - - .`,
+          second: '. . . . . . . . 6 . 4 . 3 . 1 . | . . . . . . . . 7 . 4 . 2 . 7, . | . . . . . . . . 5 . 3 . 1 . 5, . | . . . . . . . . 3 . 1 . 5, . 3, .',
+          bass: '1 1 8 1 1 1 8 1',
+          pad: 'x - - -',
+          drums: { kick: 'x x x x', snare: '. X . X', hat: 'x o x o x o x o', open: '. x . x . x . x' },
+        },
+        tunnel: {
+          chords: 'iv | i | iv | i | VI | VII | v | VII',
+          arp: "1 3 5 8 5 3 5 8 1 3 5 8 3' 8 5 3",
+          pad: 'x - - -',
+          bass: '1 - - - 1 - 5 -',
+          drums: { kick: 'x . . .', hat: '. o . o . o . o', tom: '. | . | . | . . . . . . x x | . | . | . | . . . . x . x x' },
+        },
+        chase: {
+          chords: 'i | i | iv | iv | VI | VI | V | V',
+          lead: `1 . . 1 . . 3 . 2 . 1 . 5, . . . | . . . . . . . . 5 . 4 . 3 . 2 . | 4 . . 4 . . 6 . 5 . 4 . 1 . . . | . . . . . . . . 1' . 7 . 6 . 4 .
+               | 3' - - - 1' - - - 6 - - - 1' - - . | 3' - - - 4' - 3' - 1' - - - 6 - - . | 2' - - - #7 - - - 5 - - - #7 - - . | 2' - #7 - 2' - 4' - 5' - - - #7 - - .`,
+          bass: '1 1 1 1 1 1 1 1 1 1 1 1 5 1 8 1',
+          pad: 'x . . x . . x .',
+          drums: { kick: 'X . x . x . x .', snare: '. x . x', hat: 'x o x o x o x o x o x o x o x o', tom: '. . . . . . . . | . . . . . x x x' },
+        },
+        rush: {
+          chords: 'VI | VII | i | i | VI | VII | III | VII',
+          lead: `3' - . 1' - . 6 - | 2' - . 7 - . 2' - | 1' - - - 3' - - . | 3' - 2' - 1' - - .
+               | 3' - . 1' - . 6 - | 2' - . 7 - . 4 -  | 5 - . 7 - . 3' -  | 2' - - - 7 - - .`,
+          second: `1' - . 6 - . 3 - | 7 - . 4 - . 7 - | 5 - - - 1' - - . | 1' - 7 - 5 - - .
+                 | 1' - . 6 - . 3 - | 7 - . 4 - . 2 - | 3 - . 5 - . 7 -  | 7 - - - 4 - - .`,
+          arp: '1 5 8 5 1 5 8 5 1 5 8 5 1 5 8 5',
+          bass: '1 1 1 1 8 1 1 1 1 1 1 1 8 1 5 1',
+          pad: 'x - - -',
+          drums: { kick: 'X x X x', snare: '. X . X', hat: 'x o x o x o x o x o x o x o x o', open: '. x . x . x . x', crash: 'x . . . | . | . | .' },
+          band: { second: ['lead', 0.5] },
+        },
+        sunrise: {
+          chords: 'VI | VII | i | i',
+          lead: "3' - . 1' - . 6 - | 2' - . 7 - . 2' - | 1' - - - - - - - | - - - - - - - .",
+          bass: '1 1 8 1 1 1 8 1 | 1 1 8 1 1 . 1 . | 1 - - - - - - - | - - - - . . . .',
+          pad: 'x - - - | x - - - | x - - - | - - - -',
+          arp: '. | . | 1 5 8 5 3 5 8 5 1 5 8 5 3 5 8 . | .',
+          drums: { kick: 'x x x x | x . x x | X . . . | .', snare: '. X . X | . X . X | . | .', crash: '. | . | x . . . | .' },
+        },
+      },
+      fill: { kick: 'x . . .', snare: '. . . . x . x . x x x x X X X X', tom: '. . x x . x . x' },
+      play: { wait: 'idle', play: 'drive skyline drive tunnel skyline', chapter: 'chase', multi: 'rush', over: 'sunrise' },
+    },
+  },
 };

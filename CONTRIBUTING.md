@@ -31,6 +31,27 @@ The [README](README.md#a-machine-is-a-zip) describes each file in full.
 The art has to be yours, along with the names and the idea. Please do not send copies of real pinball tables, or
 anyone's characters, brands, music or likeness.
 
+## Make it good
+
+```bash
+npm run plan -- my-machine --shots        # every part's outline and name, and what each flipper can hit, over your art
+npm run playtest -- my-machine --games 24 # bots play whole games: ball times, drains, scores, chapters, parts nobody hits
+npm run shoot -- my-machine --at 26,49,30 # a picture from the game, close up; --cam player for the player's view
+```
+
+* **Shots first, art last.** Give each flipper three to five clear shots, spread over the whole width. Move a post when it stands
+  in the way of a shot that the story needs, and try it with `--try "<js>"` before you keep it.
+* **Nowhere to rest.** No gap between 2.4 and 3.4 cm where a ball could wedge, nothing level across the slope, a post or a round
+  end on every wall. A ramp ends 3.2 cm or more above the playfield, and a wall leads loose balls around its low mouth.
+* **Marks to aim for** with bots of average skill: a ball lasts 25 to 60 seconds, no more than half of all balls are lost in one
+  place, one chapter is started every other ball, and one game in eight reaches the `replay` score. The finale pays between one
+  and six balls' worth, and not mostly on one shot: a toy that is hit again and again soon outweighs everything else.
+* **Rich surfaces cost little.** `skin.json` chooses an `emblem` (it is embossed on flippers, caps and the apron) and a finish
+  for each material: `"finishes": { "wall": "stone" }`. `src/render/pbr.js` lists them. Toys take edges, grooves and reliefs from
+  a few words in `table.json` (see the top of `src/render/parts/toys.js`).
+* **Painted labels** should stand where no part, lamp or ball hides them. The bundled machines' art scripts (`tools/art/`) do
+  that by themselves, and `marks` in them moves or hides a label.
+
 ## Check it
 
 ```bash

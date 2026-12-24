@@ -18,13 +18,16 @@ export class Lamps {
     const l = this.map.get(id);
     if (l) { l.mode = on ? 'on' : 'off'; l.level = level; }
   }
-  blink(id, hz = 3) { const l = this.map.get(id); if (l) { l.mode = 'blink'; l.hz = hz; } }
-  pulse(id, hz = 1) { const l = this.map.get(id); if (l) { l.mode = 'pulse'; l.hz = hz; } }
+  blink(id, hz = 3) { const l = this.map.get(id); if (l) { l.mode = 'blink'; l.hz = hz; l.level = 1; } }
+  pulse(id, hz = 1) { const l = this.map.get(id); if (l) { l.mode = 'pulse'; l.hz = hz; l.level = 1; } }
   flash(id, dur = 0.4, hz = 14) { const l = this.map.get(id); if (l) { l.flashUntil = this.t + dur; l.flashHz = hz; } }
   color(id, c) { const l = this.map.get(id); if (l) l.color = c || l.def.color; }
   isOn(id) { const l = this.map.get(id); return !!l && l.mode !== 'off'; }
   setGroup(group, on) { for (const id of this.ids(group)) this.set(id, on); }
   allOff() { for (const l of this.map.values()) { l.mode = 'off'; l.flashUntil = 0; } }
+  /** What every lamp is doing, to put it back later: in a game for several, each player finds their own lamps lit. */
+  save() { return new Map([...this.map].map(([id, { mode, hz, level, color }]) => [id, { mode, hz, level, color }])); }
+  load(kept) { for (const [id, l] of this.map) Object.assign(l, kept?.get(id) || { mode: 'off', level: 1, color: l.def.color }); }
   update(t) {
     this.t = t;
     if (this.shows.length) this.shows = this.shows.filter((s) => t < s.t0 + s.dur);

@@ -4,9 +4,9 @@ export default {
   id: 'jukebox',
   name: 'Jukebox',
   kind: 'feature',
-  description: 'The saucer plays a tune and pays a growing tip. Bumpers ring the order bell.',
+  description: 'The saucer plays a tune and pays a growing tip.',
   setup(api) {
-    let plays = 0;
+    const own = () => api.own(() => ({ plays: 0 })); // every player's tips grow by themselves
     api.audio.define('tune', (a, p) => {
       const notes = TUNES[(p.n || 0) % TUNES.length];
       notes.forEach((d, i) => {
@@ -15,14 +15,14 @@ export default {
       });
     });
     api.on('kicker', (e) => {
-      if (api.game.story || e.handled) return;
+      if (api.game.story || e.handled || api.state.tilted) return;
+      const plays = own().plays++;
       const tip = 2000 + plays * 1000;
       api.physics.holdKicker(e.id, 1.1);
-      api.audio.play('tune', { n: plays++ });
+      api.audio.play('tune', { n: plays });
       api.score.add(tip, 'jukebox', { x: e.x, y: e.y });
       api.hud.message('JUKEBOX TIP ' + tip.toLocaleString(), 1500, 2);
       api.lamps.show('chase', { dur: 1.2, hz: 9 });
     });
-    api.on('game:start', () => { plays = 0; });
   },
 };

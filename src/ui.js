@@ -1,4 +1,5 @@
-// Customize drawer: machine, skins, plugins (with their settings), audio/graphics, load-a-plugin.
+// What lies over the table: the score strip and the buttons, the pause sign, the card that tells how to play, and the menu.
+// While a ball is played and one of the last three is open, the table stands still (api.still, and the event pause {on}).
 import { catalog, addUserMachine, removeUserMachine } from './machine/load.js';
 import { byline } from './machine/machine.js';
 
@@ -7,6 +8,11 @@ const el = (tag, props = {}, ...kids) => {
   for (const k of kids) e.append(k);
   return e;
 };
+const kbd = (keys) => keys.flatMap((k) => [el('kbd', { textContent: k }), ' ']);
+/** Change something on the page only if it is different: this is asked sixty times a second. */
+const put = (e, key, v) => { if (e[key] !== v) e[key] = v; };
+const num = (n) => Math.round(n).toLocaleString();
+const list = (l, word = 'and') => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} ${word} ${l.at(-1)}`);
 
 export const machineUrl = (id) => `${location.pathname}?machine=${encodeURIComponent(id)}`;
 // A build for a site that has other things on it (sign-ins, an admin page) is made with VITE_HOSTED=1:
@@ -27,147 +33,392 @@ export async function addMachineFile(file) {
   return addUserMachine(new Uint8Array(await file.arrayBuffer()));
 }
 
+/**
+ * What the player can have in hand. start, launch, on: how to begin, to shoot, and to go on after a pause.
+ * how: [[what is pressed], what it does], for the card. hint: the same in a few words, for the corner of the screen
+ */
+const HANDS = {
+  keys: {
+    start: 'PRESS ENTER OR CLICK', launch: 'HOLD SPACE, LET GO TO SHOOT', on: 'Press P to go on',
+    hint: [['Z', '/'], 'flippers', ['Space'], 'plunger', ['H'], 'help'],
+    how: [
+      [['Z', '/'], 'The flippers. The arrow keys and both Shift keys work them too'],
+      [['Space'], 'Hold it to pull the plunger, let go to shoot'],
+      [['A', 'D', 'W'], 'Bump the table left, right or up. Too much is a TILT'],
+      [['Enter'], 'Start. While ball 1 is played: one more player'],
+      [['1', '2', '3', '4'], 'Start a game for that many players'],
+      [['P'], 'Pause'],
+      [['C', 'B', 'F'], 'The next camera, behind the ball, following the ball'],
+      [['drag', 'wheel'], 'Turn the table and come closer. 0 puts it back'],
+      [['M', 'Tab'], 'Sound, menu'],
+    ],
+  },
+  mouse: {
+    start: 'CLICK TO START', launch: 'HOLD LAUNCH, LET GO TO SHOOT', on: 'Click the table to go on',
+    hint: [['click'], 'flippers', ['LAUNCH'], 'plunger', ['H'], 'help'],
+    how: [
+      [['click'], 'The left and the right half of the table are the flippers. The right button is always the right one'],
+      [['LAUNCH'], 'Hold it to pull the plunger, let go to shoot'],
+      [['flick'], 'Bump the table: a quick move with the right button down'],
+      [['drag', 'wheel'], 'Turn the table and come closer'],
+      [['Z', '/', 'Space'], 'With keys it is easier: two flippers and the plunger'],
+    ],
+  },
+  touch: {
+    start: 'TAP TO START', launch: 'HOLD LAUNCH, LET GO TO SHOOT', on: 'Tap the table to go on',
+    hint: [],
+    how: [
+      [['tap'], 'The left and the right half of the screen are the flippers'],
+      [['LAUNCH'], 'Hold it to pull the plunger, let go to shoot'],
+      [['swipe'], 'A quick swipe bumps the table that way'],
+      [['+ player'], 'One more player, while ball 1 is played'],
+    ],
+  },
+  pad: {
+    start: 'PRESS START', launch: 'HOLD A, LET GO TO SHOOT', on: 'Press Start to go on',
+    hint: [['LT', 'RT'], 'flippers', ['A'], 'plunger', ['Start'], 'pause'],
+    how: [
+      [['LT', 'RT'], 'The flippers. LB and RB work them too'],
+      [['A'], 'Hold it to pull the plunger, let go to shoot. Or pull the right stick, as far as you like, and let it snap back'],
+      [['left stick'], 'Bump the table. The cross does it too. Too much is a TILT'],
+      [['Start'], 'Start, and pause'],
+      [['Back'], 'One more player, while ball 1 is played'],
+      [['B', 'Y'], 'The next camera'],
+    ],
+  },
+};
+// what a shot is on the table, by the event that counts it
+const PLACES = {
+  ramp: 'ramp', hole: 'hole', kicker: 'saucer', spinner: 'spinner', drop: 'drop targets', standup: 'targets', bumper: 'bumpers', magnet: 'magnet',
+  rollover: 'lane', captive: 'captive ball', 'captive:target': 'captive ball', popup: 'pop-up target', roto: 'number wheel', gallery: 'shooting gallery',
+  'gallery:clear': 'shooting gallery', disc: 'spinning disc', bowl: 'bowl', jump: 'ski jump', basket: 'basket', mover: 'moving target', cannon: 'cannon',
+  lock: 'ball lock', vari: 'sprung target', 'vari:full': 'sprung target',
+};
+// what the launch button does while a ball is in play, by the kind of part
+const ACTIONS = { cannons: 'fires the cannon', magnasaves: 'switches on the magnet that saves the ball' };
+// the features that the card explains itself. Any other says what its author wrote about it
+const TOLD = new Set(['story', 'multiball', 'mystery-award', 'skill-shot', 'bonus-multiplier', 'ball-save']);
+
 export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySkin, skins, machine }) {
+  const { bus } = game;
+  const [drawer, card, sign, menuKey, soundKey, pauseKey, playerKey, launch, help, who, score, seats, ball, line] = ['drawer', 'card', 'paused', 'menu-btn', 'sound-btn', 'pause-btn', 'player-btn', 'launch', 'help', 'hud-who', 'hud-score', 'hud-players', 'hud-ball', 'hud-msg'].map((id) => document.getElementById(id));
+  let using = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
+  let paused = false; // the player asked for it, or has gone away
+  let still = false;
   let machines = null;
   catalog().then((l) => { machines = l; });
-  const drawer = document.getElementById('drawer');
-  const toastEl = document.getElementById('toast');
+  const playing = () => /ready|play|bonus/.test(game.state.mode);
+  const idle = () => !playing() && !game.entry;
+  const hasAction = [...game.physics.parts.values()].some((it) => it.el.action);
+
   const api = {
+    /** What the player has in hand: keys, mouse, touch or pad. */
+    get using() { return using; },
+    set using(u) {
+      if (u === using) return;
+      using = u;
+      words();
+      if (card.open) writeCard();
+    },
+    get menu() { return !drawer.classList.contains('closed'); },
+    get card() { return card.open; },
+    /** Something is open over the table. */
+    get over() { return paused || api.menu || card.open; },
+    get still() { return api.over && playing(); },
     toggle() {
-      drawer.classList.toggle('closed');
-      if (!drawer.classList.contains('closed')) render();
+      const open = !drawer.classList.toggle('closed');
+      drawer.inert = !open;
+      if (open) { render(); drawer.querySelector('button').focus({ preventScroll: true }); } else document.activeElement?.blur();
+      settle();
+    },
+    pause() { if (playing() && !api.over) { paused = true; settle(); } },
+    /** Close whatever is open, and play. */
+    goOn() {
+      const begin = card.open && idle();
+      paused = false;
+      if (card.open) card.close();
+      if (api.menu) api.toggle(); else settle();
+      if (begin) { audio.resume(); game.start(); }
+    },
+    howTo() {
+      if (card.open) { card.close(); return; }
+      met();
+      writeCard();
+      card.showModal();
+      settle();
+    },
+    sound(on = audio.muted) {
+      audio.setMuted(!on);
+      if (on) { audio.resume(); hush(); audio.play('ui'); }
+      if (!api.menu) api.toast(on ? 'Sound on' : 'Sound off');
     },
     toast(t, ms) { view.toast(t, ms); },
+    paint,
   };
-  document.getElementById('menu-btn').addEventListener('click', () => api.toggle());
-  void toastEl;
 
-  function render() {
-    drawer.textContent = '';
-    drawer.append(el('h2', {}, 'Customize', el('button', { textContent: '✕', onclick: () => api.toggle() })));
+  // ---- standing still -------------------------------------------------------
+  /** After every change of what is open. */
+  function settle() {
+    if (still !== api.still) { still = api.still; bus.emit('pause', { on: still }); }
+    sign.hidden = !still || card.open;
+    words();
+    hush();
+  }
+  const hush = () => audio.setPaused(document.hidden || api.still); // nobody looks, or nothing moves: then nothing sounds either
+  document.addEventListener('visibilitychange', () => { if (document.hidden) api.pause(); hush(); });
+  card.addEventListener('close', settle);
+  card.addEventListener('click', (e) => { if (e.target === card) card.close(); }); // beside it
 
-    // which machine you are at, and the others in the arcade
-    drawer.append(el('h3', { textContent: 'Machine' }));
-    const mm = machine.manifest;
-    drawer.append(el('div', { className: 'machine-now' }, el('b', { textContent: mm.name }), el('small', { className: 'by', textContent: byline(mm) }), el('small', { textContent: mm.description || '' })));
-    drawer.append(el('div', { className: 'row' }, el('button', { textContent: '← Back to the arcade', onclick: () => { location.href = location.pathname; } })));
-    if (machines) {
-      const list = el('div', { className: 'machines' });
-      for (const m of machines) {
-        if (m.id === machine.id) continue;
-        const a = el('a', { href: machineUrl(m.id), className: 'machine' }, el('b', { textContent: m.name }), el('small', { textContent: m.theme || '' }));
-        if (m.user) a.append(el('button', { textContent: 'remove', title: 'Remove this added machine', onclick: async (e) => { e.preventDefault(); await removeUserMachine(m.id); machines = await catalog(); render(); } }));
-        list.append(a);
-      }
-      drawer.append(list);
-    }
-    const zf = el('input', { type: 'file', accept: '.zip', onchange: async () => {
-      const f = zf.files[0];
-      if (!f) return;
-      try {
-        const man = await addMachineFile(f);
-        api.toast('Added ' + man.name);
-        machines = await catalog();
-        render();
-      } catch (e) { api.toast('Not a machine: ' + e.message, 5000); }
-    } });
-    if (CAN_ADD) {
-      drawer.append(el('label', { className: 'row' }, el('span', { textContent: 'Add a machine (.zip)' }), zf));
-      drawer.append(el('small', { textContent: TRUST_NOTE, style: 'opacity:.6' }));
-    }
+  // Somebody who has never played finds the card open. Not a robot, which is there to test or to take pictures; and not
+  // somebody who is reading the page around the game, whose keys and place on the page the card would take away.
+  const met = () => { if (!prefs.met) { prefs.met = true; savePrefs(); } };
+  bus.on('game:start', met, 'ui');
+  if (!prefs.met && !game.scores.length && !navigator.webdriver) setTimeout(() => { if (!prefs.met && !api.over && document.hasFocus()) api.howTo(); }, 1500);
 
-    drawer.append(el('h3', { textContent: skins.length > 1 ? 'Skin' : 'Look' }));
-    const grid = el('div', { className: 'skins' });
-    for (const s of skins) {
-      const p = s.palette;
-      const b = el('button', { className: 'skin' + (view.skin?.id === s.id ? ' on' : '') });
-      b.append(el('div', { className: 'sw' }, ...[p.bg1, p.accent, p.accent2, p.text].map((c) => Object.assign(el('i'), { style: `background:${c}` }))));
-      b.append(el('b', { textContent: s.name }), el('small', { textContent: s.description }));
-      b.onclick = () => { applySkin(s.id); render(); };
-      grid.append(b);
-    }
-    drawer.append(grid);
+  // ---- the strip and the buttons --------------------------------------------
+  const click = (b, act) => b.addEventListener('click', () => { b.blur(); act(); }); // or Space would press it again
+  click(menuKey, () => api.toggle());
+  click(soundKey, () => api.sound());
+  click(pauseKey, () => api.pause());
+  click(playerKey, () => game.addPlayer());
+  const [goOn, tellMe] = sign.querySelectorAll('button');
+  click(goOn, () => api.goOn());
+  click(tellMe, () => api.howTo());
+  audio.onMute = (m) => {
+    prefs.muted = m;
+    savePrefs();
+    soundKey.classList.toggle('on', !m);
+    soundKey.ariaPressed = String(!m);
+    const c = document.getElementById('sound-toggle');
+    if (c) c.checked = !m;
+  };
+  audio.onMute(audio.muted);
 
-    for (const [kind, title] of [['feature', 'Special features'], ['animation', 'Animations'], ['other', 'Other plugins']]) {
-      const list = [...plugins.defs.values()].filter((d) => (d.kind || 'other') === kind);
-      if (!list.length) continue;
-      drawer.append(el('h3', { textContent: title }));
-      for (const d of list) drawer.append(pluginRow(d));
-    }
-
-    if (CAN_ADD) addPlugin();
-
-    drawer.append(el('h3', { textContent: 'Sound & graphics' }));
-    const vol = el('input', { type: 'range', min: 0, max: 1, step: 0.01, value: audio.volume, oninput: () => { audio.setVolume(+vol.value); prefs.volume = +vol.value; savePrefs(); } });
-    drawer.append(el('div', { className: 'row' }, el('span', { textContent: 'Volume' }), vol));
-    const snd = el('input', { type: 'checkbox', id: 'sound-toggle', checked: !audio.muted, onchange: () => audio.setMuted(!snd.checked) });
-    drawer.append(el('label', { className: 'row' }, el('span', { textContent: 'Sound (starts off)' }), snd));
-    const cam = el('select', { onchange: () => { view.setCameraMode(cam.value); prefs.camera = cam.value; savePrefs(); } });
-    for (const n of view.cameraList()) cam.append(new Option(n, n, false, n === view.camMode));
-    drawer.append(el('div', { className: 'row' }, el('span', { textContent: 'Camera (C)' }), cam));
-    const tog = (label, key) => {
-      const c = el('input', { type: 'checkbox', checked: view.quality[key], onchange: () => { view.quality[key] = c.checked; prefs[key] = c.checked; savePrefs(); applySkin(view.skin.id); } });
-      drawer.append(el('label', { className: 'row' }, el('span', { textContent: label }), c));
-    };
-    tog('Bloom glow', 'bloom');
-    tog('Shadows', 'shadows');
-    tog('Chrome reflections', 'reflections');
-    tog('PBR materials', 'pbr');
-    const tr = el('select', { onchange: () => { view.quality.texRes = +tr.value; prefs.texRes = +tr.value; savePrefs(); applySkin(view.skin.id); } });
-    for (const v of [512, 1024, 2048]) tr.append(new Option(v + ' px', v, false, v === view.quality.texRes));
-    drawer.append(el('label', { className: 'row' }, el('span', { textContent: 'Texture detail' }), tr));
-    const dpr = el('select', { onchange: () => { view.quality.dpr = +dpr.value; prefs.dpr = +dpr.value; savePrefs(); view.resize(); } });
-    for (const v of [0.75, 1, 1.5, 2]) dpr.append(new Option(v + '×', v, false, v === view.quality.dpr));
-    drawer.append(el('div', { className: 'row' }, el('span', { textContent: 'Resolution' }), dpr));
-
-    drawer.append(el('h3', { textContent: 'Game' }));
-    drawer.append(el('div', { className: 'row' }, el('button', { textContent: 'New game', onclick: () => { audio.resume(); game.state.mode = 'attract'; game.start(); api.toggle(); } })));
-
-    drawer.append(el('h3', { textContent: 'Controls' }));
-    const h = el('div', { style: 'font-size:12px;line-height:1.9;opacity:.85' });
-    h.innerHTML = '<kbd>Z</kbd> <kbd>←</kbd> left flipper &nbsp; <kbd>/</kbd> <kbd>→</kbd> right flipper<br><kbd>Space</kbd> hold to pull the plunger, release to launch<br><kbd>A</kbd> <kbd>D</kbd> <kbd>W</kbd> bump the table left / right / up (too much = TILT)<br><kbd>C</kbd> camera &nbsp; <kbd>B</kbd> ball camera &nbsp; <kbd>M</kbd> mute &nbsp; <kbd>Tab</kbd> this menu &nbsp; <kbd>Enter</kbd> start';
-    drawer.append(h);
-    drawer.append(credit());
+  /** The words that depend on what the player has in hand. */
+  function words() {
+    help.replaceChildren(...HANDS[using].hint.flatMap((x) => (Array.isArray(x) ? kbd(x) : [x + '  '])));
+    sign.querySelector('p').textContent = api.menu ? 'Close the menu to go on' : HANDS[using].on;
   }
 
-  function addPlugin() {
-    drawer.append(el('h3', { textContent: 'Add a plugin' }));
-    const url = el('input', { type: 'text', placeholder: 'https://…/plugin.js', style: 'flex:1' });
-    drawer.append(el('div', { className: 'row' }, url, el('button', { textContent: 'Load', onclick: async () => {
-      try { const d = await plugins.loadFromUrl(url.value.trim()); api.toast('Loaded ' + d.name); render(); } catch (e) { api.toast('Failed: ' + e.message); }
-    } })));
-    const file = el('input', { type: 'file', accept: '.js,.mjs', onchange: async () => {
-      const f = file.files[0];
-      if (!f) return;
-      const blob = URL.createObjectURL(new Blob([await f.text()], { type: 'text/javascript' }));
-      try { const d = await plugins.loadFromUrl(blob); api.toast('Loaded ' + d.name); render(); } catch (e) { api.toast('Failed: ' + e.message); }
-    } });
-    drawer.append(el('div', { className: 'row' }, file));
-    drawer.append(el('small', { textContent: 'A plugin is a JS module that default-exports { id, name, setup(api) }. See README.md.', style: 'opacity:.6' }));
+  /** Once for every picture. */
+  function paint() {
+    const s = game.state;
+    const { players, up } = game;
+    const on = playing();
+    const byHand = using === 'touch' || using === 'mouse';
+    const waits = s.mode === 'ready' && !s.relaunch;
+    const turn = game.entry?.player ?? up; // who enters their initials need not be who played last
+    const points = (i) => num(i === up ? s.score : players[i].score);
+    put(who, 'textContent', players.length > 1 ? `PLAYER ${turn + 1}` : 'SCORE');
+    put(score, 'textContent', points(turn));
+    put(ball, 'textContent', s.mode === 'attract' ? '–' : `${Math.min(s.ball, s.balls)}/${s.balls}`);
+    // everybody's score, when there are several
+    if (seats.childElementCount !== (players.length > 1 ? players.length : 0)) seats.replaceChildren(...(players.length > 1 ? players.map((p, i) => el('span', {}, el('i', { textContent: i + 1 }), el('b'))) : []));
+    [...seats.children].forEach((e, i) => {
+      put(e, 'className', i === turn ? 'up' : '');
+      put(e.lastChild, 'textContent', points(i));
+    });
+    const now = game.display.current(game.t) || game.story?.goal;
+    // before the first click a page that embeds the game has the keyboard
+    const start = using === 'keys' && !document.hasFocus() ? HANDS.mouse.start : HANDS[using].start;
+    put(line, 'textContent', view.replay ? '' : now || (s.mode === 'attract' ? start : waits ? HANDS[using].launch : ''));
+    put(pauseKey, 'hidden', !on || api.over);
+    put(playerKey, 'hidden', !byHand || !on || api.over || s.ball !== 1 || players.length > 3);
+    put(launch, 'hidden', !byHand || api.over || !(!on || s.mode === 'ready' || hasAction));
+    put(launch, 'textContent', idle() ? 'START' : 'LAUNCH');
+  }
+
+  // ---- how to play ------------------------------------------------------------
+  /** What to do at this machine, told from its rules and the plugins that are on, so that it is right for any machine. */
+  function rules() {
+    const R = machine.rules || {};
+    const { config, topLanes, layout } = game;
+    const is = (id) => plugins.isEnabled(id);
+    const out = [].concat(R.howTo || []).map((t) => ['', String(t)]);
+    const S = is('story') && R.story;
+    const shot = (id) => R.shots?.[id]?.name || id;
+    const any = (ids) => list([].concat(ids || []).map(shot), 'or');
+    if (S) {
+      out.push([S.name || 'The story', `Shoot ${any(S.start)} to start the chapter that is lit. Then make the shots that blink, before the clock runs out.`]);
+      const n = S.qualify?.count || 1;
+      out.push(['Light a chapter', (S.autoLight || !S.qualify ? 'There is always one lit.' : `${S.firstLit === false ? '' : 'The first one is lit. '}${n > 1 ? n + ' hits' : 'A hit'} on ${any(S.qualify.shot)} light${n > 1 ? '' : 's'} the next.`) + (layout.slings.length && S.chapters.length > 1 ? ' The slingshots move the light to another one.' : '')]);
+      const F = S.finale;
+      if (F) out.push([F.name, `Lit when all ${S.chapters.length} chapters have been played.${F.multiball ? ` ${F.multiball} balls at once` : ''}${F.jackpot ? `${F.multiball ? ', and' : ' There is'} a jackpot at ${list(F.jackpot.shots.map(shot))}` : ''}.`]);
+    }
+    if (is('multiball') && layout.kickers.length) {
+      const n = plugins.getSettings('multiball').balls;
+      out.push(['Multiball', `Lock ${n} balls in the saucer while LOCK is lit, and they all come back at once. The drop targets light it again. Then every ramp is a jackpot.`]);
+    }
+    if (is('mystery-award') && layout.kickers.length) out.push(['Mystery', 'The saucer draws a prize whenever no lock is lit.']);
+    const worth = is('skill-shot') ? topLanes.map((r) => (config.skill ? config.skill[r.id] : 25000)).filter(Boolean) : [];
+    if (worth.length) out.push(['Skill shot', `Plunge the ball into the top lane that blinks: ${new Set(worth).size > 1 ? 'up to ' : ''}${num(Math.max(...worth))}.`]);
+    const gives = S ? S.chapters.filter((c) => [c.onStart, c.onComplete, c.onEnd].flat().some((a) => a?.extraBall)).map((c) => c.name) : [];
+    if (gives.length) out.push(['Extra ball', `Finish ${list(gives, 'or')}.`]);
+    if (config.replay) out.push(['Replay', `${num(config.replay)} points win an extra ball.`]);
+    if (is('bonus-multiplier') && topLanes.length) out.push(['Bonus', `Make all ${topLanes.length} top lanes to double it, then triple it.${config.laneChange ? ' The flippers move the lights.' : ''}`]);
+    const does = [...new Set([...game.physics.parts.values()].map((it) => ACTIONS[it.el.list]).filter(Boolean))];
+    if (does.length) out.push([using === 'keys' ? 'Space' : using === 'pad' ? 'A' : 'LAUNCH', `Also ${list(does)}.`]);
+    const save = is('ball-save') && plugins.getSettings('ball-save').seconds;
+    if (save) out.push(['Ball save', `A ball lost in the first ${save} seconds comes back, once.`]);
+    for (const d of plugins.defs.values()) if (d.kind === 'feature' && is(d.id) && !TOLD.has(d.id)) out.push([d.name, d.description || '']);
+    return out;
+  }
+
+  /** Names and rules of a machine come from strangers: they are shown as text, never as HTML. */
+  function writeCard() {
+    const lines = (rows) => el('dl', {}, ...rows.map(([a, b]) => el('div', {}, el('dt', {}, ...(Array.isArray(a) ? kbd(a) : [a])), el('dd', { textContent: b }))));
+    const named = plugins.isEnabled('story') ? Object.values(machine.rules?.shots || {}).filter((d) => d.name) : [];
+    const go = el('button', { className: 'main', textContent: idle() ? 'Play' : 'Go on', onclick: () => api.goOn() });
+    card.replaceChildren(
+      el('h2', {}, machine.manifest.name, el('button', { textContent: '✕', ariaLabel: 'Close', onclick: () => card.close() })),
+      el('div', { className: 'cols' },
+        el('section', {}, el('h3', { textContent: 'Your hands' }), lines(HANDS[using].how)),
+        el('section', {}, el('h3', { textContent: 'This table' }), lines(rules()), ...(named.length ? [el('h3', { textContent: 'Its shots' }), el('p', { className: 'shots' }, ...named.map((d) => el('span', {}, el('b', { textContent: d.name }), ' ' + (PLACES[d.on] || ''))))] : []))),
+      el('footer', {}, go),
+    );
+    if (card.open) go.focus({ preventScroll: true }); else go.autofocus = true;
+  }
+
+  // ---- the menu -----------------------------------------------------------------
+  const full = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const canFill = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+  function fill() {
+    const root = document.documentElement;
+    const r = full() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+    r?.catch?.(() => api.toast('The browser does not allow it here'));
+  }
+  for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (api.menu) render(); });
+
+  const button = (textContent, onclick, className = '') => el('button', { textContent, onclick, className });
+  const row = (text, control) => el('label', { className: 'row' }, el('span', { textContent: text }), control);
+  const slider = (value, set, { min = 0, max = 1, step = 0.01 } = {}) => {
+    const i = el('input', { type: 'range', min, max, step, value });
+    i.oninput = () => set(+i.value);
+    return i;
+  };
+  const box = (checked, set) => {
+    const i = el('input', { type: 'checkbox', checked });
+    i.onchange = () => set(i.checked);
+    return i;
+  };
+  const choice = (options, value, set) => {
+    const s = el('select', {}, ...options.map(([v, text]) => new Option(text, v, false, v === value)));
+    s.onchange = () => set(s.value);
+    return s;
+  };
+  const keep = (key, v) => { prefs[key] = v; savePrefs(); };
+
+  function render() {
+    const focusable = () => [...drawer.querySelectorAll('button, input, select, a')];
+    const at = focusable().indexOf(document.activeElement); // what is built again keeps its place, and the focus
+    const top = drawer.scrollTop;
+    drawer.replaceChildren(el('h2', {}, 'Menu', el('button', { textContent: '✕', ariaLabel: 'Close the menu', onclick: () => api.toggle() })));
+    const add = (...e) => drawer.append(...e);
+    const title = (textContent) => add(el('h3', { textContent }));
+
+    if (api.still) add(button('Go on', () => api.goOn(), 'main'));
+    const fresh = [1, 2, 3, 4].map((n) => Object.assign(button(n, () => { api.goOn(); audio.resume(); view.stopReplay(); game.restart(n); }), { ariaLabel: `New game for ${n}` }));
+    add(el('div', { className: 'row' }, el('span', { textContent: 'New game for' }), ...fresh));
+    add(el('div', { className: 'row wide' }, button('How to play', () => api.howTo()), ...(canFill ? [button(full() ? 'Leave full screen' : 'Full screen', fill)] : [])));
+
+    title('Sound');
+    const snd = box(!audio.muted, (on) => api.sound(on));
+    snd.id = 'sound-toggle';
+    add(row('Sound', snd));
+    add(row('Volume', slider(audio.volume, (v) => { audio.setVolume(v); keep('volume', v); })));
+    add(row('Music', slider(audio.musicVolume, (v) => { audio.setMusic(v); keep('music', v); })));
+    add(row('Rumble in the gamepad or phone', box(prefs.rumble !== false, (on) => keep('rumble', on))));
+
+    title('Camera');
+    add(row('View', choice(view.cameraList().map((n) => [n, n]), view.camMode, (n) => { view.setCameraMode(n); keep('camera', n); })));
+    add(el('div', { className: 'row wide' }, button('Reset the view', () => { view.resetOrbit(); savePrefs(); })));
+
+    title('Machine');
+    const mm = machine.manifest;
+    add(el('div', { className: 'machine-now' }, el('b', { textContent: mm.name }), el('small', { className: 'by', textContent: byline(mm) }), el('small', { textContent: mm.description || '' })));
+    add(el('div', { className: 'row wide' }, button('← Back to the arcade', () => { location.href = location.pathname; })));
+    const others = (machines || []).filter((m) => m.id !== machine.id);
+    if (others.length) {
+      add(el('div', { className: 'machines' }, ...others.map((m) => el('div', { className: 'machine' },
+        el('a', { href: machineUrl(m.id) }, el('b', { textContent: m.name }), el('small', { textContent: m.theme || '' })),
+        ...(m.user ? [Object.assign(button('remove', async () => { await removeUserMachine(m.id); machines = await catalog(); render(); }), { ariaLabel: `Remove ${m.name}` })] : [])))));
+    }
+    if (CAN_ADD) {
+      add(row('Add a machine (.zip)', fileInput('.zip', async (f) => {
+        const man = await addMachineFile(f);
+        machines = await catalog();
+        return man.name;
+      }, 'Not a machine: ')), el('small', { className: 'note', textContent: TRUST_NOTE }));
+    }
+
+    title(skins.length > 1 ? 'Skin' : 'Look');
+    add(el('div', { className: 'skins' }, ...skins.map((s) => {
+      const p = s.palette;
+      const b = button('', () => { applySkin(s.id); render(); }, 'skin' + (view.skin?.id === s.id ? ' on' : ''));
+      b.ariaPressed = String(view.skin?.id === s.id);
+      b.append(el('div', { className: 'sw' }, ...[p.bg1, p.accent, p.accent2, p.text].map((c) => { const i = el('i'); i.style.background = c; return i; })), el('b', { textContent: s.name }), el('small', { textContent: s.description }));
+      return b;
+    })));
+
+    for (const [kind, name] of [['feature', 'Special features'], ['animation', 'Animations'], ['other', 'Other plugins']]) {
+      const defs = [...plugins.defs.values()].filter((d) => (d.kind || 'other') === kind);
+      if (defs.length) title(name);
+      add(...defs.map(pluginRow));
+    }
+
+    title('Graphics');
+    const look = (text, key) => add(row(text, box(view.quality[key], (on) => { view.quality[key] = on; keep(key, on); applySkin(view.skin.id); })));
+    look('Bloom glow', 'bloom');
+    look('Shadows', 'shadows');
+    look('Chrome reflections', 'reflections');
+    look('Glass shine', 'glass');
+    look('Smooth edges', 'smooth');
+    look('Surface detail', 'pbr');
+    add(row('Texture detail', choice([512, 1024, 2048].map((v) => [v, v + ' px']), view.quality.texRes, (v) => {
+      view.quality.texRes = +v;
+      keep('texRes', +v);
+      // everything on the table is painted again, which can take a second or two: say so, and let that be seen first
+      api.toast('Painting the table again');
+      requestAnimationFrame(() => setTimeout(() => applySkin(view.skin.id)));
+    })));
+    add(row('Resolution', choice([0.75, 1, 1.5, 2].map((v) => [v, v + '×']), view.quality.dpr, (v) => { view.quality.dpr = +v; keep('dpr', +v); view.resize(); })));
+
+    if (CAN_ADD) {
+      title('Add a plugin');
+      const load = async (url) => (await plugins.loadFromUrl(url)).name;
+      const url = el('input', { type: 'text', placeholder: 'https://…/plugin.js', ariaLabel: 'Address of a plugin' });
+      add(el('div', { className: 'row' }, url, button('Load', () => attempt(() => load(url.value.trim()), 'Failed: '))));
+      add(row('or a file (.js)', fileInput('.js,.mjs', async (f) => load(URL.createObjectURL(new Blob([await f.text()], { type: 'text/javascript' }))), 'Failed: ')));
+      add(el('small', { className: 'note', textContent: 'A plugin is a JS module that default-exports { id, name, setup(api) }. See README.md.' }));
+    }
+    add(credit());
+    drawer.scrollTop = top;
+    focusable()[at]?.focus({ preventScroll: true });
+  }
+
+  /** Add something: say what it was called, or what is wrong with it. */
+  async function attempt(act, sorry) {
+    try { api.toast('Added ' + (await act())); render(); } catch (e) { api.toast(sorry + e.message, 5000); }
+  }
+  function fileInput(accept, act, sorry) {
+    const i = el('input', { type: 'file', accept });
+    i.onchange = () => { if (i.files[0]) attempt(() => act(i.files[0]), sorry); };
+    return i;
   }
 
   function pluginRow(d) {
     const on = plugins.isEnabled(d.id);
-    const row = el('div', { className: 'plugin' });
-    const cb = el('input', { type: 'checkbox', checked: on, onchange: () => { cb.checked ? plugins.enable(d.id) : plugins.disable(d.id); render(); } });
-    row.append(el('label', { className: 'top' }, cb, el('span', {}, el('b', { textContent: d.name }), el('small', { textContent: d.description || '' }))));
-    if (on && d.settings?.length) {
-      const set = el('div', { className: 'set' });
-      const cur = plugins.getSettings(d.id);
-      for (const s of d.settings) {
-        set.append(el('span', { textContent: s.label }));
-        let inp;
-        if (s.type === 'bool') inp = el('input', { type: 'checkbox', checked: !!cur[s.key], onchange: () => plugins.setSetting(d.id, s.key, inp.checked) });
-        else if (s.type === 'select') {
-          inp = el('select', { onchange: () => plugins.setSetting(d.id, s.key, inp.value) });
-          for (const o of s.options) inp.append(new Option(o, o, false, o === cur[s.key]));
-        } else inp = el('input', { type: 'range', min: s.min, max: s.max, step: s.step ?? 1, value: cur[s.key], oninput: () => plugins.setSetting(d.id, s.key, +inp.value) });
-        set.append(inp);
-      }
-      row.append(set);
-    }
-    return row;
+    const e = el('div', { className: 'plugin' });
+    e.append(el('label', { className: 'top' }, box(on, (yes) => { if (yes) plugins.enable(d.id); else plugins.disable(d.id); render(); }), el('span', {}, el('b', { textContent: d.name }), el('small', { textContent: d.description || '' }))));
+    if (!on || !d.settings?.length) return e;
+    const now = plugins.getSettings(d.id);
+    e.append(el('div', { className: 'set' }, ...d.settings.map((s) => {
+      const set = (v) => plugins.setSetting(d.id, s.key, v);
+      return row(s.label, s.type === 'bool' ? box(!!now[s.key], set) : s.type === 'select' ? choice(s.options.map((o) => [o, o]), now[s.key], set) : slider(now[s.key], set, { step: 1, ...s }));
+    })));
+    return e;
   }
 
+  words();
   return api;
 }

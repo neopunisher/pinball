@@ -272,7 +272,7 @@ function paintPlayfield(ctx) {
   return playfield({
     ...ctx, defs, back,
     style: { ink: C.indigo, accent: C.yellow, accent2: C.pink, text: '#ffffff', plate: C.plate, font: FONT },
-    marks: { motto: 'HOP HOP TO THE MOON', how: ['JUMP IN THE RABBIT HOLE', 'THEN FOLLOW THE LIGHTS'], shotRamp: { dx: 3.6, dy: 1 }, shotDrops: { dy: -6.9 }, shotCenter: { dx: 7, dy: 12.3 } },
+    marks: { shotRamp: { dx: 3.6, dy: 1.4, size: 0.95 }, shotDrops: { dy: -6.9, size: 0.95 }, shotCenter: { dx: 7, dy: 12.3 } },
   });
 }
 

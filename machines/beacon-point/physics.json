@@ -1,13 +1,13 @@
 {
   "tiltDeg": 6.8,
+  "saucer": {
+    "captureSpeed": 260
+  },
   "flipper": {
     "upSpeed": 37
   },
   "nudge": {
-    "strength": 26,
-    "limit": 3,
-    "window": 4,
-    "warnings": 1
+    "strength": 26
   },
   "magnet": {
     "strength": 2900,

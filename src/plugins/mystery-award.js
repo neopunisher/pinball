@@ -3,10 +3,10 @@
 const AWARDS = [
   { name: '50,000 POINTS', w: 4, run: (api) => api.score.add(50000, 'mystery') },
   { name: 'BONUS +10,000', w: 3, run: (api) => api.score.bonus(10000) },
-  { name: 'BALL SAVE 20s', w: 3, run: (api) => { api.state.saveUntil = Math.max(api.state.saveUntil || 0, api.game.t + 20); } },
+  { name: 'BALL SAVE 20s', w: 3, run: (api) => { api.state.saveUntil = Math.max(api.state.saveUntil, api.game.t + 20); } },
   { name: '2x SCORING 20s', w: 2, run: (api) => { api.state.doubleUntil = api.game.t + 20; } },
   { name: 'LIGHT LOCK', w: 2, run: (api) => api.emit('bank:complete', { bank: 'mystery' }) },
-  { name: 'EXTRA BALL', w: 1, run: (api) => { api.state.extraBalls++; api.lamps.set('extra', true); api.audio.play('extraBall'); } },
+  { name: 'EXTRA BALL', w: 1, run: (api) => api.ball.extra() },
 ];
 export default {
   id: 'mystery-award',
@@ -22,7 +22,7 @@ export default {
       return AWARDS[0];
     };
     api.on('kicker', (ev) => {
-      if (ev.handled) return;
+      if (ev.handled || game.state.tilted) return;
       ev.handled = true;
       const prize = pick();
       api.physics.holdKicker(ev.id, 1.6); // keep the ball in the saucer while the wheel spins
@@ -34,6 +34,7 @@ export default {
         });
       }
       api.after(1.5, () => {
+        if (game.state.tilted) return;
         api.hud.message(prize.name, 2200, 4);
         api.audio.play('arp', { steps: 4 });
         api.fx.burst(ev.x, ev.y, { color: '#c77dff', count: 50, speed: 100 });
@@ -45,7 +46,5 @@ export default {
       if (game.t < (api.state.doubleUntil || 0) && e.source !== 'bonus') e.points *= 2;
     });
     api.on('ball:end', () => { api.state.doubleUntil = 0; });
-    api.on('ball:ready', () => { if (api.state.extraBalls === 0) lamps.set('extra', false); });
-    return () => lamps.set('extra', false);
   },
 };

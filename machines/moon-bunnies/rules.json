@@ -1,6 +1,19 @@
 {
+  "howTo": [
+    "Hop down the rabbit hole to begin.",
+    "Then do what the bunnies ask.",
+    "There is always another game ready.",
+    "After three comes the Moon Party!"
+  ],
   "game": {
-    "balls": 5
+    "balls": 5,
+    "extraBalls": 2,
+    "replay": 2000000,
+    "skill": {
+      "top1": 10000,
+      "top2": 20000,
+      "top3": 40000
+    }
   },
   "shots": {
     "ramp": {
@@ -63,7 +76,7 @@
         ],
         "onStart": [
           {
-            "ballSave": 30
+            "ballSave": 10
           }
         ]
       },
@@ -82,17 +95,22 @@
         "goals": [
           {
             "shot": "ramp",
-            "count": 2,
+            "count": 1,
             "say": "LAUNCH THE ROCKET"
           }
         ],
         "onStart": [
           {
-            "ballSave": 30
+            "ballSave": 10
           },
           {
             "flash": "all",
             "dur": 1
+          }
+        ],
+        "onComplete": [
+          {
+            "extraBall": true
           }
         ]
       },
@@ -117,7 +135,7 @@
         ],
         "onStart": [
           {
-            "ballSave": 30
+            "ballSave": 10
           }
         ]
       }
@@ -139,12 +157,12 @@
           "burrow",
           "bunny"
         ],
-        "value": 10000,
-        "step": 2000
+        "value": 25000,
+        "step": 5000
       },
       "onStart": [
         {
-          "ballSave": 40
+          "ballSave": 15
         },
         {
           "show": "sparkle",

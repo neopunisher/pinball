@@ -45,6 +45,7 @@ export class PluginManager {
       console.warn('[plugins] ignoring invalid plugin', def);
       return;
     }
+    if (this.live.has(def.id)) this.disable(def.id, false); // a newer copy takes the place of the running one
     this.defs.set(def.id, def);
     const c = (this.cfg[def.id] ||= {});
     if (c.enabled === undefined) c.enabled = def.default !== false;
@@ -91,7 +92,10 @@ export class PluginManager {
   }
 
   disposeRec(id, rec) {
-    const { bus, audio } = this.ctx;
+    const { bus, audio, physics } = this.ctx;
+    rec.dead = true; // timers it has set no longer do anything
+    if (rec.bent) physics.gravity();
+    if (rec.room) bus.emit('room', { sec: 1 });
     bus.offOwner(id);
     audio.removeOwner(id);
     for (const fn of rec.cleanups.reverse()) {
@@ -123,6 +127,7 @@ export class PluginManager {
   makeApi(def, rec) {
     const { bus, game, physics, lamps, audio, layout } = this.ctx;
     const id = def.id;
+    const order = 1 + [...this.defs.keys()].indexOf(id); // switched off and on again, a plugin keeps its place in the queue
     const mgr = this;
     const view = () => this.ctx.getView?.();
     const track = (fn) => rec.cleanups.push(fn);
@@ -155,10 +160,12 @@ export class PluginManager {
         },
         set: (k, v) => mgr.storage?.setItem(`pinball.plugin.${id}.${k}`, JSON.stringify(v)),
       },
-      on: (name, fn) => bus.on(name, fn, id),
+      /** What this plugin remembers for the player at the table: in a game for several, each has their own. Starts as fresh(). */
+      own: (fresh = () => ({})) => (game.players[game.up].own[id] ??= fresh()),
+      on: (name, fn) => bus.on(name, fn, id, order),
       emit: (n, e) => bus.emit(n, e),
-      onFrame: (fn) => bus.on('frame', fn, id),
-      after: (sec, fn) => game.after(sec, fn),
+      onFrame: (fn) => bus.on('frame', fn, id, order),
+      after: (sec, fn) => game.after(sec, () => { if (!rec.dead) fn(); }),
       cleanup: track,
       score: {
         add: (n, source = id, pos = null) => game.award(n, source, pos),
@@ -171,8 +178,28 @@ export class PluginManager {
       ball: {
         spawn: (x, y, vx, vy) => physics.spawnBall(x, y, vx, vy),
         remove: (b) => physics.removeBall(b),
-        serve: () => game.serve(),
+        /** another ball for the player, or n: they roll to the plunger and the machine shoots them out */
+        serve: (n = 1) => game.feed(n),
+        extra: (say) => game.extraBall(say),
         all: () => physics.balls,
+        /** make it something else: { size: 1.6, of: 'glass' }, see `matter` in physics-config.js. null: an ordinary ball again */
+        change: (b, as, sec) => physics.change(b, as || {}, sec),
+      },
+      /** bend gravity: { pull: -1, turn: 90, weight: 0.3 }, see Physics.gravity. null puts it right, as a tilt and every new ball do */
+      gravity: (as, sec) => {
+        if (as && game.state.tilted) return; // the ball could not fall out
+        if (as || physics.bent) physics.gravity(as || {}, sec);
+        rec.bent = !!as;
+      },
+      /** time on the table runs at `pace` for `sec` seconds: 0.4, slow motion */
+      slow: (pace = 0.4, sec = 3) => physics.slow(pace, sec),
+      /** the ground shakes, and the table and its balls with it. Nobody can tilt by it */
+      quake: (power = 1, sec = 1.5) => physics.quake(power, sec),
+      /** light and air outside the machine: { color, level: 1, strobe: 0, sweep: 0 (both per second), haze: 0..1 }. null: an ordinary evening */
+      room: (as, sec = 1) => {
+        if (!as && !rec.room) return;
+        rec.room = as || null;
+        bus.emit('room', { ...as, sec });
       },
       table: {
         layout,
@@ -194,6 +221,12 @@ export class PluginManager {
         off: () => physics.setMagnet(mid, false),
         get state() { return physics.magnets.find((m) => m.def.id === mid); },
       }),
+      /** any part by id, e.g. api.part('kickL').on() / .off() / .state */
+      part: (pid) => ({
+        on: (opts) => physics.setPart(pid, true, opts),
+        off: (opts) => physics.setPart(pid, false, opts),
+        get state() { return physics.holder(pid); },
+      }),
       /** general illumination and flashers (no-ops without a renderer) */
       lights: {
         gi: (level = 1, color = null) => view()?.setGI?.(level, color),
@@ -208,6 +241,8 @@ export class PluginManager {
         shake: (amt = 1) => view()?.shake(amt),
         flash: (color, ms) => view()?.flash(color, ms),
         trail: (on) => view()?.fx.setTrails(on),
+        /** smoke: { at: [x, y] on the table or the id of a part, amount: 1, color, sec: 1 }. Without `at` it rolls in from all sides */
+        smoke: (o = {}) => bus.emit('smoke', { amount: 1, sec: 1, ...o }),
       },
       /** Add a Three.js object to the table (table-local coordinates, y up the playfield). Removed on disable. */
       addObject: (obj) => {

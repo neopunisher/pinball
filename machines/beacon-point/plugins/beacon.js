@@ -19,7 +19,7 @@ export default {
     api.onFrame(({ t }) => {
       const a = -0.25 - (0.5 + 0.5 * Math.sin(t * api.settings.speed)) * 1.25;
       target.position.copy(api.pos(4.6 + Math.cos(a) * 70, 103.6 + Math.sin(a) * 70, 0));
-      beam.intensity = 9000 * lit;
+      beam.intensity = 1100 * lit;
     });
     api.audio.define('foghorn', (a) => {
       a.tone({ f: 87, dur: 1.5, gain: 0.3, type: 'sawtooth', a: 0.15, curve: 'lin' });

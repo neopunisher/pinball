@@ -4,11 +4,11 @@ export default {
   name: 'Bunny Helpers',
   kind: 'feature',
   description: 'Every ball gets a long ball save, bumpers throw confetti and the bunny squeaks.',
-  settings: [{ key: 'save', label: 'Ball save (s)', type: 'range', min: 0, max: 60, step: 5, default: 25 }],
+  settings: [{ key: 'save', label: 'Ball save (s)', type: 'range', min: 0, max: 60, step: 5, default: 20 }],
   setup(api) {
     const colors = ['#ff8fc7', '#7de8ff', '#ffe14a', '#9dff7a', '#c9a2ff'];
     let n = 0;
-    api.on('ball:launch', (e) => { if (!e.relaunch) api.state.saveUntil = Math.max(api.state.saveUntil || 0, api.game.t + api.settings.save); });
+    api.on('ball:launch', (e) => { if (!e.relaunch) api.state.saveUntil = Math.max(api.state.saveUntil, api.game.t + api.settings.save); });
     api.on('bumper', (e) => api.fx.burst(e.x, e.y, { color: colors[n++ % colors.length], count: 14, speed: 70, up: 60 }));
     api.audio.define('squeak', (a) => {
       a.tone({ f: 900, f2: 1900, dur: 0.09, gain: 0.16, type: 'square' });

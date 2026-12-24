@@ -398,7 +398,7 @@ function paintPlayfield(ctx) {
     back,
     style: { ink: C.bone, accent: C.green, accent2: C.violet, text: C.bone, plate: '#0b0614', font: 'Georgia, serif' },
     // the headstones label would sit across the story ring: slide it down between the two posts
-    marks: { motto: 'DO NOT WAKE THE HOUSE', how: ['CRYPT STARTS A CHAPTER', 'HEADSTONES OPEN CRYPT'], shotDrops: { dx: 3, dy: -6.9 } },
+    marks: { shotDrops: { dx: 3, dy: -6.9 } },
   });
 }
 

@@ -1,16 +1,16 @@
 {
   "tiltDeg": 7.2,
+  "saucer": {
+    "captureSpeed": 260
+  },
   "bumper": {
-    "kick": 245
+    "kick": 200
   },
   "sling": {
     "kick": 215
   },
   "nudge": {
-    "strength": 28,
-    "limit": 3,
-    "window": 5,
-    "warnings": 1
+    "calm": 3
   },
   "magnet": {
     "strength": 3300,

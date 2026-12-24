@@ -142,7 +142,7 @@ if (args[0] === '--pr') {
         report(`machines/${t}`, scanMachine(files, { id: t, links }));
       }
     } catch (e) {
-      report(t, [{ level: 'block', file: '', line: 0, message: `could not be read: ${e.message}` }]);
+      report(t, [{ level: 'block', file: '', line: 0, message: e.code === 'ENOENT' ? `there is no ${/\.zip$/i.test(t) ? 'such file' : 'such folder in machines/'}` : `could not be read: ${e.message}` }]);
     }
   }
 }
