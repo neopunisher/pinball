@@ -34,7 +34,8 @@ anyone's characters, brands, music or likeness.
 ## Check it
 
 ```bash
-npm run verify    # plays it: every ramp, hole and magnet, 30 balls, and the whole story
+npm run verify    # plays it: every ramp, hole and magnet, the whole story, and a bot playing 150 balls
+npm run heatmap -- my-machine   # just the bot, with a picture of where the ball goes in heatmaps/my-machine.svg
 npm run scan      # the safety check your pull request has to pass
 ```
 

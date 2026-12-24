@@ -16,7 +16,8 @@ embed and change, but not to sell ([Licence](#licence)).
 npm install
 npm run dev          # http://localhost:5173  (the arcade room; ?machine=<id> goes straight to a table)
 npm run new -- my-machine "My Machine" "Your Name"   # start a machine from a working one
-npm run verify       # headless checks: engine, every machine's features and story, the zip format
+npm run verify       # headless checks: engine, every machine's features and story, the zip format, a playtest
+npm run heatmap      # just the playtest: a bot plays every machine and draws where the ball goes (heatmaps/)
 npm run scan         # look for anything hostile in machines/, a zip, or a pull request (see below)
 npm run pack         # machines/<id>/ -> packed/<id>.pinball.zip
 npm run machines     # regenerate the bundled machines' data and art from tools/make-machines.mjs
@@ -281,7 +282,15 @@ Change it and both the physics and the 3D model follow.
   rolls a soft one back, each hole swallows the ball and its tunnel returns it elsewhere, each magnet grabs, holds
   and throws, toys take hits, extra flippers answer their button, a 30-ball soak (nothing escapes or sticks), and
   the whole story is played through (every chapter starts, completes and lights its lamp, the finale pays jackpots
-  and ends, an unfinished chapter times out). Last, each machine is zipped, unzipped byte-for-byte and loaded.
+  and ends, an unfinished chapter times out). Each machine is zipped, unzipped byte-for-byte and loaded. Last comes
+  the playtest below.
+* `npm run heatmap`: a Monte Carlo playtest of every machine and the house table. A flipper bot plays 150 balls on
+  each (up to 600 while something has not been reached) and it fails if a ball sticks or leaves the table, or if any
+  target, lane, ramp, hole or magnet is never reached. It prints ball life, drains and hits per ball, and draws
+  `heatmaps/<id>.svg`: time spent in each spot, over the machine's own playfield. Add `-- moon-bunnies` for one
+  machine, `--balls=600` for more balls, `--grid` for the numbers. It is seeded, so a change in the result comes from a
+  change in the table or the physics. The bot does not aim, so expect a person to make more ramps than it does; the
+  story, plugins and ball save are not running, and magnets are off (rolling over one counts).
 * With the dev server running, open a machine (`?machine=beacon-point`) and run `await __pinball.verify()` in the
   console: drives the real game with real key events (launch, bumpers, ramps, holes, magnets, every flipper, ball
   save, drain, drain replay and skipping it, ball camera, turning and zooming the camera, follow camera, glass switch, bump and tilt, skins, plugin unload/reload, story start,

@@ -29,5 +29,5 @@ await writeFile(file, JSON.stringify({ ...man, id, name, version: '1.0.0', order
 console.log(`machines/${id}/ is a copy of ${from}, ready to change.
 
   npm run dev      then open http://localhost:5173/?machine=${id}   (edit a file, reload, see it)
-  npm run verify   plays it: every ramp, hole and magnet, 30 balls, the whole story
+  npm run verify   plays it: every ramp, hole and magnet, the whole story, 150 balls
   npm run scan     what a pull request will be checked for`);
