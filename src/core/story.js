@@ -20,7 +20,7 @@
 // finish the first to see the rest. A chapter that is running when the ball is lost goes on with the player's next ball; only
 // a tilt or the clock ends it. Finished chapters are worth something in the finale: each makes the jackpots 20% bigger.
 // A shot that has paid a jackpot goes dark until another one pays, so the finale has to be played all over the table.
-const ONCE = new Set(['say', 'score', 'bonus', 'ballSave', 'multiball', 'extraBall']); // not given again when a chapter goes on with the next ball
+const ONCE = new Set(['say', 'score', 'bonus', 'ballSave', 'multiball', 'extraBall', 'ball']); // not given again when a chapter goes on with the next ball
 
 export function storyPlugin(rules) {
   const S = rules.story;
@@ -269,6 +269,8 @@ export function storyPlugin(rules) {
         api.story(panel());
         if (run.t <= 0) end(run.ch.jackpot ? 'complete' : 'fail');
       });
+      // what a chapter made of the ball ends with it: the next one is an ordinary ball, also one that is given back
+      for (const name of ['ball:lost', 'ball:saved']) api.on(name, (ev) => { if (!ev.remaining) dress(null); });
       api.on('ball:lost', (ev) => { if (run?.ch.multiball && ev.remaining <= 1) end(game.state.tilted ? 'fail' : 'complete'); });
       api.on('ball:end', () => {
         if (run && game.state.tilted) end('fail');

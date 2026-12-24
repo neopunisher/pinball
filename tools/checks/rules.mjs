@@ -69,6 +69,40 @@ export default async function rules(check) {
     check('each player has their own story', mine === 'on' && theirs !== 'on' && g.lamps.get(lamp).mode === 'on', `chapter lamp: player 1 ${mine}, player 2 ${theirs}, player 1 again ${g.lamps.get(lamp).mode}`);
   }
   {
+    // what a chapter makes of the ball ends with the ball: a big one could not be launched
+    const g = await playing('under-the-quilt');
+    const { game, physics: ph, rules } = g;
+    const fire = (sid) => { const d = rules.shots[sid]; g.bus.emit(d.on, { id: d.id, phase: d.phase, def: { kind: d.kind }, x: 26, y: 50 }); };
+    const odd = () => ph.balls.filter((b) => b.r !== ph.r || b.of !== 'steel').length;
+    const begin = () => { g.play(); ph.spawnBall(26, 60); fire([].concat(rules.story.start)[0]); g.tick(1); };
+    begin();
+    const big = ph.balls[0]?.r;
+    g.lose();
+    g.until(12, () => game.state.mode === 'ready' && ph.waiting);
+    g.tick(3);
+    const next = { chapter: !!game.story, odd: odd(), r: ph.waiting?.r };
+    check('a ball that is lost takes its size and matter with it, and the next one is an ordinary ball', big > ph.r && next.chapter && next.odd === 0 && next.r === ph.r, say({ big, ...next }));
+    // something makes a ball big while it waits, as a chapter's timer can
+    g.empty();
+    game.serve(true);
+    ph.change(ph.balls[0], { size: 1.8 });
+    g.tick(0.5);
+    const held = ph.balls[0].r;
+    ph.plungerPull(true); g.tick(1); ph.plungerPull(false);
+    const grew = g.until(6, () => ph.balls[0]?.r > ph.r);
+    // and one that is given back while the chapter runs
+    g.empty();
+    begin();
+    g.game.state.saveUntil = game.t + 30;
+    g.empty(); g.game.state.mode = 'play'; game.state.launched = true;
+    ph.spawnBall(26, 1.5, 0, -50);
+    g.until(12, () => ph.waiting);
+    g.tick(1);
+    const back = { odd: odd(), r: ph.waiting?.r };
+    check('a ball that the ball save gives back is an ordinary one', back.odd === 0 && back.r === ph.r, say(back));
+    check('a ball on the plunger grows only once it has left the lane', held === ph.r && grew < Infinity, say({ held, grew }));
+  }
+  {
     // which chapter is lit: another one every game, and the next with every hit on a slingshot
     const g = await playing('beacon-point');
     const S = g.rules.story;

@@ -228,7 +228,9 @@ export class Physics {
     const x = (p.x0 + p.x1) / 2;
     let y = p.y + this.r + 0.05;
     while (this.balls.some((b) => Math.hypot(b.x - x, b.y - y) < 2 * this.r)) y += 2 * this.r + 0.05;
-    return this.spawnBall(x, y);
+    const b = this.spawnBall(x, y);
+    b.shooter = true; // until it has left the lane it grows no bigger than steel: a big ball cannot be launched
+    return b;
   }
 
   /** The ball that lies on the plunger, if one does. */
@@ -277,7 +279,8 @@ export class Physics {
    * the wall behind it, is an ordinary ball for a second, and so on its way again.
    */
   grow(b, h) {
-    const goal = b.ride || b.held ? Math.min(b.goal, b.ride?.ride.def.fit ?? FIT) : b.goal;
+    if (b.shooter && b.x < this.plunger.x0) b.shooter = false;
+    const goal = b.ride || b.held ? Math.min(b.goal, b.ride?.ride.def.fit ?? FIT) : b.shooter ? Math.min(b.goal, this.r) : b.goal;
     const lies = b.r !== this.r && !b.ride && !b.held && b.vx * b.vx + b.vy * b.vy < 9 && !this.flippers.some((f) => f.pressed) && this.waiting !== b;
     b.still = lies ? b.still + h : 0;
     if (b.still > 1.5) b.plain = true;
