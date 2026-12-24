@@ -46,10 +46,11 @@ export async function boot(id) {
 
   const view = new View(document.getElementById('stage'), { game, physics, lamps, layout, bus });
   view.getImage = machine.image;
-  for (const k of ['bloom', 'shadows', 'reflections', 'pbr']) if (prefs[k] != null) view.quality[k] = prefs[k];
+  for (const k of ['bloom', 'shadows', 'reflections', 'glass', 'pbr']) if (prefs[k] != null) view.quality[k] = prefs[k];
   if (prefs.texRes) view.quality.texRes = prefs.texRes;
   if (prefs.dpr) view.quality.dpr = prefs.dpr;
   if (prefs.camera && view.cameraModes.has(prefs.camera)) view.camMode = prefs.camera;
+  prefs.orbit = Object.assign(view.orbit, prefs.orbit); // one object, so every savePrefs() keeps the current angle
 
   // plugin switches are remembered per machine (the house table keeps the original key)
   const plugins = new PluginManager({ bus, game, physics, lamps, audio, layout, getView: () => view }, store, id === 'classic' ? 'pinball.plugins' : `pinball.plugins.${id}`);

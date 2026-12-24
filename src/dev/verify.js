@@ -144,6 +144,78 @@ export async function run(P) {
   P.advance(0.2);
   check('B switches to the ball camera and back', ballCam === 'ball' && view.camMode === 'player', `B → ${ballCam} (camera height ${camLow.toFixed(0)}) → ${view.camMode}`);
 
+  // turn, tilt and zoom with the mouse; the drain replay keeps its own fixed shot; 0 puts it all back
+  {
+    fresh(); // an empty table: a ball draining would start a replay and take the camera
+    const stage = view.el;
+    const orbit0 = { ...view.orbit };
+    view.resetOrbit();
+    P.advance(1.5);
+    const where = () => { const o = view.camera.position.clone().sub(view.camLook); return { yaw: Math.atan2(o.x, o.z), elev: Math.asin(o.y / o.length()), dist: o.length() }; };
+    const home = where();
+    const capture = stage.setPointerCapture;
+    stage.setPointerCapture = () => {}; // a made-up pointer cannot be captured
+    const ptr = (type, x, y) => stage.dispatchEvent(new PointerEvent(type, { pointerType: 'mouse', pointerId: 1, button: 0, clientX: x, clientY: y, bubbles: true }));
+    ptr('pointerdown', 300, 300); ptr('pointermove', 200, 250); ptr('lostpointercapture', 200, 250);
+    ptr('pointermove', 600, 600); // released: must not move it
+    stage.setPointerCapture = capture;
+    P.advance(1.5);
+    const turned = where();
+    stage.dispatchEvent(new WheelEvent('wheel', { deltaY: -300, bubbles: true, cancelable: true }));
+    P.advance(1.5);
+    const near = where();
+    view.orbitBy(0, -9);
+    P.advance(1.5);
+    const floor = where();
+    view.camMode = 'drain';
+    P.advance(1); // it glides in over about half a second
+    const drainOff = view.camera.position.distanceTo(view.camTarget);
+    view.camMode = 'player';
+    P.advance(1.5);
+    const kept = where();
+    kd('Digit0'); ku('Digit0');
+    P.advance(1.5);
+    const back = where();
+    const same = (a, b) => Math.abs(a.yaw - b.yaw) < 0.01 && Math.abs(a.elev - b.elev) < 0.01 && Math.abs(a.dist - b.dist) < 0.5;
+    const say = (w) => `${((w.yaw * 180) / Math.PI).toFixed(0)}°/${((w.elev * 180) / Math.PI).toFixed(0)}°/${w.dist.toFixed(0)}cm`;
+    check('dragging turns and tilts the camera, the wheel zooms, it stays above the table, the drain shot ignores it and gives it back, 0 resets', turned.yaw > home.yaw + 0.1 && turned.elev < home.elev - 0.05 && Math.abs(turned.dist - home.dist) < 0.5 && near.dist < turned.dist * 0.75 && floor.elev > 0.15 && drainOff < 0.5 && same(floor, kept) && same(home, back), `${say(home)} → drag ${say(turned)} → wheel ${say(near)} → lowest ${say(floor)} → drain shot off by ${drainOff.toFixed(1)}cm, then ${say(kept)} → 0 ${say(back)}`);
+    Object.assign(view.orbit, orbit0);
+  }
+
+  // follow camera: F puts it behind the ball, and it turns round when the ball comes back down
+  {
+    fresh();
+    const facing = () => view.camLook.z - view.camera.position.z; // below 0: up the table; above 0: towards the player
+    kd('KeyF'); ku('KeyF');
+    const mode = view.camMode;
+    const b = physics.spawnBall(26, 45, 0, 0);
+    const roll = (vy, n) => { for (let i = 0; i < n; i++) { b.x = 26; b.y += vy / 60; b.vx = b.vy = 0; view.update(1 / 60); } };
+    roll(30, 60);
+    const up = facing();
+    roll(-30, 90);
+    const downward = facing();
+    view.camera.updateMatrixWorld(true);
+    const seenAt = view.toWorld(view.P(b.x, b.y, 1)).project(view.camera);
+    kd('KeyF'); ku('KeyF');
+    check('F follows the ball and turns to face where it is heading', mode === 'follow' && up < -10 && downward > 10 && Math.abs(seenAt.x) < 0.8 && Math.abs(seenAt.y) < 0.8 && view.camMode === 'player', `ball going up: looks ${up.toFixed(0)}cm, coming down: ${downward.toFixed(0)}cm, ball at ${seenAt.x.toFixed(2)},${seenAt.y.toFixed(2)} of the picture`);
+    P.advance(1);
+  }
+
+  // the glass shine switch in the drawer
+  {
+    const flip = () => {
+      if (document.getElementById('drawer').classList.contains('closed')) P.ui.toggle();
+      [...document.querySelectorAll('#drawer label')].find((l) => l.textContent === 'Glass shine')?.querySelector('input').click();
+      return view.dyn.playfield.clearcoat;
+    };
+    const was = view.quality.glass;
+    const one = flip();
+    const two = flip();
+    P.ui.toggle();
+    const [on, off] = was ? [two, one] : [one, two];
+    check('the Glass shine switch takes the shine off the playfield and puts it back', off === 0 && (on > 0 || !view.pbrOn) && view.quality.glass === was, `shine ${on} on, ${off} off`);
+  }
+
   // bump and tilt, with this machine's own sensitivity
   fresh();
   physics.spawnBall(26, 50, 0, 0);

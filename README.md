@@ -160,8 +160,12 @@ letter, launch sets it).
 | `Z` `←` / `/` `→` | left / right flipper (touch: left/right half of the screen) |
 | `Space` `↓` | hold to pull the plunger, release to launch (a soft pull falls back; a full pull goes round the top) |
 | `A` `D` `W` | bump the table left / right / up (too much = DANGER, then TILT; each machine has its own tolerance) |
-| `C` | cycle camera (player, top, low, ball, chase, cinema) |
+| `C` | cycle camera (player, top, low, ball, chase, follow, cinema) |
 | `B` | ball camera: down on the playfield just behind the ball. Harder, and it looks great |
+| `F` | follow camera: rides behind the ball and turns to face the way it is heading |
+| Drag the table, `Q` / `E` | turn the camera around the table (dragging up and down tilts it) |
+| Mouse wheel, trackpad pinch, `-` / `=` | zoom out / in |
+| `0` | put the camera back. Your angle works in every camera mode and is remembered; picking another camera resets it |
 | `M` / `Tab` | mute / Customize drawer (machine list, back to the arcade, plugins, graphics) |
 
 Lose a ball and the last moments replay in slow motion from a camera down at the drain (any flipper skips it;
@@ -170,7 +174,9 @@ switch it off under Animations → Drain replay).
 Rendering is PBR: glossy clear-coated playfield, and procedurally generated (tileable, no image files) albedo,
 normal and roughness maps for wood grain, brushed metal, rubber and plastic (`src/render/pbr.js`, per-skin
 overrides via `skin.finishes`, `render: { pbr: false }` to opt out like the 8-bit skin). Geometry is high-poly
-(64-96 segment bumpers/rims, 5-segment bevels, 160-segment arc). Drawer: PBR on/off, texture detail 512-2048.
+(64-96 segment bumpers/rims, 5-segment bevels, 160-segment arc). Drawer: PBR on/off, glass shine on/off, texture detail 512-2048.
+White and polished parts are held just under clipping, and a skin's `bloom.strength` is halved, so lights glow without
+washing out the art.
 Sound starts **off**; toggle it in the drawer or with M (remembered).
 
 The ball is polished steel: it reflects the actual table through a live cube camera that follows it (plus
@@ -273,7 +279,7 @@ Change it and both the physics and the 3D model follow.
   and ends, an unfinished chapter times out). Last, each machine is zipped, unzipped byte-for-byte and loaded.
 * With the dev server running, open a machine (`?machine=beacon-point`) and run `await __pinball.verify()` in the
   console: drives the real game with real key events (launch, bumpers, ramps, holes, magnets, every flipper, ball
-  save, drain, drain replay and skipping it, ball camera, bump and tilt, skins, plugin unload/reload, story start,
+  save, drain, drain replay and skipping it, ball camera, turning and zooming the camera, follow camera, glass switch, bump and tilt, skins, plugin unload/reload, story start,
   scoreboard pixels, initials entry and the saved high-score table, and renders every sound voice offline to check
   it is audible). `__pinball.advance(seconds)` steps the simulation deterministically; in the arcade,
   `__arcade.walkTo(id)`, `__arcade.advance(s)` and `__arcade.selected` do the same for the room.

@@ -15,6 +15,19 @@ import { drawBackbox, backboxKey } from './scoreboard.js';
 
 const OUTER = new Set(['wallL', 'arc', 'wallR']);
 
+// how far the player may move the camera from what its mode chose
+const NO_ORBIT = { yaw: 0, pitch: 0, zoom: 1 };
+const ZOOM_MIN = 0.3;
+const ZOOM_MAX = 2;
+const PHI_MIN = 0.02; // angle from straight up: just short of looking straight down
+const PHI_MAX = 1.36; // about 12 degrees above level
+
+// Glare: under the room light white plastic and polished steel would clip to flat white, and bloom would spread
+// that over the art. So parts on a brightly lit table reflect less (see mat()), and the skins' bloom is taken down.
+const MAX_WHITE = 0.47; // the most of the key light, after exposure, that a part may send back
+const BLOOM_SCALE = 0.5;
+const FOLLOW_TURN = 3.4; // radians a second: the follow camera's fastest turn
+
 export class View {
   constructor(el, { game, physics, lamps, layout, bus }) {
     this.el = el;
@@ -27,13 +40,16 @@ export class View {
     this.L = layout.length;
     this.tilt = (layout.tiltDeg * Math.PI) / 180;
     this.skin = null;
-    this.quality = { shadows: true, bloom: true, reflections: true, pbr: true, texRes: 1024, dpr: Math.min(window.devicePixelRatio || 1, 2) };
+    this.quality = { shadows: true, bloom: true, reflections: true, glass: true, pbr: true, texRes: 1024, dpr: Math.min(window.devicePixelRatio || 1, 2) };
     this.shakeAmt = 0;
     this.t = 0;
     this.camMode = 'player';
     this.cameraModes = new Map();
     this.camPos = new THREE.Vector3();
     this.camLook = new THREE.Vector3();
+    this.orbit = { yaw: 0, pitch: 0, zoom: 1 }; // the player's own turn / tilt (radians) and distance, on top of any camera mode
+    this.orbitNow = { ...this.orbit }; // eased towards orbit
+    this._sph = new THREE.Spherical();
     this.ballMeshes = new Map();
     this._w = new THREE.Vector3();
     this._q = new THREE.Quaternion();
@@ -189,7 +205,7 @@ export class View {
     const c = new EffectComposer(this.renderer);
     c.addPass(new RenderPass(this.scene, this.camera));
     const b = this.skin.lighting.bloom || { strength: 0, radius: 0, threshold: 1 };
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), b.strength, b.radius, b.threshold);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), b.strength * BLOOM_SCALE, b.radius, b.threshold);
     this.bloom.enabled = this.bloomOn;
     c.addPass(this.bloom);
     c.addPass(new OutputPass());
@@ -204,8 +220,12 @@ export class View {
     const set = this.pbrOn && finish ? pbrSet(finish, this.quality.texRes, this.renderer.capabilities.getMaxAnisotropy()) : null;
     const glossy = s.clearcoat != null || (s.metalness ?? 0) < 0.5 && (s.roughness ?? 0.5) < 0.45;
     const Mat = glossy ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
+    const color = new THREE.Color(s.color);
+    const lum = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
+    const most = MAX_WHITE / ((this.skin.lighting.key.intensity || 1) * (this.skin.lighting.exposure ?? 1));
+    if (lum > most) color.multiplyScalar(most / lum);
     const m = new Mat({
-      color: s.color,
+      color,
       roughness: s.roughness ?? 0.5,
       metalness: s.metalness ?? 0,
       emissive,
@@ -259,14 +279,16 @@ export class View {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i) / W, ps.getY(i) / L);
     pg.rotateX(-Math.PI / 2);
     pg.translate(-W / 2, 0, L / 2);
-    const pfm = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.3, metalness: 0.0, envMapIntensity: 0.35 });
+    // the glassy shine (Customize → Glass shine) is kept faint: seen from the far end, the key light mirrors in it
+    const glass = this.quality.glass;
+    const pfm = new THREE.MeshPhysicalMaterial({ map: tex, roughness: glass ? 0.7 : 0.9, metalness: 0.0, specularIntensity: glass ? 0.25 : 0.2 });
     pfm.userData.ownMap = true;
+    this.dyn.playfield = pfm;
     if (this.pbrOn) {
-      // glossy lacquered playfield: clearcoat over a faintly scuffed, micro-grained base
+      // lacquer over a faintly scuffed, micro-grained base
       const set = pbrSet('playfield', this.quality.texRes, this.renderer.capabilities.getMaxAnisotropy());
-      pfm.clearcoat = 1;
-      pfm.clearcoatRoughness = 0.12;
-      pfm.roughness = 0.55;
+      pfm.clearcoat = glass ? 0.1 : 0;
+      pfm.clearcoatRoughness = 0.06;
       pfm.roughnessMap = set.roughnessMap;
       pfm.normalMap = set.normalMap;
       pfm.normalScale.set(0.15, 0.15);
@@ -690,7 +712,7 @@ export class View {
       return st;
     };
     const railMat = this.mat(M.rail, { side: THREE.DoubleSide }, 'rail');
-    const plastic = this.mat(M.ramp, { side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.25 }, 'ramp');
+    const plastic = this.mat(M.ramp, { side: THREE.DoubleSide, depthWrite: false }, 'ramp');
     // split into runs of one style
     let i0 = 0;
     while (i0 < N) {
@@ -891,6 +913,46 @@ export class View {
       v.camLookTarget.copy(p).add(tgt.set(0, 0, -16));
       v.camSmooth = 3.5;
     });
+    // rides behind the ball and turns to face the way it is heading. The heading comes from how the ball
+    // really moved, so ramps and rails count. Position and view turn as one, at a limited speed: a ball
+    // that bounces straight back must not whip the picture round.
+    const trail = { id: null, t: -9, since: 0, bx: 0, by: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, a: 0 }; // a: 0 = up the table, clockwise
+    m.set('follow', (v, dt) => {
+      const b = v.physics.balls.find((x) => !x.held) || v.physics.balls[0];
+      if (!b) return v.cameraModes.get('player')(v, dt);
+      const z = Math.max(0, b.z);
+      if (v.t - trail.t > 0.2) Object.assign(trail, { id: b.id, since: v.t, bx: b.x, by: b.y, x: b.x, y: b.y, z, vx: 0, vy: 0, a: 0 }); // just switched to it, or a new ball
+      trail.t = v.t;
+      const dx = b.x - trail.bx;
+      const dy = b.y - trail.by;
+      if (trail.id === b.id && dt > 0 && Math.hypot(dx, dy) < 15) { // further than that in a frame is a tunnel, not a roll
+        const k = 1 - Math.exp(-9 * dt);
+        trail.vx += (dx / dt - trail.vx) * k;
+        trail.vy += (dy / dt - trail.vy) * k;
+        if (Math.hypot(trail.vx, trail.vy) > 18) {
+          const want = Math.atan2(trail.vx, trail.vy);
+          const turn = Math.atan2(Math.sin(want - trail.a), Math.cos(want - trail.a));
+          const most = FOLLOW_TURN * dt;
+          trail.a += Math.min(most, Math.max(-most, turn * (1 - Math.exp(-6 * dt))));
+        }
+      }
+      trail.id = b.id;
+      trail.bx = b.x;
+      trail.by = b.y;
+      const k = 1 - Math.exp(-11 * dt);
+      trail.x += (b.x - trail.x) * k;
+      trail.y += (b.y - trail.y) * k;
+      trail.z += (z - trail.z) * k;
+      const sx = Math.sin(trail.a);
+      const sy = Math.cos(trail.a);
+      // kept off the backbox and near the cabinet: short of room behind the ball, it goes up instead
+      const cx = Math.min(v.W * 1.2, Math.max(-v.W * 0.2, trail.x - sx * 27));
+      const cy = Math.min(v.L - 3, Math.max(-22, trail.y - sy * 27));
+      const back = Math.hypot(trail.x - cx, trail.y - cy);
+      v.camTarget.copy(v.toWorld(v.P(cx, cy, trail.z + 19 + (27 - back) * 0.8)));
+      v.camLookTarget.copy(v.toWorld(v.P(trail.x + sx * 13, trail.y + sy * 13, trail.z)));
+      v.camSmooth = 4 + 40 * Math.min(1, (v.t - trail.since) / 0.8); // glide in from the last camera, then hold on
+    });
     m.set('cinema', (v) => {
       const a = v.t * 0.12;
       v.camTarget.set(Math.sin(a) * 70, 50 + Math.sin(a * 1.7) * 14, Math.cos(a) * 80);
@@ -909,6 +971,20 @@ export class View {
     if (!this.cameraModes.has(name)) return;
     this.camMode = name;
     this.camSmooth = 4;
+    this.resetOrbit(); // a camera you pick starts from its own angle
+  }
+  /** Turn and tilt the camera around what it looks at (radians). */
+  orbitBy(yaw, pitch = 0) {
+    this.orbit.yaw += yaw;
+    this.orbit.pitch += pitch;
+  }
+  /** Move closer (factor < 1) or further away (factor > 1). */
+  zoomBy(factor) {
+    this.orbit.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, this.orbit.zoom * factor));
+  }
+  resetOrbit() {
+    this.orbitNow.yaw = Math.atan2(Math.sin(this.orbitNow.yaw), Math.cos(this.orbitNow.yaw)); // go back the short way round
+    Object.assign(this.orbit, NO_ORBIT);
   }
   cycleCamera() {
     const l = this.cameraList();
@@ -1088,9 +1164,9 @@ export class View {
     }
     for (const fl of this.dyn.flashers) {
       const k = gt < fl.until ? (Math.sin(t * 70) > -0.2 ? 1 : 0.25) : 0;
-      const close = this.camMode === 'ball' || this.camMode === 'drain' ? 0.25 : 1; // a dome at arm's length would white out the low cameras
-      fl.mat.emissiveIntensity = 0.15 + 5 * k * close;
-      fl.light.intensity = 900 * k * close;
+      const close = ['ball', 'follow', 'drain'].includes(this.camMode) ? 0.25 : 1; // a dome at arm's length would white out the low cameras
+      fl.mat.emissiveIntensity = 0.15 + 2 * k * close;
+      fl.light.intensity = 350 * k * close;
     }
     for (const ty of this.dyn.toys) {
       const bob = Math.sin(t * 2 + ty.g.position.x) * 0.02; // every toy breathes a little
@@ -1258,14 +1334,16 @@ export class View {
     const fn = this.cameraModes.get(this.camMode);
     fn?.(this, dt);
     const k = 1 - Math.exp(-this.camSmooth * dt);
+    const snap = this.camSmooth >= 100;
     this.camPos.lerp(this.camTarget, k);
     this.camLook.lerp(this.camLookTarget, k);
-    if (this.camSmooth >= 100) {
+    if (snap) {
       this.camPos.copy(this.camTarget);
       this.camLook.copy(this.camLookTarget);
       this.camSmooth = 5;
     }
     cam.position.copy(this.camPos);
+    this.applyOrbit(cam.position, snap ? 1 : 1 - Math.exp(-16 * dt));
     if (this.shakeAmt > 0.001) {
       const s = this.shakeAmt * 0.5;
       cam.position.x += (Math.random() - 0.5) * s;
@@ -1274,6 +1352,21 @@ export class View {
       this.shakeAmt *= Math.exp(-9 * dt);
     }
     cam.lookAt(this.camLook);
+  }
+  /** Swing `pos` around the look point by the player's orbit. The drain replay is a fixed shot, so it ignores it. */
+  applyOrbit(pos, k) {
+    const now = this.orbitNow;
+    const goal = this.camMode === 'drain' ? NO_ORBIT : this.orbit;
+    for (const key of ['yaw', 'pitch', 'zoom']) now[key] += (goal[key] - now[key]) * k;
+    // stay above the cabinet and short of straight down (a mode that is already lower keeps its own height)
+    const clamp = (pitch, phi) => phi - Math.min(Math.max(PHI_MAX, phi), Math.max(Math.min(PHI_MIN, phi), phi - pitch));
+    // the player's tilt is limited by where the mode wants the camera, not by where it is on its way there
+    if (goal === this.orbit) goal.pitch = clamp(goal.pitch, this._sph.setFromVector3(this._w.subVectors(this.camTarget, this.camLookTarget)).phi);
+    const s = this._sph.setFromVector3(pos.sub(this.camLook));
+    s.phi -= clamp(now.pitch, s.phi);
+    s.theta += now.yaw;
+    s.radius *= now.zoom;
+    pos.setFromSpherical(s).add(this.camLook);
   }
 
   render() {

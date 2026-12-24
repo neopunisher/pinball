@@ -104,7 +104,7 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
     drawer.append(el('label', { className: 'row' }, el('span', { textContent: 'Sound (starts off)' }), snd));
     const cam = el('select', { onchange: () => { view.setCameraMode(cam.value); prefs.camera = cam.value; savePrefs(); } });
     for (const n of view.cameraList()) cam.append(new Option(n, n, false, n === view.camMode));
-    drawer.append(el('div', { className: 'row' }, el('span', { textContent: 'Camera (C)' }), cam));
+    drawer.append(el('div', { className: 'row' }, el('span', { textContent: 'Camera (C)' }), cam, el('button', { textContent: 'Reset angle', onclick: () => { view.resetOrbit(); savePrefs(); } })));
     const tog = (label, key) => {
       const c = el('input', { type: 'checkbox', checked: view.quality[key], onchange: () => { view.quality[key] = c.checked; prefs[key] = c.checked; savePrefs(); applySkin(view.skin.id); } });
       drawer.append(el('label', { className: 'row' }, el('span', { textContent: label }), c));
@@ -112,6 +112,7 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
     tog('Bloom glow', 'bloom');
     tog('Shadows', 'shadows');
     tog('Chrome reflections', 'reflections');
+    tog('Glass shine', 'glass');
     tog('PBR materials', 'pbr');
     const tr = el('select', { onchange: () => { view.quality.texRes = +tr.value; prefs.texRes = +tr.value; savePrefs(); applySkin(view.skin.id); } });
     for (const v of [512, 1024, 2048]) tr.append(new Option(v + ' px', v, false, v === view.quality.texRes));
@@ -125,7 +126,7 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
 
     drawer.append(el('h3', { textContent: 'Controls' }));
     const h = el('div', { style: 'font-size:12px;line-height:1.9;opacity:.85' });
-    h.innerHTML = '<kbd>Z</kbd> <kbd>←</kbd> left flipper &nbsp; <kbd>/</kbd> <kbd>→</kbd> right flipper<br><kbd>Space</kbd> hold to pull the plunger, release to launch<br><kbd>A</kbd> <kbd>D</kbd> <kbd>W</kbd> bump the table left / right / up (too much = TILT)<br><kbd>C</kbd> camera &nbsp; <kbd>B</kbd> ball camera &nbsp; <kbd>M</kbd> mute &nbsp; <kbd>Tab</kbd> this menu &nbsp; <kbd>Enter</kbd> start';
+    h.innerHTML = '<kbd>Z</kbd> <kbd>←</kbd> left flipper &nbsp; <kbd>/</kbd> <kbd>→</kbd> right flipper<br><kbd>Space</kbd> hold to pull the plunger, release to launch<br><kbd>A</kbd> <kbd>D</kbd> <kbd>W</kbd> bump the table left / right / up (too much = TILT)<br><kbd>C</kbd> camera &nbsp; <kbd>B</kbd> ball camera &nbsp; <kbd>F</kbd> follow the ball<br>Drag the table to turn and tilt the camera, wheel or pinch to zoom (or <kbd>Q</kbd> <kbd>E</kbd> turn, <kbd>-</kbd> <kbd>=</kbd> zoom), <kbd>0</kbd> resets it<br><kbd>M</kbd> mute &nbsp; <kbd>Tab</kbd> this menu &nbsp; <kbd>Enter</kbd> start';
     drawer.append(h);
     drawer.append(credit());
   }
