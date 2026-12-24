@@ -9,16 +9,23 @@ const DRAWN = 2.7; // the facets are drawn on a square this wide, around a lamp 
 const HEIGHT = { circle: 0.012, rect: 0.017, tri: 0.022, arrow: 0.027, star: 0.032 }; // where two overlap, one lies on the other
 
 /**
- * Leave a material that lies on the wood out over the openings in it, [{ x, y, r }]. For onBeforeCompile; `spot` is the GLSL of a
+ * Leave a material that lies on the wood out over the openings in it, [{ x, y, r }] or [{ x, y, w, d }]. For onBeforeCompile; `spot` is the GLSL of a
  * vertex's place on the table. (Cut into the shape itself, round openings leave long thin triangles that tear what is painted on them.)
  */
 export function saw(view, sawn, s, spot) {
+  const [round, square] = [sawn.filter((o) => !o.w), sawn.filter((o) => o.w)];
   if (!sawn.length) return;
-  s.uniforms.sawn = { value: sawn.map((o) => { const p = view.P(o.x, o.y); return new THREE.Vector3(p.x, p.z, o.r); }) };
+  s.uniforms.sawn = { value: round.map((o) => { const p = view.P(o.x, o.y); return new THREE.Vector3(p.x, p.z, o.r); }) };
   s.vertexShader = `varying vec2 vSpot;\n${s.vertexShader}`.replace('#include <project_vertex>', `vSpot = ${spot};\n#include <project_vertex>`);
-  s.fragmentShader = `varying vec2 vSpot;\nuniform vec3 sawn[${sawn.length}];\n${s.fragmentShader}`
-    .replace('void main() {', `void main() {\nfor (int i = 0; i < ${sawn.length}; i++) if (distance(vSpot, sawn[i].xy) < sawn[i].z) discard;`);
+  if (square.length) s.uniforms.square = { value: square.map((o) => { const p = view.P(o.x, o.y); return new THREE.Vector4(p.x, p.z, o.w / 2, o.d / 2); }) };
+  const each = (list, name, type, inside) => (list.length ? [`uniform ${type} ${name}[${list.length}];\n`, `\nfor (int i = 0; i < ${list.length}; i++) if (${inside}) discard;`] : ['', '']);
+  const [has, cuts] = each(round, 'sawn', 'vec3', 'distance(vSpot, sawn[i].xy) < sawn[i].z');
+  const [has2, cuts2] = each(square, 'square', 'vec4', 'all(lessThan(abs(vSpot - square[i].xy), square[i].zw))');
+  s.fragmentShader = `varying vec2 vSpot;\n${has}${has2}${s.fragmentShader}`.replace('void main() {', `void main() {${cuts}${cuts2}`);
 }
+
+/** What is different in the shader of something that is sawn like this. */
+export const sawnKey = (sawn) => { const n = sawn.filter((o) => o.w).length; return n ? `${sawn.length - n}+${n}` : `${sawn.length}`; };
 
 /**
  * Copies of one shape, each with a light of its own, drawn in one go. `glsl` says how that light comes out: it changes
@@ -50,7 +57,7 @@ export function lit(view, geometry, material, places, glsl, sawn = []) {
     }
     #include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => glsl + sawn.length;
+  material.customProgramCacheKey = () => glsl + sawnKey(sawn);
   return mesh;
 }
 /** Set the light of copy `i`: `color` times `k`. */
@@ -112,16 +119,17 @@ export default {
         'outgoingLight += glow * mix(0.4, 1.0, shade) * (0.35 + 1.5 * exp(-3.2 * dot(at.xz, at.xz)));', sawn);
       mesh.receiveShadow = true;
       root.add(mesh);
-      list.forEach((lamp, i) => { const l = { lamp, mesh, i, spill, n: n++, color: new THREE.Color() }; tint(l); view.dyn.lamps.push(l); });
+      list.forEach((lamp, i) => { const l = { lamp, mesh, i, spill, n: n++, v: 0, color: new THREE.Color() }; tint(l); view.dyn.lamps.push(l); });
     }
   },
-  update(view) {
+  update(view, { dt }) {
     view.lamps.update(view.game.t);
+    const k = view.calm ? 1 - Math.exp(-4 * dt) : 1; // for a player who asked for less motion no lamp blinks: it swells and fades
     for (const l of view.dyn.lamps) {
       if (l.was !== l.lamp.color) tint(l);
-      const v = view.lamps.value(l.lamp.def.id);
-      shine(l.mesh, l.i, l.color, 1.8 * v);
-      shine(l.spill, l.n, l.color, 0.45 * v);
+      l.v += (view.lamps.value(l.lamp.def.id) - l.v) * k;
+      shine(l.mesh, l.i, l.color, 1.8 * l.v);
+      shine(l.spill, l.n, l.color, 0.45 * l.v);
     }
   },
 };

@@ -9,10 +9,11 @@ const info = (o) => Object.entries(o).map(([k, v]) => `${k}=${typeof v === 'numb
 function lowRamps(L) {
   const out = [];
   for (const R of world(L).ph.rides) {
-    if (R.kind === 'tunnel') continue;
+    if (R.kind === 'tunnel' || R.def.float) continue; // a flight has nothing that a ball could roll through
     for (let s = 0; s <= R.path.length; s += 0.4) {
       const { x, y, z, tx, ty } = R.path.at(s);
-      if (z > 1.3 && z < 2.6) out.push({ id: R.def.id, x, y, tx, ty, r: (R.def.width || 4.2) / 2 - 0.3 });
+      const flat = Math.hypot(tx, ty); // next to nothing where it goes straight up: there is no way through it there
+      if (z > 1.3 && z < 2.6 && flat > 0.2) out.push({ id: R.def.id, x, y, tx: tx / flat, ty: ty / flat, r: (R.def.width || 4.2) / 2 - 0.3 });
     }
   }
   return out;
@@ -38,20 +39,34 @@ export default async function machine(check, id) {
     const hard = shoot(330);
     const soft = shoot(75);
     check(`ramp "${rd.id}": a hard shot rides it to the end`, hard.phase === 'exit' && hard.top > 4, info(hard));
-    check(`ramp "${rd.id}": a soft shot rolls back`, soft.phase === 'fail', info({ phase: soft.phase, top: soft.top }));
+    if (rd.speed) check(`ramp "${rd.id}": it carries a soft shot to the end as well`, soft.phase === 'exit', info({ phase: soft.phase, top: soft.top }));
+    else check(`ramp "${rd.id}": a soft shot rolls back`, soft.phase === 'fail', info({ phase: soft.phase, top: soft.top }));
+    const [ex, ey] = rd.path.at(-1);
+    const lane = !rd.next && L.rollovers.find((r) => r.kind === 'inlane' && Math.abs(r.x - ex) < r.r + 1 && ey > r.y && ey - r.y < 14);
+    if (lane) {
+      let seen = 0;
+      for (let k = 0; k < 10; k++) {
+        const { ph, count } = world(L, { seed: k + 1 });
+        ph.enterRide(ph.spawnBall(26, 60), ph.rides.find((r) => r.def.id === rd.id), 0, 220 + k * 18);
+        run(ph, 4, () => !count('rollover', (e) => e.id === lane.id));
+        seen += count('rollover', (e) => e.id === lane.id) > 0;
+      }
+      check(`ramp "${rd.id}": its ball works the switch "${lane.id}" it comes down in front of (let it end lower, or further up)`, seen >= 9, `${seen} of 10`);
+    }
     if ((rd.styles || []).some(([, s]) => s === 'wire')) check(`ramp "${rd.id}": hands over to the wire rail`, hard.styles.includes('wire'), hard.styles);
   }
 
   // holes: the ball drops in, and either rides the tunnel to its exit or is kicked back out
   for (const h of L.holes) {
     const { ph, log } = world(L);
-    const b = ph.spawnBall(h.x + 0.4, h.y - h.r - 1, 0, 90);
+    const from = L.holes.some((o) => o !== h && Math.hypot(h.x + 0.4 - o.x, h.y - h.r - 1 - o.y) < o.r + 1) ? h.r / 2 : h.r + 1; // from its rim, if another one would swallow the ball on the way
+    const b = ph.spawnBall(h.x + 0.4, h.y - from, 0, 90);
     const out = () => log.find((e) => (e.n === 'tunnel' && e.phase === 'exit') || e.n === 'eject');
     let low = 9;
     run(ph, 5, () => { low = Math.min(low, b.z); return !out(); });
     run(ph, 0.3);
     const moved = Math.hypot(b.x - h.x, b.y - h.y);
-    check(`hole "${h.id}" swallows the ball${h.to ? ' and the tunnel returns it elsewhere' : ' and kicks it out'}`, log.some((e) => e.n === 'hole') && !!out() && low < -1 && b.z > 0 && (!h.to || moved > 10), info({ lowest: low, moved, t: out()?.t ?? -1 }));
+    check(`hole "${h.id}" swallows the ball${h.to ? ' and the tunnel returns it elsewhere' : ' and kicks it out'}`, log.some((e) => e.n === 'hole' && e.id === h.id) && !!out() && low < -1 && b.z > 0 && (!h.to || moved > 10), info({ lowest: low, moved, t: out()?.t ?? -1 }));
   }
 
   // magnets: off = nothing, on = grabs a slow ball, holds it, throws it
@@ -110,7 +125,7 @@ export default async function machine(check, id) {
         if (k % 2) {
           if (i % 6 === 0) for (const f of ph.flippers.slice(0, 2)) ph.setFlipper(f.def.key, !b.ride && !b.held && b.vy < 0 && Math.abs(b.y - f.def.y - 1.5) < 4.5 && Math.abs(b.x - f.def.x) < 11 && ph.rand() < 0.6);
         } else if (i % 40 === 0) { ph.setFlipper('left', (i / 40) % 3 === 0); ph.setFlipper('right', (i / 40) % 3 === 1); }
-        if (!Number.isFinite(b.x) || !Number.isFinite(b.y) || b.x < -3 || b.x > L.width + 3 || b.y > L.length + 3) bad++;
+        if (!Number.isFinite(b.x) || !Number.isFinite(b.y) || (!b.ride && (b.x < -3 || b.x > L.width + 3 || b.y > L.length + 3))) bad++; // a flight may leave the machine
         // a plunge too soft to leave the lane rolls back onto the plunger: pull again, as a player would
         const onPlunger = b.x > L.laneX && b.y < 9 && Math.hypot(b.vx, b.vy) < 2;
         if (onPlunger && pullUntil < 0) { ph.plungerPull(true); pullUntil = i + 70; replunged++; }
@@ -131,8 +146,12 @@ export default async function machine(check, id) {
   if (probe.rules?.story) {
     const { game, lamps, physics, bus, rules } = probe;
     const S = rules.story;
-    const fire = (shot) => { const sid = [].concat(shot)[0]; const d = rules.shots[sid]; bus.emit(d.on, { id: d.id, phase: d.phase, kind: d.kind, def: { kind: d.kind }, x: 26, y: 50 }); };
-    const tick = (sec) => { for (let i = 0; i < sec * 60; i++) { game.update(1 / 60); lamps.update(game.t); bus.emit('frame', { dt: 1 / 60, t: game.t }); } };
+    const fire = (shot) => {
+      const d = rules.shots[[].concat(shot)[0]];
+      const item = physics.parts.get(d.id) || [...physics.parts.values()].find((it) => it.el.score?.[d.on]);
+      bus.emit(d.on, { id: d.id, phase: d.phase, kind: d.kind, item, def: item?.def || { kind: d.kind }, x: 26, y: 50 });
+    };
+    const tick = (sec) => { for (let i = 0; i < sec * 60; i++) { game.tick(1 / 60); lamps.update(game.t); bus.emit('frame', { dt: 1 / 60, t: game.t }); } };
     game.start();
     game.state.mode = 'play';
     const done = [];
@@ -171,6 +190,7 @@ export default async function machine(check, id) {
     check('story: an unfinished chapter times out', started && game.story === null, `${name} after ${left?.toFixed(0)} s, then ${game.story && game.story.name}`);
   }
 
+  if (probe.bus.heard('action')) check('the rules say in "action" what the launch button does while a ball is in play', !!probe.rules?.action);
   // the machine's own plugins: switched off at the worst moment, they leave the house lights on and nothing running
   const own = probe.manifest.plugins || [];
   for (const pid of [...probe.plugins.defs.keys()].slice(probe.plugins.defs.size - own.length)) {

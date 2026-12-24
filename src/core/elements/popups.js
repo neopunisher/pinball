@@ -78,13 +78,14 @@ export default {
     // the latch lets go and it drops into the hole
     popupDown: (a) => {
       a.noise({ f: 3100, q: 4, dur: 0.01, gain: 0.2 });
-      a.tone({ f: 210, f2: 80, dur: 0.1, gain: 0.26, t: 0.03, body: 0.8 });
-      a.noise({ type: 'lowpass', f: 700, dur: 0.035, gain: 0.3, t: 0.08, body: 0.6 });
+      a.tone({ type: 'triangle', f: 300, f2: 150, dur: 0.1, gain: 0.3, t: 0.03, body: 0.7 });
+      a.noise({ f: 1100, q: 0.9, dur: 0.035, gain: 0.5, t: 0.08, body: 0.5 });
     },
     // the pin inside the rubber hums after a hit
     popupPost: (a) => {
-      a.tone({ f: 128, f2: 92, dur: 0.12, gain: 0.35, body: 0.6 });
-      a.tone({ f: 1240, dur: 0.22, gain: 0.05 });
+      a.tone({ f: 128, f2: 92, dur: 0.12, gain: 0.18, body: 0.4 });
+      a.tone({ type: 'triangle', f: 390, f2: 280, dur: 0.08, gain: 0.35, body: 0.6 });
+      a.tone({ f: 1240, dur: 0.22, gain: 0.12 });
     },
     // a hollow plastic drum
     popupTarget: (a) => {

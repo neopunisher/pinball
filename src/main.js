@@ -1,13 +1,40 @@
 // Entry point. With ?machine=<id> you are standing at that machine and playing it;
 // without it you are in the arcade room, walking along the row to pick one.
+import { recall } from './core/store.js';
 import { askList, askZip, NO_ZIP } from './machine/ask.js';
+import { comes } from './way.js';
 
 const id = new URLSearchParams(location.search).get('machine');
 
 // Browsers keep the pages you left ready for the Back button, each with all it had on the graphics card. So a page gives that
-// back when you leave it, and starts afresh if you do come back.
-window.addEventListener('pagehide', () => { for (const c of document.querySelectorAll('#stage canvas')) c.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); });
-window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+// back when you leave it. If you do come back, a game in progress has its picture drawn again (see render/lost.js) and waits
+// for you, and anything else starts afresh.
+const given = [];
+window.addEventListener('pagehide', () => {
+  for (const canvas of document.querySelectorAll('#stage canvas')) {
+    const gl = canvas.getContext('webgl2');
+    const card = gl?.getExtension('WEBGL_lose_context');
+    card?.loseContext();
+    if (card) given.push({ gl, card });
+  }
+});
+window.addEventListener('pageshow', (e) => {
+  if (!e.persisted) return;
+  if (['attract', 'over'].includes(window.__pinball?.game.state.mode ?? 'over')) return location.reload();
+  for (const { gl, card } of given.splice(0)) {
+    const timer = setInterval(() => (gl.isContextLost() ? card.restoreContext() : clearInterval(timer)), 100); // it may be asked for only once the page has heard of the loss
+  }
+});
+
+/** Why the browser lets this page draw nothing in 3D, or null if it does. */
+function refused() {
+  const canvas = document.createElement('canvas');
+  let why = 'no reason given';
+  canvas.addEventListener('webglcontextcreationerror', (e) => { why = e.statusMessage || why; });
+  const gl = canvas.getContext('webgl2');
+  gl?.getExtension('WEBGL_lose_context')?.loseContext(); // a page may have only a few of them
+  return gl ? null : why;
+}
 
 function fail(e) {
   console.error(e);
@@ -17,18 +44,26 @@ function fail(e) {
   const h = document.createElement('b');
   h.textContent = id ? `Could not start "${id}"` : 'Could not open the arcade';
   const p = document.createElement('pre');
-  p.textContent = /WebGL/i.test(said) ? 'This browser cannot draw in 3D right now. Switch on hardware acceleration in its settings, or try another browser'
-    : /imported module|module script/i.test(said) ? 'A part of the game did not arrive. Check your connection and reload the page' : said;
+  const why = /WebGL/i.test(said) && refused();
+  // after an accident with the graphics card Chrome keeps a page away from it for two minutes
+  if (why) setInterval(() => { if (!document.hidden && !refused()) location.reload(); }, 3000);
+  p.textContent = /context loss|blocked/i.test(why) ? 'The graphics card had to start anew, and the browser gives it a rest. This page goes on by itself in a minute or two'
+    : /WebGL/i.test(said) ? 'This browser cannot draw in 3D right now. Switch on hardware acceleration in its settings, or try another browser'
+    : /imported module|module script/i.test(said) ? 'A part of the game did not arrive. Check your connection and reload the page' : said.replaceAll('\n', '\n\n');
   const a = document.createElement('a');
   a.href = location.pathname;
   a.textContent = 'Back to the arcade';
   box.append(h, p, a);
   document.body.append(box);
+  a.focus(); // Enter brings a player without a mouse back
 }
 
-// The machines are fetched while the game itself is still on its way. What goes wrong with one is told by whoever plays it.
-const early = !id ? askList().then((r) => r.json()).then((list) => Promise.all(list.map((m) => askZip(m.id)))) : !NO_ZIP.includes(id) && askZip(id);
+// The machine you will see first is fetched while the game itself is still on its way. In the arcade that is the one you played
+// last; all the others would hold up the game on a slow line. What goes wrong with one is told by whoever plays it.
+const { lastMachine } = recall('pinball.prefs', {});
+const early = !id ? askList().then((r) => r.json()).then((list) => list.some((m) => m.id === lastMachine) && askZip(lastMachine)) : !NO_ZIP.includes(id) && askZip(id);
 if (early) early.catch(() => {});
 
+if (id) comes();
 if (id) import('./play.js').then((m) => m.boot(id)).catch(fail);
 else import('./arcade.js').then((m) => m.startArcade()).then(() => setTimeout(() => import('./play.js').catch(() => {}), 1000), fail); // it is needed next

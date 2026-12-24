@@ -76,11 +76,14 @@ export function validateLayout(L) {
   if (!L.flippers.length) err.push('there are no flippers: add two under "flippers", with "key": "left" and "key": "right"');
   for (const f of L.flippers) if (!['left', 'right'].includes(f.key)) err.push(`flipper "${f.id}": "key" must be "left" or "right"`);
   for (const r of L.ramps) {
-    const fed = [...L.holes, ...ELEMENT_LISTS.flatMap((k) => L[k])].some((h) => h.to === r.id) || L.ramps.some((x) => x.next === r.id || x.switch?.to === r.id);
+    const fed = [...L.holes, ...ELEMENT_LISTS.flatMap((k) => L[k])].some((h) => h.to === r.id || (Array.isArray(h.holes) && h.holes.some((o) => o?.to === r.id))) || L.ramps.some((x) => x.next === r.id || x.switch?.to === r.id);
     if (!fed && (r.kind === 'tunnel' || !r.entry)) err.push(`ramp "${r.id}" has no way in (entry, or a hole with "to")`);
   }
   for (const h of L.holes) if (h.to && !L.ramps.some((r) => r.id === h.to)) err.push(`hole "${h.id}" leads to unknown tunnel "${h.to}"`);
-  for (const el of ELEMENTS) for (const d of L[el.list]) for (const e of el.check?.(d, L) || []) err.push(`${el.list} "${d.id}": ${e}`);
+  for (const el of ELEMENTS) {
+    const list = L[el.list].map((d) => ({ ...L.physics[el.list], ...d })); // as the game will build them: physics.json may set something for all of a kind
+    for (const d of list) for (const e of el.check?.(d, { ...L, [el.list]: list }) || []) err.push(`${el.list} "${d.id}": ${e}`);
+  }
   // a ramp can run straight on into another one, or let a diverter choose
   for (const r of L.ramps) {
     for (const to of [r.next, r.switch?.to]) if (to && !L.ramps.some((x) => x.id === to)) err.push(`ramp "${r.id}" goes on to unknown ramp "${to}"`);

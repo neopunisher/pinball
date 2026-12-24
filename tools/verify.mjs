@@ -17,7 +17,7 @@ if (args[0] === '--part') {
   process.exit(bad ? 1 : 0);
 }
 
-const parts = args.length ? args : ['names', 'engine', 'impossible', 'rules', 'trouble', 'elements', 'detail', 'package', 'scan', ...['classic', ...(await listMachineIds())].map((id) => 'machine:' + id)];
+const parts = args.length ? args : ['names', 'engine', 'impossible', 'rules', 'trouble', 'elements', 'detail', 'pbr', 'cameras', 'scoreboard', 'sound', 'package', 'scan', ...['classic', ...(await listMachineIds())].map((id) => 'machine:' + id)];
 const t0 = Date.now();
 const done = await runParts(parts.map((name) => ({ name, args: name === 'scan' ? [fileURLToPath(new URL('test-scan.mjs', import.meta.url))] : [self, '--part', name] })));
 const failed = [];

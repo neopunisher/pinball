@@ -1,3 +1,4 @@
+import { checkTable } from '../../../src/machine/check.js';
 import { benchLayout } from '../../sim-lib.mjs';
 
 export const example = { discs: [{ id: 'd', x: 26, y: 60, r: 8 }] };
@@ -108,7 +109,7 @@ export function heard(check, el, events) {
       played.add(voice + JSON.stringify(p));
       let notes = 0;
       const note = ({ gain, f = 1000, dur = 0.1, t = 0 }) => { notes++; if (!(gain > 0 && gain <= 0.6 && f > 40 && f < 12000 && dur > 0 && dur + t < 1)) wrong.push(`${voice}: gain ${gain}, ${f} Hz, ${dur} s`); };
-      el.voices[voice]?.({ tone: note, noise: note, ring: note, bell: note, coil: note }, p);
+      el.voices[voice]?.({ tone: note, noise: note, ring: note, bell: note, coil: note, note: () => 440, chord: () => 440, step: (i, gap) => i * gap }, p);
       if (!notes) wrong.push(`${voice} is silent`);
     }, () => 0);
     if (played.size === before) wrong.push(`nothing new for ${name} ${JSON.stringify(e)}`);
@@ -166,8 +167,13 @@ export default async function discs(check, { bench, run }) {
   anySize(check, { bench, run }, example, [26, 45, 0, 330], 0.2, (w) => w.count('disc') === 1);
   const says = (more) => { try { benchLayout({ discs: [{ id: 'd', x: 26, y: 60, ...more }] }); return 'nothing'; } catch (e) { return e.message; } };
   check('it names what is wrong with a disc', /r must be/.test(says({ r: 30 })) && /r must be/.test(says({ r: '7' })) && /speed must be/.test(says({ speed: 500 })) && /needs x and y/.test(says({ y: undefined })) && says({}) === 'nothing');
+  const words = checkTable({ discs: [{ id: 'd', x: 26, y: 60, colors: ['#f33', '#fc3'] }] });
+  check('a machine may choose the colours of its swirl', !words.length, words[0]);
   anew(check, { bench }, 'discs', { x: 26, y: 60 });
   heard(check, ph.parts.get('d').el, [['disc', { speed: 26 }]]);
+  const turning = (go) => { go(); run(ph, 5); return ph.parts.get('d').w; };
+  const [wild, calm] = [turning(() => ph.setPart('d', true, { pace: -2 })), turning(() => ph.fresh())];
+  check('the rules change its pace until the next ball', Math.abs(wild + 52) < 0.5 && Math.abs(calm - 26) < 0.5, `${wild.toFixed(1)}, then ${calm.toFixed(1)} rad/s`);
   ph.setPart('d', false);
   run(ph, 4);
   check('it runs down when the rules switch it off', Math.abs(ph.parts.get('d').w) < 0.1);

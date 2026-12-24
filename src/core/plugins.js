@@ -24,10 +24,11 @@ export class PluginManager {
   }
 
   load() {
+    const cfg = Object.create(null); // nothing in it but plugins, whatever they call themselves
     try {
-      return JSON.parse(this.storage?.getItem(this.key) || '{}');
+      return Object.assign(cfg, JSON.parse(this.storage?.getItem(this.key) || '{}'));
     } catch {
-      return {};
+      return cfg;
     }
   }
   save() {
@@ -96,6 +97,7 @@ export class PluginManager {
     rec.dead = true; // timers it has set no longer do anything
     if (rec.bent) physics.gravity();
     if (rec.room) bus.emit('room', { sec: 1 });
+    if (rec.scene) audio.music.want(null);
     bus.offOwner(id);
     audio.removeOwner(id);
     for (const fn of rec.cleanups.reverse()) {
@@ -146,6 +148,8 @@ export class PluginManager {
       audio: {
         play: (n, p) => audio.play(n, p),
         define: (n, fn) => audio.define(n, fn, id),
+        /** while a ball is played the soundtrack plays this scene of its song: 'play', 'chapter', 'multi', 'wait' or 'over'. null: the one that fits the game again */
+        scene: (name = null) => { rec.scene = !!name; audio.music.want(name); },
         engine: audio,
       },
       settings,
@@ -241,6 +245,8 @@ export class PluginManager {
         shake: (amt = 1) => view()?.shake(amt),
         flash: (color, ms) => view()?.flash(color, ms),
         trail: (on) => view()?.fx.setTrails(on),
+        /** move the toy with this id: fn gets each of its pieces, to set `position` (cm from where the toy stands) and `rotation`. Call it in onFrame */
+        toy: (tid, fn) => view()?.dyn?.toys?.find((t) => t.def.id === tid)?.g.children.forEach((piece) => fn(piece)),
         /** smoke: { at: [x, y] on the table or the id of a part, amount: 1, color, sec: 1 }. Without `at` it rolls in from all sides */
         smoke: (o = {}) => bus.emit('smoke', { amount: 1, sec: 1, ...o }),
       },

@@ -5,7 +5,6 @@
 // This is a tripwire for reviewing contributions, not a sandbox: once merged, plugins run in the page.
 import { readFileSync, readdirSync } from 'node:fs';
 import { parseAst } from 'vite';
-import { problems } from '../src/core/music.js';
 import { guess } from '../src/machine/check.js';
 import { machineFromFiles, tidy } from '../src/machine/machine.js';
 
@@ -300,6 +299,7 @@ export function scanCode(src, add, own = []) {
         const up = parent?.type === 'ChainExpression' ? null : parent;
         if (key === 'setAttribute' && !(up?.type === 'CallExpression' && role === 'callee' && named(constant(up.arguments[0])))) bad(n, 'setAttribute is only for geometry, and called right there: geometry.setAttribute("position", …)');
         if (key === 'attributes' && !(up?.type === 'MemberExpression' && role === 'object' && named(up.computed ? constant(up.property) : up.property.name))) bad(n, '`attributes` is only for geometry, with the name right after it: geometry.attributes.position');
+        if (key === 'filter' && !(up?.type === 'CallExpression' && role === 'callee')) bad(n, '`filter` is only for lists, and called right there: list.filter((x) => …). The one of a drawing can load something');
         if (key === 'style' && !/^(BinaryExpression|SwitchStatement)$/.test(parent?.type)) bad(n, '`style` can only be compared, as in api.audio.engine.skin.style === "chip": the styles of the page are not for plugins');
         if (INTERNALS.has(key) && !n.computed) internals.add(key);
         if (o.type === 'Identifier' && !lookup(o) && GLOBALS.has(o.name)) {
@@ -544,13 +544,11 @@ export function scanMachine(given, { id = null, links = [] } = {}) {
 
   // Last, what the game itself would say to it: a colour that is no colour, a shot that waits for nothing, a part that is not there.
   if (out.some((f) => f.level === BLOCK)) return out;
-  let m;
-  try { m = machineFromFiles(files); } catch (e) { m = { skins: [], errors: e.message.split('\n') }; }
-  for (const e of m.errors) {
+  let errors;
+  try { ({ errors } = machineFromFiles(files)); } catch (e) { errors = e.message.split('\n'); }
+  for (const e of errors) {
     const [, file, line, message] = /^(\S+?\.\w+)(?:, line (\d+))?: ([^]*)$/.exec(e) || [null, 'machine.json', 0, e];
     out.push({ level: BLOCK, file, line: +line || 0, message });
   }
-  // The game only leaves out what is wrong in a song, so here is where its author hears about it.
-  m.skins.forEach(({ sound }, i) => { if (sound?.music) for (const e of problems(sound.music, sound)) adder(man.skins?.[i] || man.skin || 'skin.json')(BLOCK, 0, e); });
   return out;
 }

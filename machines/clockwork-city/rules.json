@@ -1,0 +1,337 @@
+{
+  "howTo": [
+    "The works under the tower start an hour.",
+    "Clock hands and lamps open them again.",
+    "Twelve strokes wind the gears faster.",
+    "After five hours the clock strikes 13."
+  ],
+  "game": {
+    "balls": 3,
+    "replay": 1000000,
+    "skill": {
+      "top1": 5000,
+      "top2": 25000,
+      "top3": 10000
+    }
+  },
+  "shots": {
+    "ramp": {
+      "on": "ramp",
+      "id": "ramp",
+      "phase": "exit",
+      "lamp": "shotRamp",
+      "name": "UP THE TOWER"
+    },
+    "works": {
+      "on": "hole",
+      "id": "works",
+      "lamp": "shotWorks",
+      "name": "THE WORKS"
+    },
+    "hand": {
+      "on": "roto",
+      "lamp": "shotHands",
+      "name": "CLOCK HANDS"
+    },
+    "orbit": {
+      "on": "spinner",
+      "lamp": "shotOrbit",
+      "name": "STEAM TRAM"
+    },
+    "spring": {
+      "on": "vari",
+      "lamp": "shotSpring",
+      "name": "MAINSPRING"
+    },
+    "gear": {
+      "on": "disc",
+      "name": "TURN THE GEARS"
+    },
+    "pendulum": {
+      "on": "mover",
+      "id": "pendulum",
+      "name": "HIT THE PENDULUM"
+    },
+    "light": {
+      "on": "popup",
+      "phase": "hit",
+      "name": "LIGHT THE LAMPS"
+    },
+    "street": {
+      "on": "standup",
+      "name": "STREET LAMPS"
+    },
+    "bell": {
+      "on": "bumper",
+      "name": "RING THE BELLS"
+    }
+  },
+  "story": {
+    "name": "The Night Shift of Time",
+    "description": "The works under the tower start an hour of the night. Three hits on the clock hands or the street lamps open them again. After five hours the clock strikes thirteen.",
+    "start": "works",
+    "qualify": {
+      "shot": [
+        "hand",
+        "street"
+      ],
+      "count": 3,
+      "say": "THE WORKS ARE OPEN"
+    },
+    "chapters": [
+      {
+        "id": "lamps",
+        "name": "THE LAMPLIGHTER",
+        "lamp": "ch1",
+        "image": "art/chapters/lamps.svg",
+        "intro": [
+          "EIGHT IN THE EVENING",
+          "LIGHT THREE LAMPS"
+        ],
+        "time": 50,
+        "shotScore": 5000,
+        "award": 45000,
+        "goals": [
+          {
+            "shot": [
+              "light",
+              "street"
+            ],
+            "count": 3,
+            "say": "LIGHT THE LAMPS"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.4,
+            "color": "#ffb35c"
+          }
+        ],
+        "every": {
+          "sec": 4,
+          "do": [
+            [
+              {
+                "part": "lamp1",
+                "on": true,
+                "secs": 8
+              }
+            ],
+            [
+              {
+                "part": "lamp2",
+                "on": true,
+                "secs": 8
+              }
+            ],
+            [
+              {
+                "part": "lamp3",
+                "on": true,
+                "secs": 8
+              }
+            ],
+            [
+              {
+                "part": "lamp4",
+                "on": true,
+                "secs": 8
+              }
+            ]
+          ]
+        },
+        "onEnd": [
+          {
+            "part": "lamp1",
+            "on": false
+          },
+          {
+            "part": "lamp2",
+            "on": false
+          },
+          {
+            "part": "lamp3",
+            "on": false
+          },
+          {
+            "part": "lamp4",
+            "on": false
+          }
+        ]
+      },
+      {
+        "id": "pendulum",
+        "name": "STOP THE PENDULUM",
+        "lamp": "ch2",
+        "image": "art/chapters/pendulum.svg",
+        "intro": [
+          "TEN AT NIGHT",
+          "HIT THE PENDULUM"
+        ],
+        "time": 45,
+        "shotScore": 5000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": "pendulum",
+            "count": 3,
+            "say": "HIT THE PENDULUM"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.55,
+            "color": "#59d6b4"
+          }
+        ]
+      },
+      {
+        "id": "tram",
+        "name": "THE LAST TRAM",
+        "lamp": "ch3",
+        "image": "art/chapters/tram.svg",
+        "intro": [
+          "THE LAST TRAM HOME",
+          "UP THE TOWER"
+        ],
+        "time": 65,
+        "shotScore": 5000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": "ramp",
+            "count": 2,
+            "say": "UP THE TOWER"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.45,
+            "color": "#9fd8ff"
+          }
+        ]
+      },
+      {
+        "id": "gears",
+        "name": "RUNAWAY GEARS",
+        "lamp": "ch4",
+        "image": "art/chapters/gears.svg",
+        "intro": [
+          "THE GEARS RUN AWAY",
+          "WIND THE MAINSPRING"
+        ],
+        "time": 50,
+        "shotScore": 1500,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": "gear",
+            "count": 12,
+            "say": "RIDE THE GEARS"
+          },
+          {
+            "shot": "spring",
+            "count": 1,
+            "say": "WIND THE MAINSPRING"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.6,
+            "color": "#ff7a4a"
+          }
+        ],
+        "onComplete": [
+          {
+            "extraBall": true
+          }
+        ]
+      },
+      {
+        "id": "cuckoo",
+        "name": "THE LOST CUCKOO",
+        "lamp": "ch5",
+        "image": "art/chapters/cuckoo.svg",
+        "intro": [
+          "A CUCKOO IN THE WORKS",
+          "SHAKE THE HANDS"
+        ],
+        "time": 55,
+        "ordered": true,
+        "shotScore": 4000,
+        "award": 70000,
+        "goals": [
+          {
+            "shot": "hand",
+            "count": 2,
+            "say": "SHAKE THE HANDS"
+          },
+          {
+            "shot": [
+              "works",
+              "ramp"
+            ],
+            "count": 1,
+            "say": "INTO THE TOWER"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "guard",
+            "on": true
+          },
+          {
+            "gi": 0.5,
+            "color": "#f3a0c8"
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "thirteen",
+      "name": "THE THIRTEENTH HOUR",
+      "lamp": "finale",
+      "image": "art/chapters/thirteen.svg",
+      "intro": [
+        "THE CLOCK STRIKES 13",
+        "TIME RUNS BACKWARDS"
+      ],
+      "time": 55,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "ramp",
+          "works",
+          "hand",
+          "spring",
+          "orbit"
+        ],
+        "value": 10000,
+        "step": 1000
+      },
+      "onStart": [
+        {
+          "ballSave": 8
+        },
+        {
+          "gi": 0.6,
+          "color": "#4fd0b0"
+        }
+      ],
+      "every": {
+        "sec": 3,
+        "do": [
+          {
+            "flash": "all",
+            "dur": 0.25
+          }
+        ]
+      },
+      "onEnd": [
+        {
+          "gi": 1
+        }
+      ]
+    }
+  }
+}

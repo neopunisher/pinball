@@ -24,7 +24,7 @@ const CLEAR = `${COMMON}
   float clear() { float a = 1.0; for (int i = 0; i < ${BALLS}; i++) a *= smoothstep(uBalls[i].z, uBalls[i].z * 1.4, distance(gl_FragCoord.xy, uBalls[i].xy)); return a; }`;
 
 /** Many of one kind. add() writes the numbers of a new one, in the order of `fields` ({ name: how many }), over the oldest. */
-class Flock extends THREE.Mesh {
+export class Flock extends THREE.Mesh {
   constructor(max, fields, look) {
     const size = Object.values(fields).reduce((a, b) => a + b);
     const g = new THREE.InstancedBufferGeometry();
@@ -56,7 +56,7 @@ let sheet = null;
 /** White letters with a dark edge, and how wide each is, a capital being 1 high. */
 function lettering() {
   if (sheet) return sheet;
-  const c = Object.assign(document.createElement('canvas'), { width: CELL * 16, height: CELL * 4 }).getContext('2d');
+  const c = Object.assign(document.createElement('canvas'), { width: CELL * 16, height: CELL * 4 }).getContext('2d', { willReadFrequently: true }); // in ordinary memory: a canvas on the graphics card is lost with it
   c.font = '900 100px system-ui, sans-serif';
   c.font = `900 ${(CAP * 100) / c.measureText('H').actualBoundingBoxAscent}px system-ui, sans-serif`;
   c.textAlign = 'center';
@@ -174,11 +174,11 @@ export class Fx {
           if (uT - aLook.x >= aLook.z) { ${GONE} return; }
           vec3 p = mix(aAt, aGo, k);
           vec2 d = normalize(aGo.xz - aAt.xz);
-          p.xz += vec2(-d.y, d.x) * position.y * aLook.w * (1.0 - 0.7 * vU);
+          p.xz += vec2(d.y, -d.x) * position.y * aLook.w * (1.0 - 0.7 * vU); // the other way round it would face the floor, and not be seen
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         }`,
       fragmentShader: `varying vec3 vC; varying vec2 vQ; varying float vU;
-        void main() { float a = pow(max(0.0, 1.0 - vU), 2.0) * pow(1.0 - vQ.y * vQ.y, 2.0); gl_FragColor = vec4(vC, a); }`,
+        void main() { float a = pow(max(0.0, 1.0 - vU), 2.0) * pow(max(0.0, 1.0 - vQ.y * vQ.y), 2.0); gl_FragColor = vec4(vC, a); }`,
     });
     this.group.add(this.trails, this.rings, this.sparks, this.letters);
   }

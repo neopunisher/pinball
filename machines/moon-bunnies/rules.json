@@ -7,12 +7,11 @@
   ],
   "game": {
     "balls": 5,
-    "extraBalls": 2,
-    "replay": 2000000,
+    "extraBalls": 1,
+    "replay": 3000000,
     "skill": {
       "top1": 10000,
-      "top2": 20000,
-      "top3": 40000
+      "top2": 20000
     }
   },
   "shots": {
@@ -36,6 +35,11 @@
     "carrot": {
       "on": "drop",
       "lamp": "shotDrops",
+      "name": "PICK THE CARROTS"
+    },
+    "patch": {
+      "on": "popup",
+      "phase": "hit",
       "name": "PICK THE CARROTS"
     },
     "orbit": {
@@ -62,21 +66,67 @@
         "image": "art/chapters/carrots.svg",
         "intro": [
           "THE BUNNIES ARE HUNGRY",
-          "PICK THREE CARROTS"
+          "PICK FOUR CARROTS"
         ],
         "time": 90,
         "shotScore": 2000,
         "award": 20000,
         "goals": [
           {
-            "shot": "carrot",
-            "count": 3,
+            "shot": [
+              "carrot",
+              "patch"
+            ],
+            "count": 4,
             "say": "PICK THE CARROTS"
           }
         ],
         "onStart": [
           {
-            "ballSave": 10
+            "ballSave": 4
+          },
+          {
+            "part": "carrot1",
+            "on": true
+          },
+          {
+            "part": "carrot2",
+            "on": true
+          },
+          {
+            "part": "carrot3",
+            "on": true
+          }
+        ],
+        "every": {
+          "sec": 8,
+          "do": [
+            {
+              "part": "carrot1",
+              "on": true
+            },
+            {
+              "part": "carrot2",
+              "on": true
+            },
+            {
+              "part": "carrot3",
+              "on": true
+            }
+          ]
+        },
+        "onEnd": [
+          {
+            "part": "carrot1",
+            "on": false
+          },
+          {
+            "part": "carrot2",
+            "on": false
+          },
+          {
+            "part": "carrot3",
+            "on": false
           }
         ]
       },
@@ -101,7 +151,7 @@
         ],
         "onStart": [
           {
-            "ballSave": 10
+            "ballSave": 4
           },
           {
             "flash": "all",
@@ -135,7 +185,7 @@
         ],
         "onStart": [
           {
-            "ballSave": 10
+            "ballSave": 4
           }
         ]
       }
@@ -157,7 +207,7 @@
           "burrow",
           "bunny"
         ],
-        "value": 25000,
+        "value": 35000,
         "step": 5000
       },
       "onStart": [

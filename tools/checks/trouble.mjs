@@ -142,7 +142,7 @@ export default async function trouble(check) {
     g.tick(0.5);
     g.hover();
     const next = turn();
-    check('a spinner that was lit in the last game is not lit in the next', lit === 500 && next === 100, `${lit}, then ${next} a turn`);
+    check('a spinner that was lit in the last game is not lit in the next', next > 0 && lit === 5 * next, `${lit}, then ${next} a turn`);
   }
 
   // ---- the story
@@ -265,8 +265,8 @@ export default async function trouble(check) {
   // ---- what belongs to whom
   {
     const g = await table('hollow-manor', { players: 2 });
-    const ty = g.physics.toys.find((t) => t.def.id === 'ghost').def;
-    const hit = () => { g.play(); g.physics.spawnBall(ty.x, ty.y - ty.r - 4, 0, 200); g.tick(0.4); return g.pays.filter((e) => e.source === 'ghost').length; };
+    const { r: big, path: [[x, y]] } = g.layout.movers.find((m) => m.id === 'ghost'); // at home, in its door
+    const hit = () => { g.play(); g.physics.spawnBall(x, y - big - 4, 0, 200); g.tick(0.4); return g.pays.filter((e) => e.source === 'ghost').length; };
     let four = 0;
     for (let i = 0; i < 4; i++) four = hit();
     g.next();

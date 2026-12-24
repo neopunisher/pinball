@@ -9,7 +9,7 @@ export default {
     plugins: ['plugins/jukebox.js'],
     builtinPlugins: { disable: ['multiball', 'mystery-award'] },
   },
-  physics: { tiltDeg: 6.9, saucer: { captureSpeed: 300 }, flipper: { upSpeed: 39, upAccel: 4200 }, bumper: { kick: 200 }, sling: { kick: 220 }, nudge: { strength: 30 }, magnet: { strength: 3400, captureSpeed: 300, hold: 0.9, fling: 240 } },
+  physics: { tiltDeg: 6.9, saucer: { captureSpeed: 450 }, flipper: { upSpeed: 39, upAccel: 4200 }, bumper: { kick: 200 }, sling: { kick: 220 }, nudge: { strength: 30 }, magnet: { strength: 3400, captureSpeed: 300, hold: 0.9, fling: 240 } },
   table: layoutB({
     flip: true,
     guides: true,
@@ -25,6 +25,8 @@ export default {
         ...storyRing(26, 57, 6.4, ['#ff4d6d', '#28d7d0', '#ffc928', '#ff9d2e'], { chapters: 4, finale: -18 }), // below it is the saucer
       );
       t.lamps.find((l) => l.id === 'shotCenter').y = 36.6;
+      // the bowl of the mixer, round the magnet: it turns while the mixer runs, and on the dance floor
+      t.discs = [{ id: 'mixer', x: 26, y: 57, r: 4.8, speed: 24, on: false, points: 100 }];
     },
     toys: (X) => [burger(X(13.5), 63), shake(4.6, 103.6), shake(51.4, 103.6)].map((t, i) => ({ ...t, id: t.id + (i || '') })),
   }),
@@ -32,7 +34,7 @@ export default {
     emblem: 'atom',
     palette: { bg1: '#0e3a4a', bg2: '#071e2a', line: '#ffffff', accent: '#ff4d6d', accent2: '#28d7d0', text: '#fff8ec', ui: '#28d7d0' },
     playfield: { art: 'art/playfield.svg', font: '"Arial Black", Impact, system-ui, sans-serif', glow: 0 },
-    materials: MAT({ wall: { color: '#e9edf2', roughness: 0.2, metalness: 0.9 }, cabinet: { color: '#c21f3c', roughness: 0.35 }, plastic: { color: '#fff8ec', roughness: 0.3 }, rubber: { color: '#ffffff', roughness: 0.8 }, sling: { color: '#28d7d0', roughness: 0.6 }, flipper: { color: '#ff4d6d', roughness: 0.35 }, flipperRubber: { color: '#ffffff' }, bumperBody: { color: '#dfe4ea', roughness: 0.2, metalness: 1 }, bumperCap: { color: '#ff4d6d', roughness: 0.25, emissive: '#ff1f48' }, bumperRing: { color: '#28d7d0' }, target: { color: '#28d7d0', roughness: 0.4, emissive: '#10a39d' }, dropTarget: { color: '#ffc928', roughness: 0.45 }, ramp: { color: '#aef6f2', roughness: 0.06, metalness: 0.2, opacity: 0.45 } }),
+    materials: MAT({ wall: { color: '#8c939b', roughness: 0.5, metalness: 0.9, finish: 'quilt', grain: 1.7 }, cabinet: { color: '#c21f3c', roughness: 0.35 }, plastic: { color: '#fff8ec', roughness: 0.3 }, rubber: { color: '#ffffff', roughness: 0.8 }, sling: { color: '#28d7d0', roughness: 0.6 }, flipper: { color: '#ff4d6d', roughness: 0.35 }, flipperRubber: { color: '#ffffff' }, bumperBody: { color: '#dfe4ea', roughness: 0.2, metalness: 1 }, bumperCap: { color: '#ff4d6d', roughness: 0.25, emissive: '#ff1f48' }, bumperRing: { color: '#28d7d0' }, target: { color: '#28d7d0', roughness: 0.4, emissive: '#10a39d' }, dropTarget: { color: '#ffc928', roughness: 0.45 }, ramp: { color: '#aef6f2', roughness: 0.06, metalness: 0.2, opacity: 0.45 } }),
     lighting: {
       background: ['#04121a', '#0b2a36'], exposure: 0.78, env: 0.45,
       ambient: { color: '#e8fbff', intensity: 0.3 }, key: { color: '#ffffff', intensity: 1.05, pos: [-20, 92, 30] },
@@ -44,7 +46,7 @@ export default {
   },
   rules: {
     howTo: ['The jukebox starts a rush.', 'Orders and targets light the next one.', 'Serve it before the time runs out.', 'After four rushes it is closing time.'],
-    game: { balls: 3, replay: 350000, laneChange: false, skill: { top1: 10000, top2: 20000 } },
+    game: { balls: 3, replay: 400000, laneChange: false, skill: { top1: 10000, top2: 20000 } },
     shots: {
       ramp: { on: 'ramp', id: 'ramp', phase: 'exit', lamp: 'shotRamp', name: 'OVER THE COUNTER' },
       saucer: { on: 'kicker', id: 'saucer', lamp: 'shotCenter', name: 'THE JUKEBOX' },
@@ -64,19 +66,19 @@ export default {
         { id: 'breakfast', name: 'BREAKFAST RUSH', lamp: 'ch1', image: 'art/chapters/breakfast.svg', intro: ['ORDER UP', 'FLIP THREE BURGERS'], time: 50, shotScore: 4000, award: 40000,
           goals: [{ shot: 'burger', count: 3, say: 'FLIP THE BURGER' }], onStart: [{ gi: 0.8, color: '#ffc928' }] },
         { id: 'shakes', name: 'SHAKE IT UP', lamp: 'ch2', image: 'art/chapters/shakes.svg', intro: ['THE MIXER IS ON', 'GET MIXED TWICE'], time: 45, shotScore: 8000, award: 60000,
-          goals: [{ shot: 'grab', count: 2, say: 'INTO THE MIXER' }], onStart: [{ magnet: 'magnet', on: true }, { gi: 0.55, color: '#ff8fc7' }], onComplete: [{ extraBall: true }], onShot: { grab: [{ shake: 1 }, { flash: 'slings', dur: 0.6 }] } },
+          goals: [{ shot: 'grab', count: 2, say: 'INTO THE MIXER' }], onStart: [{ magnet: 'magnet', on: true }, { part: 'mixer', on: true }, { gi: 0.55, color: '#ff8fc7' }], onComplete: [{ extraBall: true }], onEnd: [{ part: 'mixer', on: false }], onShot: { grab: [{ shake: 1 }, { flash: 'slings', dur: 0.6 }] } },
         { id: 'delivery', name: 'SPACE DELIVERY', lamp: 'ch3', image: 'art/chapters/delivery.svg', intro: ['TABLE NINE IS ON MARS', 'OVER THE COUNTER'], time: 50, ordered: true, shotScore: 6000, award: 70000,
           goals: [{ shot: 'ramp', count: 1, say: 'OVER THE COUNTER' }, { shot: 'orbit', count: 6, say: 'SPIN THE STOOLS' }], onStart: [{ gi: 0.5, color: '#28d7d0' }] },
-        { id: 'dance', name: 'DANCE FLOOR', lamp: 'ch4', image: 'art/chapters/dance.svg', intro: ['TURN IT UP', 'EIGHT BUMPER HITS'], time: 45, shotScore: 800, award: 50000,
-          goals: [{ shot: 'bumper', count: 8, say: 'DANCE' }], onStart: [{ gi: 0.45, color: '#c9a2ff' }], every: { sec: 1.2, do: [{ show: 'chase', dur: 1.2, hz: 8 }] } },
+        { id: 'dance', name: 'DANCE FLOOR', lamp: 'ch4', image: 'art/chapters/dance.svg', intro: ['TURN IT UP', 'SIX BUMPER HITS'], time: 45, shotScore: 800, award: 50000,
+          goals: [{ shot: 'bumper', count: 6, say: 'DANCE' }], onStart: [{ part: 'mixer', on: true }, { gi: 0.45, color: '#c9a2ff' }], every: { sec: 1.2, do: [{ show: 'chase', dur: 1.2, hz: 8 }] }, onEnd: [{ part: 'mixer', on: false }] },
       ],
       finale: { id: 'closing', name: 'CLOSING TIME', lamp: 'finale', image: 'art/chapters/closing.svg', intro: ['LAST CALL', 'LIT SHOTS ARE JACKPOTS'], time: 55, multiball: 3,
-        jackpot: { shots: ['ramp', 'saucer', 'burger'], value: 40000, step: 5000 }, onStart: [{ ballSave: 18 }, { gi: 0.7, color: '#ff4d6d' }], every: { sec: 2.5, do: [{ flash: 'all', dur: 0.25 }, { show: 'sparkle', dur: 1 }] }, onEnd: [{ gi: 1 }] },
+        jackpot: { shots: ['ramp', 'saucer', 'burger'], value: 30000, step: 5000 }, onStart: [{ ballSave: 18 }, { part: 'mixer', on: true }, { gi: 0.7, color: '#ff4d6d' }], every: { sec: 2.5, do: [{ flash: 'all', dur: 0.25 }, { show: 'sparkle', dur: 1 }] }, onEnd: [{ part: 'mixer', on: false }, { gi: 1 }] },
     },
   },
   files: {
     'plugins/jukebox.js': `// Rocket Diner's own plugin: the jukebox. Each saucer shot outside a rush plays a tune and pays a tip.
-const TUNES = [[0, 2, 4, 5, 4, 2, 0, 4], [4, 4, 5, 7, 7, 5, 4, 2], [0, 4, 7, 4, 0, 4, 7, 9], [7, 5, 4, 2, 0, 2, 4, 0]];
+const TUNES = [[0, 1, 2, 3, 2, 1, 0, 2], [2, 2, 3, 4, 4, 3, 2, 1], [0, 2, 4, 2, 0, 2, 4, 5], [4, 3, 2, 1, 0, 1, 2, 0]]; // up and down the chord of the moment
 export default {
   id: 'jukebox',
   name: 'Jukebox',
@@ -86,9 +88,10 @@ export default {
     const own = () => api.own(() => ({ plays: 0 })); // every player's tips grow by themselves
     api.audio.define('tune', (a, p) => {
       const notes = TUNES[(p.n || 0) % TUNES.length];
-      notes.forEach((d, i) => {
-        a.tone({ f: a.note(d, 1), type: 'triangle', dur: 0.2, gain: 0.13, t: i * 0.14 });
-        if (i % 2 === 0) a.tone({ f: a.note(d, -1), type: 'sawtooth', dur: 0.26, gain: 0.07, t: i * 0.14 });
+      notes.forEach((n, i) => {
+        const t = a.step(i, 0.13);
+        a.tone({ f: a.chord(n, 1, t), type: 'triangle', dur: 0.2, gain: 0.2, t });
+        if (i % 2 === 0) a.tone({ f: a.chord(n, -1, t), type: 'sawtooth', dur: 0.26, gain: 0.09, t });
       });
     });
     api.on('kicker', (e) => {

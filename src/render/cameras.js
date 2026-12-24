@@ -99,7 +99,8 @@ export class Cameras {
         const off = Math.max(24, 13 / (HALF * v.camera.aspect));
         v.put(v.camTarget, mix(bats.x, x * 0.9 + v.W * 0.05, up), mix(bats.y - off, y - back, up), mix(off * 0.6, 6.5 + (back - 15) * 0.5 + Math.max(0, b.z), up));
         v.put(v.camLookTarget, mix(bats.x + (x - bats.x) * 0.3, x, up), mix(Math.max(bats.y + 9, y * 0.8), y + 14, up), 1.5);
-        v.camSmooth = 8;
+        v.camSmooth = b.id !== v.lastBall && b.x > v.layout.laneX ? 100 : 8; // a new ball lies on the plunger, behind this camera: cut to it
+        v.lastBall = b.id;
       },
       // from above and behind, moving along with the ball, but never so low that the flippers are not in the picture
       chase: (v, dt) => {
@@ -125,8 +126,9 @@ export class Cameras {
           const k = 1 - Math.exp(-9 * dt);
           trail.vx += (dx / dt - trail.vx) * k;
           trail.vy += (dy / dt - trail.vy) * k;
-          if (Math.hypot(trail.vx, trail.vy) > 18) {
-            const want = Math.atan2(trail.vx, trail.vy);
+          const rests = b === v.physics.waiting; // on the plunger: the way is up the lane
+          if (rests || Math.hypot(trail.vx, trail.vy) > 18) {
+            const want = rests ? 0 : Math.atan2(trail.vx, trail.vy);
             const turn = Math.atan2(Math.sin(want - trail.a), Math.cos(want - trail.a));
             const most = FOLLOW_TURN * dt;
             trail.a += Math.min(most, Math.max(-most, turn * (1 - Math.exp(-6 * dt))));
@@ -265,11 +267,11 @@ export class Cameras {
     this.camTarget.copy(fit.at);
     this.camLookTarget.copy(fit.look);
   }
-  findFit(elevDeg, look, margin) {
+  findFit(elevDeg, look, margin, more = []) {
     const el = (elevDeg * Math.PI) / 180;
     const dir = new THREE.Vector3(0, Math.sin(el), Math.cos(el)); // from what it looks at to the camera
     const { W, L } = this;
-    const pts = [[0, 0], [W, 0], [0, L - W / 2], [W, L - W / 2], [W / 2, L]].map(([x, y]) => this.toWorld(this.P(x, y, 0)));
+    const pts = [[0, 0], [W, 0], [0, L - W / 2], [W, L - W / 2], [W / 2, L]].map(([x, y]) => this.toWorld(this.P(x, y, 0))).concat(more);
     const glass = this.short ? 1 : 30; // how much of the backbox
     for (const k of [-1, 1]) pts.push(new THREE.Vector3(k * (W / 2 + 4), (L / 2) * Math.sin(this.tilt) + glass, -(L / 2) * Math.cos(this.tilt) - (this.short ? 0 : 6)));
     const eye = this.camera.clone();
@@ -302,6 +304,7 @@ export class Cameras {
     }
     this.along = null;
     this.cameraModes.get(shot)?.(this, dt);
+    this.flight?.(dt, shot); // a ball flies out of the picture: see parts/flights.js
     const snap = this.camSmooth >= 100;
     const k = snap ? 1 : 1 - Math.exp(-this.camSmooth * dt);
     this.camPos.lerp(this.camTarget, k);

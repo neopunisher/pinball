@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "caldera",
+  "name": "Caldera",
+  "version": "1.0.0",
+  "order": 80,
+  "theme": "adventure",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "An island volcano in the last hours before it blows. The ball circles the crater, drops into a lava tube and lands in a cannon that can fire it back. Mind the pressure.",
+  "plugins": [
+    "plugins/pressure.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

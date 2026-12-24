@@ -1,0 +1,261 @@
+{
+  "howTo": [
+    "Ring toss or turnstile: opens a stall.",
+    "Do what it asks: it pays a blue ribbon.",
+    "Three ribbons double your end bonus.",
+    "All five: an extra ball, then fireworks."
+  ],
+  "game": {
+    "balls": 5,
+    "replay": 600000,
+    "skill": {
+      "top1": 1000,
+      "top2": 5000,
+      "top3": 2500
+    }
+  },
+  "shots": {
+    "ringL": {
+      "on": "kicker",
+      "id": "ringL",
+      "lamp": "shotRingL",
+      "name": "RING TOSS"
+    },
+    "ringR": {
+      "on": "kicker",
+      "id": "ringR",
+      "lamp": "shotRingR",
+      "name": "RING TOSS"
+    },
+    "turnstile": {
+      "on": "spinner",
+      "lamp": "shotTurn",
+      "name": "TURNSTILE"
+    },
+    "duck": {
+      "on": "gallery",
+      "id": "ducks",
+      "lamp": "shotDucks",
+      "name": "DUCKS"
+    },
+    "clear": {
+      "on": "gallery:clear",
+      "id": "ducks",
+      "lamp": "shotDucks",
+      "name": "DUCKS"
+    },
+    "bell": {
+      "on": "captive:target",
+      "id": "hammer",
+      "lamp": "shotStriker",
+      "name": "HIGH STRIKER"
+    },
+    "wheel": {
+      "on": "roto",
+      "id": "wheel",
+      "lamp": "shotWheel",
+      "name": "WHEEL"
+    },
+    "mole": {
+      "on": "popup",
+      "phase": "hit",
+      "lamp": "shotMole",
+      "name": "WHACK-A-MOLE"
+    },
+    "ride": {
+      "on": "disc",
+      "id": "platform",
+      "name": "THE CAROUSEL"
+    },
+    "ticket": {
+      "on": "standup",
+      "id": "ticket",
+      "name": "ADMIT ONE"
+    }
+  },
+  "story": {
+    "name": "Blue Ribbons",
+    "description": "A ring toss, the turnstile or the ticket opens the next stall. Do what it asks for before it closes and win its blue ribbon. After the five stalls come the fireworks.",
+    "start": [
+      "ringL",
+      "ringR",
+      "turnstile",
+      "ticket"
+    ],
+    "autoLight": true,
+    "chapters": [
+      {
+        "id": "ducks",
+        "name": "SHOOTING GALLERY",
+        "lamp": "ch1",
+        "image": "art/chapters/ducks.svg",
+        "intro": [
+          "STEP RIGHT UP",
+          "SHOOT FIVE DUCKS"
+        ],
+        "time": 50,
+        "shotScore": 1000,
+        "award": 10000,
+        "goals": [
+          {
+            "shot": "duck",
+            "count": 5,
+            "say": "SHOOT THE DUCKS"
+          }
+        ]
+      },
+      {
+        "id": "striker",
+        "name": "HIGH STRIKER",
+        "lamp": "ch2",
+        "image": "art/chapters/striker.svg",
+        "intro": [
+          "TEST YOUR STRENGTH",
+          "RING THE BELL"
+        ],
+        "time": 50,
+        "shotScore": 1000,
+        "award": 10000,
+        "goals": [
+          {
+            "shot": "bell",
+            "count": 1,
+            "say": "RING THE BELL"
+          }
+        ]
+      },
+      {
+        "id": "wheel",
+        "name": "WHEEL OF FORTUNE",
+        "lamp": "ch3",
+        "image": "art/chapters/wheel.svg",
+        "intro": [
+          "ROUND SHE GOES",
+          "SPIN THE WHEEL TWICE"
+        ],
+        "time": 50,
+        "shotScore": 1000,
+        "award": 10000,
+        "goals": [
+          {
+            "shot": "wheel",
+            "count": 2,
+            "say": "SPIN THE WHEEL"
+          }
+        ]
+      },
+      {
+        "id": "rings",
+        "name": "RING TOSS",
+        "lamp": "ch4",
+        "image": "art/chapters/rings.svg",
+        "intro": [
+          "THREE FOR A DIME",
+          "A RING ON EITHER SIDE"
+        ],
+        "time": 50,
+        "shotScore": 1000,
+        "award": 10000,
+        "goals": [
+          {
+            "shot": "ringL",
+            "count": 1,
+            "say": "LEFT RING TOSS"
+          },
+          {
+            "shot": "ringR",
+            "count": 1,
+            "say": "RIGHT RING TOSS"
+          }
+        ]
+      },
+      {
+        "id": "moles",
+        "name": "WHACK-A-MOLE",
+        "lamp": "ch5",
+        "image": "art/chapters/moles.svg",
+        "intro": [
+          "HERE THEY COME",
+          "WHACK FOUR MOLES"
+        ],
+        "time": 50,
+        "shotScore": 1000,
+        "award": 10000,
+        "goals": [
+          {
+            "shot": "mole",
+            "count": 4,
+            "say": "WHACK THE MOLES"
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "best",
+      "name": "BEST IN SHOW",
+      "lamp": "finale",
+      "image": "art/chapters/best.svg",
+      "intro": [
+        "FIREWORKS",
+        "LIT SHOTS ARE JACKPOTS"
+      ],
+      "time": 50,
+      "jackpot": {
+        "shots": [
+          "clear",
+          "bell",
+          "wheel",
+          "ringL",
+          "ringR"
+        ],
+        "value": 20000,
+        "step": 4000
+      },
+      "onStart": [
+        {
+          "gi": 0.45,
+          "color": "#8f7fff"
+        },
+        {
+          "ballSave": 20
+        }
+      ],
+      "every": {
+        "sec": 1.8,
+        "do": [
+          [
+            {
+              "sound": "rocket"
+            },
+            {
+              "flash": "all",
+              "dur": 0.3
+            }
+          ],
+          [
+            {
+              "show": "sparkle",
+              "dur": 1
+            }
+          ],
+          [
+            {
+              "sound": "rocket"
+            },
+            {
+              "show": "radial",
+              "dur": 1.2,
+              "x": 23,
+              "y": 81
+            }
+          ]
+        ]
+      },
+      "onEnd": [
+        {
+          "gi": 1
+        }
+      ]
+    }
+  }
+}

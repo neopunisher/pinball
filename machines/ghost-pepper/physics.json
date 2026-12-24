@@ -1,0 +1,12 @@
+{
+  "tiltDeg": 6.3,
+  "bumper": {
+    "kick": 200
+  },
+  "sling": {
+    "kick": 205
+  },
+  "hole": {
+    "captureSpeed": 320
+  }
+}

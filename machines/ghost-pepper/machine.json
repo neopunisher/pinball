@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "ghost-pepper",
+  "name": "Ghost Pepper",
+  "version": "1.0.0",
+  "order": 160,
+  "theme": "scary",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "A hot-sauce kitchen, haunted by what it cooked. A monitor hangs upside down over the table, and a half-silvered glass puts its ghosts on the playfield, where the ball can hit them.",
+  "plugins": [
+    "plugins/scoville.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

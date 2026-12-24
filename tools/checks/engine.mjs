@@ -1,5 +1,6 @@
 // The physics engine by itself: rolling, bounce, spin, flippers, plunger, gate, ball against ball.
 import { MATERIALS, Physics } from '../../src/core/physics.js';
+import { samplePath } from '../../src/core/path.js';
 import { bounceOf } from '../../src/core/physics-config.js';
 import { shotMap } from '../bots.mjs';
 import { benchLayout, loadLayout, run, world } from '../sim-lib.mjs';
@@ -164,6 +165,149 @@ export default async function engine(check) {
     check('two balls on one ramp knock together instead of passing through', closest > 2 * ph.r - 0.3 && closest < 10, `closest ${closest.toFixed(2)} cm`);
   }
 
+  // a ball that comes down on a slingshot lies on its plastic and rolls off, it does not drop in behind the rubber
+  {
+    const left = [];
+    for (const s of layout.slings) for (const of of ['steel', 'rubber', 'glass']) {
+      const { ph } = world(layout);
+      const [x, y] = [0, 1].map((i) => (s.tri[0][i] + s.tri[1][i] + s.tri[2][i]) / 3);
+      const b = ph.spawnBall(x, y);
+      ph.change(b, { size: 0.6, of }, 0);
+      b.z = 9;
+      let low = 99;
+      run(ph, 4, () => { if (Math.hypot(b.x - x, b.y - y) < 0.5) low = Math.min(low, b.z); return ph.balls.includes(b) && !(b.y < y - 6); });
+      if (low < 2 || (ph.balls.includes(b) && b.y > y - 6)) left.push(`${s.id} ${of} (${b.x.toFixed(1)}, ${b.y.toFixed(1)}, ${b.z.toFixed(1)})`);
+    }
+    check('a ball that comes down on a slingshot rolls off its roof', !left.length, left.join('; '));
+  }
+
+  // a target that comes up again does not catch a small ball that lies where it stood
+  {
+    const { ph } = world({ ...layout, walls: [...layout.walls, { id: 'back', mat: 'metal', pts: [[20, 62], [27, 52]] }], drops: [{ id: 't1', bank: 'T', a: [24, 57.2], b: [21.6, 60.6] }, { id: 't2', bank: 'T', a: [26.7, 53.3], b: [24.4, 56.6] }], bumpers: [], ramps: [] });
+    const b = ph.spawnBall(24.75, 57.1);
+    ph.change(b, { size: 0.5 }, 0);
+    for (const d of ph.drops) d.down = true;
+    run(ph, 0.02);
+    ph.resetDrops('T');
+    const at = ph.drops.map((d) => (d.down ? 'down' : 'up')).join(' ');
+    const [x, y] = [b.x, b.y];
+    run(ph, 1.5);
+    const gone = !ph.balls.includes(b) || Math.hypot(b.x - x, b.y - y) > 5;
+    check('a drop target comes up as soon as no ball lies over it, and does not catch a small one', at.includes('down') && gone && ph.drops.every((d) => !d.down), `at first ${at}; the ball ${gone ? 'rolls away' : `is caught at ${b.x.toFixed(1)}, ${b.y.toFixed(1)}`}, then ${ph.drops.map((d) => (d.down ? 'down' : 'up')).join(' ')}`);
+  }
+
+  // the flippers: what a player has to be able to rely on
+  {
+    const f = layout.flippers[0];
+    const raised = (parts = {}) => {
+      const { ph } = world({ ...layout, bumpers: [], standups: [], drops: [], kickers: [], ramps: [], spinners: [], rollovers: [], ...parts });
+      const bat = ph.flippers.find((x) => x.def.id === f.id);
+      ph.setFlipper(f.key, true);
+      run(ph, 0.2);
+      return { ph, bat, d: bat.def };
+    };
+    const angles = [];
+    for (let ms = 300; ms <= 760; ms += 5) {
+      const { ph, bat, d } = raised();
+      const b = ph.spawnBall(d.x + d.dir * 2.5, d.y + 7);
+      run(ph, 2.5);
+      ph.setFlipper(f.key, false);
+      for (let i = 0; i < Math.round(ms / 1000 / ph.h); i++) ph.substep(ph.h);
+      ph.setFlipper(f.key, true);
+      for (let i = 0; i < 60 && bat.a < d.up; i++) ph.substep(ph.h);
+      ph.substep(ph.h);
+      ph.substep(ph.h);
+      if (b.vy > 60) angles.push((Math.atan2(b.vy, b.vx * d.dir) * 180) / Math.PI);
+    }
+    const wrong = angles.slice(1).map((a, i) => a - angles[i]).filter((d) => d > 0.5);
+    check('the later a flip, the further round goes the ball', angles.length > 60 && wrong.length <= 5 && Math.max(0, ...wrong) < 4, `${wrong.length} of ${angles.length - 1} go the wrong way, by ${Math.max(0, ...wrong).toFixed(1)}° at most`);
+
+    /** What is left of the speed of a ball that comes down on the raised bat, pressed so many seconds before (0: long ago). */
+    const back = (v, before) => {
+      const { ph, bat, d } = raised();
+      if (before) { ph.setFlipper(f.key, false); run(ph, 0.2); }
+      const th = ph.flipTheta(d, d.up);
+      const n = [-Math.sin(th) * d.dir, Math.cos(th) * d.dir];
+      const far = 4 + v * 0.06;
+      const b = ph.spawnBall(d.x + 0.6 * d.len * Math.cos(th) + n[0] * far, d.y + 0.6 * d.len * Math.sin(th) + n[1] * far, -n[0] * v, -n[1] * v);
+      const meets = (far - ph.r - d.rTip) / v;
+      for (let i = 0; i < Math.round((meets + 0.12) / ph.h); i++) {
+        if (before && !bat.pressed && i * ph.h >= meets - before) ph.setFlipper(f.key, true);
+        ph.substep(ph.h);
+      }
+      return (b.vx * n[0] + b.vy * n[1]) / v;
+    };
+    const held = [100, 200, 300].map((v) => back(v, 0));
+    const caught = [100, 200, 300].map((v) => back(v, 0.04));
+    check('a raised flipper throws a ball back a little, and stops it dead when it comes up just in time: a live catch', held.every((k) => k > 0.06 && k < 0.5) && caught.every((k) => k < 0.04), `held ${held.map((k) => k.toFixed(2))}, caught ${caught.map((k) => k.toFixed(2))}`);
+  }
+
+  // a heavy ball must not drive a light one through a wall
+  {
+    let through = 0;
+    for (const [one, other] of [[{ of: 'rubber' }, { of: 'star' }], [{ of: 'bubble' }, { of: 'gold', size: 1.5 }], [{ of: 'steel' }, { of: 'star', size: 1.5 }]]) for (const v of [200, 300, 450, 700]) for (let k = 0; k < 8; k++) {
+      const { ph } = world(level({ walls: [{ id: 'w', mat: 'wood', pts: [[10, 60], [42, 60]] }] }), { seed: k + 1 });
+      const a = ph.spawnBall(26, 50);
+      const c = ph.spawnBall(25 + k / 4, 40);
+      ph.change(a, one, 0.001);
+      ph.change(c, other, 0.001);
+      run(ph, 0.05);
+      Object.assign(a, { x: 26, y: 60 - a.r - 0.01, vx: 0, vy: 0, ux: 0, uy: 0 });
+      Object.assign(c, { y: 60 - 2 * a.r - c.r - 1, vx: 0, vy: v, ux: 0, uy: v });
+      run(ph, 0.4);
+      if (a.y > 60 || c.y > 60) through++;
+    }
+    check('a heavy ball does not drive a light one through a wall', through === 0, `${through} of 96`);
+  }
+
+  // the light flap of a gate takes its share of a blow only
+  {
+    const { ph } = world(level({ gates: layout.gates }));
+    const g = ph.gates[0];
+    const d = g.def;
+    const [tx, ty] = [Math.cos(g.a), Math.sin(g.a)];
+    const side = d.open > 0 ? 1 : -1; // the way it opens
+    const at = 0.7 * d.len;
+    const b = ph.spawnBall(d.hx + at * tx + side * 2.2 * ty, d.hy + at * ty - side * 2.2 * tx, -side * 100 * ty, side * 100 * tx);
+    b.ux = b.uy = 0;
+    let most = 0;
+    run(ph, 0.1, () => { most = Math.max(most, 0.5 * (b.vx ** 2 + b.vy ** 2) + 0.5 * d.inertia * g.w * g.w); });
+    check('a gate gives no energy away', most > 1000 && most < 5100, `${(most / 50).toFixed(0)}% of what the ball brought`);
+  }
+
+  // height counts: magnets, saucers and switches see the ball where it is
+  {
+    const flies = world(benchLayout({ magnets: [{ id: 'm', x: 26, y: 55 }] }));
+    flies.ph.setMagnet('m', true);
+    const b = flies.ph.spawnBall(26, 47, 0, 160);
+    Object.assign(b, { z: b.r + 4, vz: 60 });
+    run(flies.ph, 0.6);
+    const missed = [];
+    for (const [what, part] of [['rollovers', { r: 1.6 }], ['kickers', { r: 2, hold: 0.5 }], ['holes', { r: 2 }]]) {
+      const hill = world(benchLayout({ zones: [{ id: 'hill', kind: 'hill', x: 26, y: 60, r: 8, h: 1.2 }], [what]: [{ id: 's', x: 26, y: 60, ...part }] }));
+      hill.ph.spawnBall(26, 66, 0, -40);
+      run(hill.ph, 1.5);
+      if (!hill.log.some((e) => e.id === 's')) missed.push(what);
+    }
+    check('a magnet does not grab a ball out of the air, and a switch on a hill notices one that rolls over it', flies.count('magnet', (e) => e.phase === 'grab') === 0 && !missed.length, missed.join());
+  }
+
+  // what is caught is drawn in: it does not flash onto the middle and back
+  {
+    const { ph } = world(benchLayout({ kickers: [{ id: 'k', x: 26, y: 50, r: 2 }] }));
+    const b = ph.spawnBall(26, 53, 0, -60);
+    let jump = 0;
+    let was = [b.x, b.y];
+    let t = null;
+    for (let i = 0; i < 1800; i++) {
+      ph.substep(ph.h);
+      if (b.held) { t ??= ph.time; jump = Math.max(jump, Math.hypot(b.x - was[0], b.y - was[1])); }
+      was = [b.x, b.y];
+      if (t && !b.held) { t = ph.time - t; break; }
+    }
+    check('a saucer draws the ball in, and lets it go again also when nobody says when', jump < 0.6 && t > 0.3 && t < 2, `biggest step ${jump.toFixed(2)} cm, held for ${(t ?? 0).toFixed(2)} s`);
+  }
+
   // a shove moves the cabinet and it swings back
   {
     const { ph } = world(flat());
@@ -173,6 +317,13 @@ export default async function engine(check) {
     let far = 0;
     run(ph, 1.5, () => { far = Math.max(far, ph.cab.x); });
     check('a nudge pushes the ball, and the cabinet sways and comes to rest', first < -20 && b.vx > first && far > 0.2 && far < 2 && ph.cab.x === 0, `ball ${first.toFixed(0)} cm/s, cabinet moved ${far.toFixed(2)} cm`);
+  }
+
+  // a track with the same point twice in it: no step backwards there, and as long as without
+  {
+    const [once, twice] = [[[0, 0], [10, 20], [30, 20]], [[0, 0], [10, 20], [10, 20], [30, 20]]].map((p) => samplePath(p));
+    const back = twice.pts.slice(1).filter((p, i) => Math.hypot(p[0] - twice.pts[i][0], p[1] - twice.pts[i][1]) < 1e-9).length;
+    check('a point that is named twice does not stop a ball on its track', !back && twice.ctrlIndex.length === 4 && Math.abs(twice.length - once.length) < 1, `${twice.length.toFixed(1)} cm, ${once.length.toFixed(1)} with the point once; ${back} steps on the spot`);
   }
 
   // the same seed plays the same game

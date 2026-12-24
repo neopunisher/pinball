@@ -97,8 +97,8 @@ export default {
     // a big relay closes and the winding swells up to its full growl
     magnasaveOn: (a) => {
       a.noise({ dur: 0.02, gain: 0.5, f: 1500, q: 1.6, body: 0.6 });
-      a.tone({ type: 'sawtooth', f: 50, f2: 118, dur: 0.5, gain: 0.16, a: 0.06, body: 0.8 });
-      a.tone({ type: 'triangle', f: 100, f2: 236, dur: 0.45, gain: 0.2, a: 0.05 });
+      a.tone({ type: 'sawtooth', f: 50, f2: 118, dur: 0.5, gain: 0.12, a: 0.06, body: 0.4 });
+      a.tone({ type: 'sawtooth', f: 200, f2: 472, dur: 0.45, gain: 0.1, a: 0.05 });
     },
     // the field breaks down; a ball that lay on the core rings off it and hisses away
     magnasaveOff: (a, p) => {

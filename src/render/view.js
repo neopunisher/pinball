@@ -9,12 +9,16 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Cameras } from './cameras.js';
 import { Fx } from './fx.js';
+import { Smoke } from './smoke.js';
+import { Balls } from './ball.js';
 import { pbrSet, FINISHES, DEFAULT_FINISH, forgetTextures } from './pbr.js';
 import { HARDWARE, assemble, place, relief } from './detail.js';
-import { Scoreboard } from './scoreboard.js';
+import { whenLost } from './lost.js';
+import { Scoreboard, forgetPaint } from './scoreboard.js';
 import { PARTS } from './parts/index.js';
 import { buildBackbox, buildWorld } from './parts/cabinet.js';
 import { RENDER } from './elements/index.js';
+import { roomFor } from './room.js';
 
 // How the picture is exposed: paper and white plastic come out just white, and only what shines by itself is brighter than
 // that. Light spreads from there into the picture around it, but not from anything that is merely lit, or it would veil the art.
@@ -58,7 +62,6 @@ export class View extends Cameras {
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })); // smooth edges come from buildComposer()
     r.toneMapping = THREE.NeutralToneMapping; // colours stay what the skin says they are
     r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFSoftShadowMap;
     el.appendChild(r.domElement);
 
     this.scene = new THREE.Scene();
@@ -69,7 +72,15 @@ export class View extends Cameras {
       room.dispose();
     };
     surroundings();
-    r.domElement.addEventListener('webglcontextrestored', surroundings); // a phone takes the graphics card away now and then, and what was drawn on it is gone
+    whenLost(r.domElement, () => {
+      surroundings();
+      forgetPaint();
+      this.setSkin(this.skin);
+      this.gone = []; // there is nothing left of the old table to free
+      bus.emit('skin', { skin: this.skin });
+      this.warm();
+      this.update(0);
+    });
     // live mirror reflections for the chrome ball: a cube camera that follows the main ball
     this.cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     this.cubeCam = new THREE.CubeCamera(0.5, 400, this.cubeRT);
@@ -90,6 +101,8 @@ export class View extends Cameras {
     this.scene.add(this.world);
 
     this.fx = new Fx(this);
+    this.air = new Smoke(this);
+    this.matter = new Balls(this);
 
     this.composer = null;
     this.toastEl = document.getElementById('toast');
@@ -111,7 +124,6 @@ export class View extends Cameras {
     const q = skin.render || {};
     this.pixelScale = q.pixelScale || 1;
     this.shadowsOn = q.shadows !== false && this.quality.shadows;
-    this.bloomOn = q.bloom !== false && this.quality.bloom && (lt.bloom?.strength ?? 0) > 0;
     this.renderer.shadowMap.enabled = this.shadowsOn;
     this.renderer.toneMappingExposure = this.exposure = (lt.exposure ?? 1) * EXPOSURE;
     this.scene.environmentIntensity = lt.env ?? 0.8;
@@ -121,11 +133,12 @@ export class View extends Cameras {
     this.buildTable();
     buildWorld(this);
     buildBackbox(this);
+    this.room = roomFor(this); // a real one around the machine, if the skin has one
     this.world.traverse((o) => { if (o.material?.map === this.bbTex) this.screen = o; });
     this.buildComposer();
     this.resize();
-    const ui = skin.palette.ui || skin.palette.accent;
-    if (CSS.supports('color', ui)) document.documentElement.style.setProperty('--ui', ui); // only a colour: anything else could make the page load something
+    // written anew from its numbers: a text of the machine's own could make the page load something, even one that CSS takes for a colour
+    document.documentElement.style.setProperty('--ui', `#${new THREE.Color(skin.palette.ui || skin.palette.accent).getHexString()}`);
   }
 
   buildBackground([top, bottom]) {
@@ -218,12 +231,17 @@ export class View extends Cameras {
     this.bloom.highPassUniforms.smoothWidth.value = this.bloom.threshold; // little by little, or the edge of a glow would flicker
     const high = this.bloom.materialHighPassFilter;
     high.fragmentShader = high.fragmentShader.replace('luminance( texel.xyz )', 'max( texel.r, max( texel.g, texel.b ) )'); // a blue lamp glows as well as a yellow one
-    this.bloom.enabled = this.bloomOn;
+    this.glow();
     c.addPass(this.bloom);
     const out = new OutputPass();
     out.needsSwap = false; // or every other picture would be drawn into the first target
     c.addPass(out);
     this.composer = c;
+  }
+
+  /** Light spreads from what shines, if the skin and the player want it. */
+  glow() {
+    this.bloom.enabled = this.quality.bloom && this.skin.render?.bloom !== false && this.bloom.strength > 0;
   }
 
   /**
@@ -235,7 +253,7 @@ export class View extends Cameras {
     const s = spec || { color: '#888' };
     const emissive = s.emissive ? new THREE.Color(s.emissive) : new THREE.Color(0x000000);
     const finish = s.finish !== undefined ? s.finish : key ? this.skin.finishes?.[key] ?? DEFAULT_FINISH[key] ?? (FINISHES.includes(key) ? key : null) : null;
-    const set = this.pbrOn ? drawn || (finish ? pbrSet(finish, this.quality.texRes, this.anisotropy, s.grain ?? 1) : null) : null;
+    const set = !this.pbrOn ? drawn && { map: drawn.map } : drawn || (finish ? pbrSet(finish, this.quality.texRes, this.anisotropy, s.grain ?? 1) : null);
     const glossy = s.clearcoat != null || (s.metalness ?? 0) < 0.5 && (s.roughness ?? 0.5) < 0.45;
     const Mat = glossy ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
     const color = new THREE.Color(s.color);
@@ -250,7 +268,8 @@ export class View extends Cameras {
       emissiveIntensity: s.emissive ? s.emissiveIntensity ?? 0.5 : 0,
       transparent: s.opacity != null && s.opacity < 1,
       opacity: s.opacity ?? 1,
-      ...(set ? { map: set.map, normalMap: set.normalMap, roughnessMap: set.roughnessMap, emissiveMap: s.emissive ? set.map : null } : {}),
+      ...set,
+      ...(set && s.emissive && { emissiveMap: set.map }),
       ...extra,
     });
     if (glossy && this.pbrOn) {
@@ -269,9 +288,9 @@ export class View extends Cameras {
   get emblem() {
     return this.skin.emblem || 'star';
   }
-  /** relief() of detail.js at the player's texture detail. null when surface detail is off. */
+  /** relief() of detail.js at the player's texture detail. null when surface detail is off, unless something is printed on it: mat() keeps that. */
   relief(key, opts, paint) {
-    return this.pbrOn ? relief(key, { ...opts, detail: this.quality.texRes / 1024, anisotropy: this.anisotropy }, paint) : null;
+    return this.pbrOn || opts.colour ? relief(key, { ...opts, detail: this.quality.texRes / 1024, anisotropy: this.anisotropy }, paint) : null;
   }
 
   /** Add a piece that never moves. All that share a material become one mesh, so detail costs no draw calls. `at` and `turn` as in place(). */
@@ -304,10 +323,12 @@ export class View extends Cameras {
       o.geometry?.dispose?.();
       if (o.material) [].concat(o.material).forEach((m) => { if (m.userData?.ownMap) m.map?.dispose?.(); m.dispose?.(); });
       if (o.isInstancedMesh) o.dispose(); // the places and colours of its copies
+      o.customDepthMaterial?.dispose();
     }));
   }
 
   buildTable() {
+    if (this.tableRoot.parent) this.gone.unshift(() => this.warm()); // before anything goes, what is out of sight in the new table takes over its shader as well
     this.tableRoot.parent?.remove(this.tableRoot);
     this.disposeGroup(this.tableRoot);
     const root = (this.tableRoot = new THREE.Group());
@@ -324,6 +345,9 @@ export class View extends Cameras {
       if (R) this.dyn.parts.push({ it, R, node: R.build(this, it, root) });
     }
     this.finish(root);
+    // One material has one shader at a time. The one for shadows is the same for everything, and would change it back and
+    // forth in every picture for pieces that bend or come in numbers: those get their own.
+    root.traverse((o) => { if (o.castShadow && (o.isInstancedMesh || o.morphTargetInfluences)) o.customDepthMaterial = new THREE.MeshDepthMaterial(); });
   }
 
   drawBackbox(t) {
@@ -341,6 +365,10 @@ export class View extends Cameras {
     if (this.t - (f.at ?? -1) < 0.34) return;
     Object.assign(f, { at: this.t, left: ms / 1000, dur: ms / 1000 });
     f.color.set(color);
+  }
+  /** Let out smoke: { amount, at, color, sec, ... }, see smoke.js. */
+  smoke(opts) {
+    this.air.add(opts);
   }
   toast(text, ms = 1800) {
     const t = this.toastEl;
@@ -393,9 +421,14 @@ export class View extends Cameras {
 
   // ---- per frame --------------------------------------------------------------
   onEvent(e) {
+    this.room?.on(e);
     this.board.on(e, this.t);
   }
 
+  updateCamera(dt) {
+    super.updateCamera(dt);
+    this.room?.look(this.camera);
+  }
   update(dt) {
     this.t += dt;
     const t = this.t;
@@ -412,7 +445,7 @@ export class View extends Cameras {
     } else {
       // the physics runs in whole steps of 1/600 s; the picture is taken in between, so balls are drawn that much further on
       const on = phys.acc;
-      balls = phys.balls.map((b) => ({ id: b.id, x: b.x + b.vx * on, y: b.y + b.vy * on, z: b.z, ux: b.ux, uy: b.uy, wz: b.wz, r: b.r, ride: !!b.ride }));
+      balls = phys.balls.map((b) => ({ id: b.id, x: b.x + b.vx * on, y: b.y + b.vy * on, z: b.z, ux: b.ux, uy: b.uy, wz: b.wz, r: b.r, ride: !!b.ride, vx: b.vx, vy: b.vy, vz: b.vz, of: b.of, was: b.was, age: gt - b.changeT, heat: b.heat, burn: b.burn }));
       this.tape.push({ balls, flips: this.dyn.flippers.map((f) => f.f.theta), dt, at: gt });
       this.taped += dt;
       while (this.taped > 4.5) this.taped -= this.tape.shift().dt;
@@ -439,7 +472,8 @@ export class View extends Cameras {
       // the ball turns with its real spin: a hard shot visibly slides before it rolls
       this._w.set(-b.uy / b.r, b.ride ? 0 : b.wz || 0, -b.ux / b.r);
       const wl = this._w.length();
-      if (wl > 0.01) m.quaternion.premultiply(this._q.setFromAxisAngle(this._w.multiplyScalar(1 / wl), wl * dt * (this.replay ? this.replay.speed : 1)));
+      if (wl > 0.01) m.quaternion.premultiply(this._q.setFromAxisAngle(this._w.multiplyScalar(1 / wl), wl * dt * (this.replay ? this.replay.speed : phys.pace)));
+      this.matter.dress(m, b, dt);
     }
     for (const [id, m] of this.ballMeshes) {
       if (!seen.has(id)) {
@@ -469,9 +503,12 @@ export class View extends Cameras {
       else p.light.color.lerp(p.color, Math.min(1, dt * 5));
     }
 
+    this.room?.update(dt);
     this.fx.update(dt);
+    this.air.update(dt);
     this.updateCamera(dt);
     this.drawBackbox(t);
+    this.matter.done(dt);
   }
 
   ballGeo() {
@@ -543,8 +580,9 @@ export class View extends Cameras {
     const hide = [this.fx.group, ...this.ballMeshes.values()].filter((o) => o.visible); // a spark right at the ball would fill its whole reflection
     for (const o of hide) o.visible = false;
     const { shadowMap } = this.renderer;
-    shadowMap.autoUpdate = false; // the main pass has drawn it
-    if (this.mirrored !== this._bm) { // the first picture for this material: all sides
+    const first = this.mirrored !== this._bm; // for this material: all sides, and before the main pass, which draws the shadows
+    shadowMap.autoUpdate = first;
+    if (first) {
       this.mirrored = this._bm;
       this.cubeCam.update(this.renderer, this.scene);
     } else {
@@ -617,12 +655,25 @@ export class View extends Cameras {
     return { balls, flips: a.flips.map((f, n) => mix(f, b.flips[n])) };
   }
 
+  /** Have every shader made now, side by side. One by one, as things are first drawn, each would hold up a picture, some of them in mid-game. */
+  warm() {
+    const ball = new THREE.Mesh(this.ballGeo(), this.ballMat()); // there is none on the table yet
+    this.field.add(ball);
+    this.renderer.setRenderTarget(this.composer.renderTarget2); // what the scene is drawn into: for the screen they would be other ones
+    const done = this.renderer.compileAsync(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
+    this.field.remove(ball);
+    return done;
+  }
+
   render() {
     const now = performance.now();
     this.pace((now - this.drawn) / 1000);
     this.drawn = now;
     this.ballMat();
     this.fx.keepClear(this.camera, this.renderer.domElement.width, this.renderer.domElement.height);
+    this.matter.draw();
+    if (this.useReflections && this.mirrored !== this._bm) this.captureReflections(); // or the first picture of a ball would show what was left in the card's memory
     this.composer.render();
     // after the main pass, which has drawn the shadows it needs
     if (this.useReflections) this.captureReflections(CLOSE.has(this.camMode) ? 2 : 1);

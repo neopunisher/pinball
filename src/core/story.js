@@ -1,7 +1,8 @@
 // Story engine: reads a machine's rules.json and runs its chapters as a plugin, so it can be
-// switched off in the drawer like any other feature.
+// switched off in the menu like any other feature.
 //
 //   shots:   name → which event counts ({ on: 'ramp', id: 'stairs', phase: 'exit', lamp: 'shotRamp' })
+//            of: only with this name, face or number: { on: 'race:win', of: 'Clover' }, { on: 'reels:win', of: '7' }, { on: 'chime', of: 2 }
 //   story:   { start: the shot (or a list of them) that begins a lit chapter, qualify: { shot (or a list), count } to light the next one,
 //              chapters: [{ id, name, lamp, image, intro[], time, goals[{ shot (or a list), count, say }], ordered,
 //                           shotScore, award, onStart[], onComplete[], onFail[], onEnd[], every{sec, do[]} }],     every.do can also be a list of lists that take turns
@@ -13,7 +14,7 @@
 //            { gravity: { pull, turn, weight } } bends gravity (Physics.gravity)
 //            { slow: 0.4, sec } slows time down;
 //            { quake, sec } shakes the ground; { room: { color, level, strobe, sweep, haze } } the light and the air in the room;
-//            { smoke, at: [x, y] or the id of a part, color, sec } lets out smoke
+//            { smoke, at: [x, y], the id of a part or "all" (from all sides), color, sec } lets out smoke; r, z, hot, dir, speed: see src/render/smoke.js
 //
 // Which chapter is lit moves on with every hit on a slingshot, and every game begins with another one, so that nobody has to
 // finish the first to see the rest. A chapter that is running when the ball is lost goes on with the player's next ball; only
@@ -35,6 +36,7 @@ export function storyPlugin(rules) {
       const chapters = S.chapters || [];
       const all = [...chapters, ...(S.finale ? [S.finale] : [])];
       const starts = [].concat(S.start || []);
+      if (JSON.stringify(all).includes('"smoke"')) api.fx.smoke({ amount: 0 }); // get everything ready, so that the first cloud comes at once
       const qualifies = [].concat(S.qualify?.shot || []);
       const byEvent = {};
       for (const [id, d] of Object.entries(shots)) (byEvent[d.on] ||= []).push(id);
@@ -64,7 +66,7 @@ export function storyPlugin(rules) {
           if (a.quake) api.quake(a.quake, a.sec);
           if (a.slow) api.slow(a.slow, a.sec);
           if (a.room !== undefined) api.room(a.room, a.sec);
-          if (a.smoke) api.fx.smoke({ amount: a.smoke, at: a.at || (ev?.x != null ? [ev.x, ev.y] : null), color: a.color, sec: a.sec });
+          if (a.smoke) api.fx.smoke({ ...a, amount: a.smoke, at: a.at || (ev?.x != null ? [ev.x, ev.y] : null) });
           if (a.lamp) (lamps[a.mode || 'set'] || lamps.set).call(lamps, a.lamp, a.value ?? true);
         }
       };
@@ -253,6 +255,7 @@ export function storyPlugin(rules) {
             if (d.id && ev.id !== d.id) continue;
             if (d.phase && ev.phase !== d.phase) continue;
             if (d.kind && ev.def?.kind !== d.kind) continue;
+            if (d.of !== undefined && ![ev.name, ev.face, ev.n].includes(d.of)) continue;
             onShot(sid, ev);
           }
         });

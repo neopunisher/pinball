@@ -1,6 +1,7 @@
 // What is wrong with a machine's files, in words its author can act on: which file, where in it, and what to do.
 // Anything that would stop the game or freeze it is an error, and so is a kind of part this game does not have. A word it does
 // not know is one only if it looks like a slip of one it does, so that plugins can bring words of their own.
+import { problems } from '../core/audio.js';
 import { DEFAULT_PHYSICS } from '../core/physics-config.js';
 import { ELEMENTS } from '../core/elements/index.js';
 import { Lamps } from '../core/lamps.js';
@@ -46,9 +47,15 @@ const TYPES = {
   texts: [texts, 'a list of texts: ["…", "…"]'],
   object: [isObj, '{ … }'],
   point: [point, 'a point: [x, y]'],
-  points: [(v) => Array.isArray(v) && v.length > 1 && v.every(point), 'a list of two or more points: [[x, y], …]'],
+  points: [(v) => Array.isArray(v) && v.every(point) && new Set(v.map(([x, y, z = 0]) => `${x},${y},${z}`)).size > 1, 'a list of two or more different points: [[x, y], …]'],
   three: [(v) => Array.isArray(v) && v.length === 3 && v.every(point), 'three points: [[x, y], [x, y], [x, y]]'],
   color: [color, 'a colour, like "#ffc94a"'],
+  colors: [(v) => Array.isArray(v) && v.every(color), 'a list of colours: ["#ffc94a", "#5a2ad0"]'],
+  names: [(v) => typeof v === 'string' || texts(v), 'text in "quotes", or a list of texts'],
+  place: [(v) => point(v) || typeof v === 'string', 'a point [x, y], or the "id" of a part'],
+  undo: [(v) => v === null || isObj(v), '{ … }, or null to put it right again'],
+  named: [(v) => typeof v !== 'string' || color(v), 'a colour, like "#ffc94a"'], // where the same word can also be a list or { … }
+  show: [(v) => num(v) || v === null || isObj(v), 'a number of beams, or { "n": 20, … }'],
 };
 /** { number: 'x y', text: 'id' } → { x: 'number', y: 'number', id: 'text' } */
 const kinds = (o) => Object.fromEntries(Object.entries(o).flatMap(([type, names]) => names.split(' ').map((n) => [n, type])));
@@ -60,6 +67,15 @@ function fits(o, spec, say) {
     const m = known ? null : meant(k, Object.keys(spec));
     if (!ok(v)) say(`"${k}" must be ${typeof v === 'string' && ok(Number(v || NaN)) ? TYPES.number[1] : what}`);
     else if (m && !(m in o)) say(`"${k}" is not known. Did you mean "${m}"?`);
+  }
+}
+const PAINT = kinds({ color: 'color color2 emissive fade ink tint', colors: 'colors', named: 'face metal' });
+/** Whatever is called a colour has to be one, however deep in a part it stands. */
+function paint(o, say) {
+  for (const [k, v] of Object.entries(o)) {
+    const [ok, what] = TYPES[Object.hasOwn(PAINT, k) ? PAINT[k] : 'any'];
+    if (!ok(v)) say(`"${k}" must be ${what}`);
+    else if (isObj(v) || Array.isArray(v)) paint(v, say);
   }
 }
 const collect = (fn) => { const err = []; fn((e) => err.push(e)); return err; };
@@ -81,11 +97,12 @@ const PART = kinds({
   length: 'x y z r w h len hx hy width rBase rTip core',
   number: 'points power kick speed hold inertia rot dir rest up a0 open captureSpeed strength range spin',
   text: 'id text mat bank key kind lamp group shape style to next name',
-  yes: 'oneWay outer on each once', list: 'parts base styles pts', points: 'path', three: 'tri', point: 'a b front', object: 'eject entry exit switch basket', color: 'color',
+  yes: 'oneWay outer on each once', list: 'parts base styles pts', points: 'path', three: 'tri', point: 'a b front', object: 'eject entry exit switch basket',
 });
-const PIECE = kinds({ text: 'shape finish', any: 'size relief mirror wave around', color: 'color fade emissive', object: 'grooves', number: 'round rough deep grain seed roughness metalness glow opacity', list: 'at rot points outline' });
-const SHAPES = ['box', 'cyl', 'cone', 'sphere', 'torus', 'turned', 'plate', 'rod', 'spring', 'rock'];
+const PIECE = kinds({ text: 'shape finish kind', any: 'size relief mirror wave around color fade emissive', object: 'grooves', number: 'round rough deep grain seed roughness metalness glow opacity light embers wild', list: 'at rot points outline' });
+const SHAPES = ['box', 'cyl', 'cone', 'sphere', 'torus', 'turned', 'plate', 'rod', 'spring', 'rock', 'screw', 'flame'];
 const isArc = (p) => isObj(p) && Array.isArray(p.arc) && p.arc.length >= 5 && p.arc.every(num) && point(p.arc.slice(0, 3)) && !(p.arc[5] < 1 || p.arc[5] > 1000);
+const MATS = [...Object.keys(DEFAULT_PHYSICS.materials), 'mirror'];
 const MOST = 20000;
 
 export const checkTable = (t) => collect((say) => {
@@ -98,7 +115,7 @@ export const checkTable = (t) => collect((say) => {
     if (!Array.isArray(t[k])) continue;
     const el = ELEMENTS.find((e) => e.list === k);
     const own = Object.entries(el?.defaults || {}).filter(([, v]) => num(v)).flatMap(([n]) => [n, `${n}Deg`]); // the settings of a newer part
-    const spec = { ...Object.fromEntries(own.map((n) => [n, 'number'])), ...PART };
+    const spec = { ...Object.fromEntries(own.map((n) => [n, 'number'])), ...PART, ...kinds(el?.types || {}), color: 'any', colors: 'any' };
     t[k].forEach((o, i) => {
       if (!isObj(o)) { say(`${k}, entry ${i + 1}: must be { "id": …, … }`); return; }
       const name = o.id ?? o.text;
@@ -106,11 +123,14 @@ export const checkTable = (t) => collect((say) => {
       if (k !== 'labels' && !o.id) tell('needs an "id"');
       for (const n of NEEDS[k]?.split(' ') || []) if (o[n] === undefined && o[n.replace('Deg', '')] === undefined) tell(`needs "${n}"`);
       fits(o, spec, tell);
-      if (k === 'walls') {
-        if (!(Array.isArray(o.pts) && o.pts.length && o.pts.every((p) => point(p) || isArc(p)))) tell('"pts" must be a list of points like [[3, 38], [3, 22.5]], or { "arc": [x, y, radius, from, to] } in degrees');
-        else corners += o.pts.reduce((n, p) => n + (p.arc ? p.arc[5] || 24 : 1), 0);
+      paint(o, tell);
+      if (typeof o.mat === 'string' && !MATS.includes(o.mat) && guess(o.mat, MATS)) tell(`there is no "mat" called "${o.mat}"${guess(o.mat, MATS)}`);
+      if (k === 'walls' && (Array.isArray(o.pts) || o.pts === undefined)) {
+        const pts = o.pts || [];
+        if (pts.length && pts.every((p) => point(p) || isArc(p))) corners += pts.reduce((n, p) => n + (p.arc ? p.arc[5] || 24 : 1), 0);
+        else tell('"pts" must be a list of points like [[3, 38], [3, 22.5]], or { "arc": [x, y, radius, from, to] } in degrees');
       }
-      if (k === 'toys') for (const p of [...list(o.base), ...list(o.parts)]) {
+      if (k === 'toys' || k === 'movers' || k === 'phantoms') for (const p of [...list(o.base), ...list(o.parts)]) {
         if (!isObj(p)) { tell('each of its pieces must be { "shape": …, "size": … }'); continue; }
         fits(p, PIECE, tell);
         if (meant(String(p.shape), SHAPES) !== p.shape && guess(p.shape, SHAPES)) tell(`there is no "shape" called "${p.shape}"${guess(p.shape, SHAPES)}`);
@@ -140,12 +160,14 @@ export const checkPhysics = (physics) => collect((say) => {
 });
 
 // ---- skin.json ---------------------------------------------------------------------------------------------------
-const SKIN = kinds({ text: 'id name description emblem', object: 'palette materials lighting backbox playfield render finishes sound' });
-const COLORS = /^(color|emissive|bg|fg|frame|panel)$/;
+const SKIN = kinds({ text: 'id name description emblem', object: 'palette materials lighting backbox playfield render finishes sound', any: 'room' });
+const COLORS = /^(color2?|emissive|bg|fg|frame|panel)$/;
 export const checkSkin = (skin) => collect((say) => {
   fits(skin, SKIN, say);
   const scale = skin.render?.pixelScale;
   if (scale !== undefined && !(scale >= 0.1 && scale <= 1)) say('"render.pixelScale" must be from 0.1 to 1');
+  if (isObj(skin.sound)) for (const p of problems(skin.sound)) say(p); // its key, and its soundtrack
+  if (isObj(skin.room)) fits(skin.room, kinds({ text: 'kind', color: 'floor walls light accent', number: 'level haze' }), (e) => say(`"room": ${e}`));
   const walk = (o, at, all) => {
     for (const [k, v] of Object.entries(o)) {
       const name = at ? `${at}.${k}` : k;
@@ -157,16 +179,18 @@ export const checkSkin = (skin) => collect((say) => {
 });
 
 // ---- rules.json --------------------------------------------------------------------------------------------------
-const RULES = kinds({ texts: 'howTo', object: 'game shots story' });
+const RULES = kinds({ text: 'action', texts: 'howTo', object: 'game shots story' });
 const GAME = kinds({ count: 'balls extraBalls', number: 'replay', yes: 'laneChange', object: 'skill' });
-const SHOT = kinds({ text: 'name on id phase kind lamp' });
+const SHOT = kinds({ text: 'name on id phase kind lamp', any: 'of' });
 const STORY = kinds({ text: 'name description', any: 'start', yes: 'autoLight firstLit', object: 'qualify finale', list: 'chapters' });
 const QUALIFY = kinds({ any: 'shot', count: 'count', text: 'say' });
 const CHAPTER = kinds({ text: 'id name lamp image', texts: 'intro', list: 'goals onStart onComplete onFail onEnd', number: 'time shotScore award', yes: 'ordered', object: 'jackpot onShot every', count: 'multiball' });
-const GOAL = kinds({ text: 'shot say', count: 'count' });
+const GOAL = kinds({ names: 'shot', text: 'say', count: 'count' });
 const JACKPOT = kinds({ texts: 'shots', number: 'value step' });
-const DOES = 'say score bonus magnet part gi flash show sound ballSave multiball extraBall shake lamp'.split(' ');
-const CUE = kinds({ text: 'say magnet part flash show sound lamp group', number: 'ms score bonus gi ballSave shake dur hz x y secs speed', yes: 'on extraBall', count: 'multiball', color: 'color', any: 'mode value release note gain' });
+const DOES = 'say score bonus magnet part gi flash show sound ballSave multiball extraBall shake lamp ball gravity slow quake room smoke'.split(' ');
+const CUE = kinds({ undo: 'ball gravity room', place: 'at', text: 'say magnet part flash show sound lamp group', number: 'slow quake smoke sec ms score bonus gi ballSave shake dur hz x y secs speed r z hot dir spin win', yes: 'on extraBall', count: 'multiball', color: 'color', any: 'mode value release note gain step' });
+const BENT = { ball: kinds({ number: 'size', text: 'of' }), gravity: kinds({ number: 'pull turn weight' }), room: kinds({ color: 'color', number: 'level strobe sweep haze', show: 'lasers' }) };
+const SHOW = kinds({ number: 'n spread turn', text: 'form', color: 'color' });
 // event → the parts it can come from. The newer parts say themselves which events they send.
 const FROM = { bumper: ['bumpers'], sling: ['slings'], standup: ['standups'], drop: ['drops'], rollover: ['rollovers'], spinner: ['spinners'], kicker: ['kickers'], hole: ['holes'], magnet: ['magnets'], ramp: ['ramps'], tunnel: ['ramps'], bash: ['toys'], gate: ['gates'] };
 for (const el of ELEMENTS) for (const e of Object.keys({ ...el.score, ...el.sound })) (FROM[e] ||= []).push(el.list);
@@ -210,6 +234,11 @@ export const checkRules = (rules, layout) => collect((say) => {
       if (a.magnet !== 'all') there(a.magnet, of(['magnets']), 'magnet', say1);
       there(a.part, of(LISTS.filter((k) => k !== 'lamps' && k !== 'labels')), 'part', say1);
       there(a.lamp, lamps, 'lamp', say1);
+      if (typeof a.at === 'string' && a.at !== 'all') there(a.at, of(LISTS.filter((k) => k !== 'labels')), 'part', say1);
+      for (const [k, spec] of Object.entries(BENT)) if (isObj(a[k])) fits(a[k], spec, (e) => say1(`"${k}": ${e}`));
+      if (isObj(a.room?.lasers)) fits(a.room.lasers, SHOW, (e) => say1(`"room": "lasers": ${e}`));
+      const matters = Object.keys(DEFAULT_PHYSICS.matter);
+      if (a.ball?.of && !matters.includes(a.ball.of) && guess(a.ball.of, matters)) say1(`a ball cannot be made of "${a.ball.of}"${guess(a.ball.of, matters)}`);
       there(a.mode, Object.getOwnPropertyNames(Lamps.prototype).slice(1), 'mode', say1);
     }
   };
@@ -234,7 +263,7 @@ export const checkRules = (rules, layout) => collect((say) => {
     for (const g of list(ch.goals)) {
       if (!isObj(g) || !g.shot) { tell('each goal must be { "shot": …, "count": … }'); continue; }
       fits(g, GOAL, (e) => tell(`goals: ${e}`));
-      there(g.shot, names, 'shot', (e) => tell(`goals: ${e}`));
+      for (const id of list(g.shot)) there(id, names, 'shot', (e) => tell(`goals: ${e}`));
     }
     if (!ch.goals?.length && !ch.jackpot) tell('has no goals, so nobody can finish it');
     if (isObj(ch.jackpot)) {
@@ -244,7 +273,7 @@ export const checkRules = (rules, layout) => collect((say) => {
     }
     if (isObj(ch.every) && !(ch.every.sec >= 0.1)) tell('"every" needs "sec", the seconds from one time to the next');
     for (const k of ['onStart', 'onComplete', 'onFail', 'onEnd']) cues(ch[k], k, tell);
-    cues(ch.every?.do, 'every', tell);
+    cues(list(ch.every?.do).flat(), 'every', tell); // a list of lists takes turns
     for (const [id, acts] of Object.entries(isObj(ch.onShot) ? ch.onShot : {})) { there(id, names, 'shot', (e) => tell(`onShot: ${e}`)); cues(acts, 'onShot', tell); }
   }
 });

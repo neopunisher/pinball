@@ -1,0 +1,491 @@
+{
+  "howTo": [
+    "Night-light or moon: a dream begins.",
+    "Socks and blocks light the next dream.",
+    "Stroke the Lump until it wakes.",
+    "Awake, it takes your ball to the moon."
+  ],
+  "game": {
+    "balls": 3,
+    "replay": 1000000,
+    "skill": {
+      "top1": 5000,
+      "top2": 10000,
+      "top3": 15000
+    }
+  },
+  "shots": {
+    "light": {
+      "on": "kicker",
+      "id": "light",
+      "lamp": "shotLight",
+      "name": "NIGHT-LIGHT"
+    },
+    "drawer": {
+      "on": "portal",
+      "id": "drawer",
+      "phase": "in",
+      "lamp": "shotDrawer",
+      "name": "THE DRAWER"
+    },
+    "wardrobe": {
+      "on": "portal",
+      "id": "wardrobe",
+      "phase": "in",
+      "lamp": "shotWardrobe",
+      "name": "THE WARDROBE"
+    },
+    "runL": {
+      "on": "rollover",
+      "id": "runL",
+      "lamp": "shotRunL",
+      "name": "ALONG THE BED"
+    },
+    "runR": {
+      "on": "rollover",
+      "id": "runR",
+      "lamp": "shotRunR",
+      "name": "ALONG THE BED"
+    },
+    "sock": {
+      "on": "drop",
+      "lamp": "shotSock",
+      "name": "SOCKS"
+    },
+    "block": {
+      "on": "standup",
+      "lamp": "shotBlock",
+      "name": "BLOCKS"
+    },
+    "drum": {
+      "on": "bumper",
+      "name": "DRUMS"
+    },
+    "lump": {
+      "on": "lurker",
+      "id": "lump",
+      "phase": "touch",
+      "name": "THE LUMP"
+    },
+    "sheep": {
+      "on": "mover",
+      "id": "sheep",
+      "name": "A SHEEP"
+    },
+    "ride": {
+      "on": "ramp",
+      "id": "moon",
+      "phase": "exit",
+      "lamp": "shotMoon",
+      "name": "RIDE THE MOON"
+    }
+  },
+  "story": {
+    "name": "Five Dreams",
+    "description": "The night-light and the moon start a dream. Two hits on socks, blocks or the Lump light the next one. After five dreams: the Pillow Fight.",
+    "start": [
+      "light",
+      "ride"
+    ],
+    "qualify": {
+      "shot": [
+        "sock",
+        "block",
+        "lump"
+      ],
+      "count": 2,
+      "say": "HIT THE NIGHT-LIGHT"
+    },
+    "chapters": [
+      {
+        "id": "sock",
+        "name": "LOST SOCK",
+        "lamp": "ch1",
+        "image": "art/chapters/sock.svg",
+        "intro": [
+          "THE BALL IS AS BIG",
+          "AS AN ORANGE"
+        ],
+        "time": 60,
+        "shotScore": 4000,
+        "award": 30000,
+        "goals": [
+          {
+            "shot": [
+              "sock",
+              "block"
+            ],
+            "count": 2,
+            "say": "LOOK BEHIND THE TARGETS"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.62,
+            "color": "#b9a8ff"
+          },
+          {
+            "room": {
+              "level": 0.5,
+              "color": "#9f8cff",
+              "haze": 0.25
+            },
+            "sec": 2
+          },
+          {
+            "slow": 0.45,
+            "sec": 2.2
+          },
+          {
+            "part": "drifters",
+            "pose": "dream"
+          },
+          {
+            "ballSave": 2
+          },
+          {
+            "ball": {
+              "size": 1.55,
+              "of": "rubber"
+            },
+            "sec": 1.2
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "drifters",
+            "pose": "rest"
+          }
+        ]
+      },
+      {
+        "id": "sheep",
+        "name": "COUNT THE SHEEP",
+        "lamp": "ch2",
+        "image": "art/chapters/sheep.svg",
+        "intro": [
+          "YOU WEIGH NEXT TO NOTHING",
+          "COUNT THE SHEEP"
+        ],
+        "time": 60,
+        "shotScore": 4000,
+        "award": 30000,
+        "goals": [
+          {
+            "shot": "sheep",
+            "count": 2,
+            "say": "BUMP INTO THE SHEEP"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.62,
+            "color": "#b9a8ff"
+          },
+          {
+            "room": {
+              "level": 0.5,
+              "color": "#9f8cff",
+              "haze": 0.25
+            },
+            "sec": 2
+          },
+          {
+            "slow": 0.45,
+            "sec": 2.2
+          },
+          {
+            "part": "drifters",
+            "pose": "dream"
+          },
+          {
+            "ballSave": 2
+          },
+          {
+            "gravity": {
+              "weight": 0.35
+            },
+            "sec": 1.5
+          },
+          {
+            "sound": "baa"
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "drifters",
+            "pose": "rest"
+          }
+        ]
+      },
+      {
+        "id": "bubble",
+        "name": "SOAP BUBBLE DREAM",
+        "lamp": "ch3",
+        "image": "art/chapters/bubble.svg",
+        "intro": [
+          "THE BALL IS A BUBBLE",
+          "BOUNCE IT SOFTLY"
+        ],
+        "time": 60,
+        "shotScore": 2000,
+        "award": 30000,
+        "goals": [
+          {
+            "shot": [
+              "drum",
+              "lump",
+              "runL",
+              "runR"
+            ],
+            "count": 5,
+            "say": "BOUNCE THE BUBBLE"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.62,
+            "color": "#b9a8ff"
+          },
+          {
+            "room": {
+              "level": 0.5,
+              "color": "#9f8cff",
+              "haze": 0.25
+            },
+            "sec": 2
+          },
+          {
+            "slow": 0.45,
+            "sec": 2.2
+          },
+          {
+            "part": "drifters",
+            "pose": "dream"
+          },
+          {
+            "ballSave": 2
+          },
+          {
+            "ball": {
+              "size": 1.5,
+              "of": "bubble"
+            },
+            "sec": 1.2
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "drifters",
+            "pose": "rest"
+          }
+        ]
+      },
+      {
+        "id": "closet",
+        "name": "THE WARDROBE",
+        "lamp": "ch4",
+        "image": "art/chapters/closet.svg",
+        "intro": [
+          "IT MAKES YOU SMALL",
+          "OR VERY LARGE"
+        ],
+        "time": 60,
+        "shotScore": 6000,
+        "award": 30000,
+        "goals": [
+          {
+            "shot": [
+              "wardrobe",
+              "drawer"
+            ],
+            "count": 2,
+            "say": "THROUGH THE WARDROBE"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.62,
+            "color": "#b9a8ff"
+          },
+          {
+            "room": {
+              "level": 0.5,
+              "color": "#9f8cff",
+              "haze": 0.25
+            },
+            "sec": 2
+          },
+          {
+            "slow": 0.45,
+            "sec": 2.2
+          },
+          {
+            "part": "drifters",
+            "pose": "dream"
+          },
+          {
+            "ballSave": 2
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "drifters",
+            "pose": "rest"
+          }
+        ]
+      },
+      {
+        "id": "hide",
+        "name": "HIDE AND SEEK",
+        "lamp": "ch5",
+        "image": "art/chapters/hide.svg",
+        "intro": [
+          "THE LUMP IS HIDING",
+          "FIND IT"
+        ],
+        "time": 60,
+        "shotScore": 4000,
+        "award": 30000,
+        "goals": [
+          {
+            "shot": "lump",
+            "count": 3,
+            "say": "FIND THE LUMP"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.62,
+            "color": "#b9a8ff"
+          },
+          {
+            "room": {
+              "level": 0.5,
+              "color": "#9f8cff",
+              "haze": 0.25
+            },
+            "sec": 2
+          },
+          {
+            "slow": 0.45,
+            "sec": 2.2
+          },
+          {
+            "part": "drifters",
+            "pose": "dream"
+          },
+          {
+            "ballSave": 2
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "drifters",
+            "pose": "rest"
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "fight",
+      "name": "PILLOW FIGHT",
+      "lamp": "finale",
+      "image": "art/chapters/fight.svg",
+      "intro": [
+        "THREE SOFT BALLS",
+        "LIT SHOTS ARE JACKPOTS"
+      ],
+      "time": 60,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "drawer",
+          "wardrobe",
+          "runL",
+          "runR",
+          "light"
+        ],
+        "value": 15000,
+        "step": 1000
+      },
+      "onStart": [
+        {
+          "ballSave": 9
+        },
+        {
+          "ball": {
+            "size": 1.2,
+            "of": "rubber"
+          },
+          "sec": 1
+        },
+        {
+          "part": "drifters",
+          "pose": "dream"
+        },
+        {
+          "part": "mobile",
+          "pose": "fast"
+        },
+        {
+          "part": "face",
+          "pose": "open"
+        },
+        {
+          "room": {
+            "level": 1.3,
+            "color": "#ffc98a",
+            "sweep": 0.18,
+            "haze": 0.4
+          },
+          "sec": 1
+        },
+        {
+          "quake": 0.3,
+          "sec": 1
+        }
+      ],
+      "every": {
+        "sec": 6,
+        "do": [
+          [
+            {
+              "sound": "boing"
+            },
+            {
+              "smoke": 0.35,
+              "at": [
+                18,
+                72
+              ],
+              "color": "#fff0dc",
+              "sec": 1
+            }
+          ],
+          [
+            {
+              "flash": "top",
+              "dur": 0.4
+            },
+            {
+              "smoke": 0.35,
+              "at": [
+                34,
+                66
+              ],
+              "color": "#e6dcff",
+              "sec": 1
+            }
+          ]
+        ]
+      },
+      "onEnd": [
+        {
+          "part": "drifters",
+          "pose": "rest"
+        }
+      ]
+    }
+  }
+}

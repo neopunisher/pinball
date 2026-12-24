@@ -1,10 +1,11 @@
 // What guides the ball: the wall around the table, folded steel and bent wire guides, moulded lane guides, posts, swing gates.
 import * as THREE from 'three';
 import { disc, displace, merge, outline, place, plate, rod, spring, sweep, turned } from '../detail.js';
+import { mirror } from '../elements/lasers.js';
 
 const TALL = 3.6; // the outer wall: as high as the cabinet's edge and the toys that stand on it
 const OUTER = new Set(['wallL', 'arc', 'wallR']); // for layouts that do not mark their outer walls
-const KIND = { wood: 'wood', plastic: 'plastic', rubber: 'rubber' };
+const KIND = { wood: 'wood', plastic: 'plastic', rubber: 'rubber', mirror: 'mirror' };
 // Finishes so deep that the outer wall is really built that way, and how fine they need it cut (along, across) in cm: just
 // enough for its outline, the rest is up to the normal map.
 const DEEP = { stone: [0.55, 0.36], brick: [0.45, 0.25], planks: [3, 0.36], shingle: [0.45, 0.3], bark: [0.5, 0.3], crater: [0.6, 0.45] };
@@ -14,14 +15,14 @@ const BOLD = new Set([...Object.keys(DEEP), 'quilt', 'tread']); // patterns too 
 const COVE = [[0.46, 0, 0.04], [0.46, 0.2, 0.06], [0.1, 0.8, 0.5], [0.1, 1.86, 0.4], [0.37, 2.32, 0.05], [0.37, 2.64, 0.2]];
 
 const asked = (view, name) => view.skin.materials[name].finish ?? view.skin.finishes?.[name];
-/** Steel for big pieces: no lighter than a mid grey, satin and hardly aglow, or they would outshine the table. */
+/** Steel for big pieces: satin, hardly aglow and, in this machine's light, no brighter than a mid grey, or they would outshine the table. */
 export function satin(view, name = 'rail') {
   const key = name + '/satin';
   if (!view.stocks.has(key)) {
     const s = view.skin.materials[name];
     const own = asked(view, name);
     const color = new THREE.Color(s.color);
-    color.multiplyScalar(Math.min(1, 0.25 / Math.max(color.r, color.g, color.b)));
+    color.multiplyScalar(Math.min(1, 0.4 / ((view.skin.lighting.key.intensity || 1) * view.exposure * Math.max(color.r, color.g, color.b))));
     view.stocks.set(key, view.mat({ ...s, color, finish: own === undefined || BOLD.has(own) ? 'brushed' : own, roughness: Math.max(0.6, s.roughness ?? 0), emissiveIntensity: (s.emissiveIntensity ?? 0.5) * 0.08 }));
   }
   return view.stocks.get(key);
@@ -135,7 +136,10 @@ function sheet(view, pts) {
   meet(view, pts, -0.05);
   const bent = pts.flatMap((p, i) => {
     if (!i || i === pts.length - 1) return [p];
-    const [a, b] = [pts[i - 1], pts[i + 1]].map((q) => p.clone().add(q.clone().sub(p).setLength(Math.min(0.4, q.distanceTo(p) / 2))));
+    const [to, on] = [pts[i - 1], pts[i + 1]].map((q) => q.clone().sub(p));
+    if (to.angleTo(on) < Math.PI / 3) return [p]; // it turns back: no fold is that sharp, two sheets meet there
+    const wide = to.angleTo(on) < 1.9 && s * (on.x * to.z - on.z * to.x) > 0 ? 0.75 : 0.4; // the flange has to go round inside a sharp fold
+    const [a, b] = [to, on].map((d) => p.clone().add(d.setLength(Math.min(wide, d.length() / 2))));
     return new THREE.QuadraticBezierCurve3(a, p, b).getPoints(3);
   });
   view.still(sweep([[-0.06, 0], [0.06, 0], [0.06, 2.3, 0.04], [0.42, 2.3], [0.42, 2.42], [-0.06, 2.42, 0.14]].map(([x, y, f]) => [s * x, y, f]), bent, { round: 0.05, steps: 2 }), steel);
@@ -221,6 +225,7 @@ export default {
       else if (kind === 'sheet') sheet(view, pts);
       else if (kind === 'wire') wire(view, pts, view.stock('rail', 'chrome'));
       else if (kind === 'rubber') wire(view, pts, view.stock('rubber'));
+      else if (kind === 'mirror') mirror(view, pts);
       else coved(view, pts, kind === 'wood' ? wood : view.stock('plastic'));
     }
     for (const p of view.layout.posts) post(view, p);

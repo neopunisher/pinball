@@ -15,8 +15,8 @@ export default async function jumps(check, { bench, run }) {
   const one = (more = {}, rest = {}, seed) => bench({ jumps: [{ id: 'j', x: X, y: Y, ...more }], ...rest }, { seed });
   const basket = { basket: { x: X, y: LIP + 25 } };
 
-  // --- up the wedge the ball pays for its height out of what it rolls with, and from the lip on it is a thrown stone:
-  // v² = v0² - 10/7 g h, then up at the wedge's slope and down at g
+  // --- up the wedge the ball pays for its height out of what it rolls with, v² = v0² - 10/7 g h, and from the lip on it is
+  // a thrown stone: up at the wedge's slope and down at g
   const steep = (h, len) => ({ cos: len / Math.hypot(h, len), sin: h / Math.hypot(h, len) });
   for (const [v, more] of [[120, {}], [200, {}], [280, {}], [200, { h: 1.5, len: 7 }]]) {
     const w = one(more);
@@ -26,8 +26,10 @@ export default async function jumps(check, { bench, run }) {
     for (let i = 0; i < 900 && !w.count('jump'); i++) { w.ph.substep(w.ph.h); if (b.y > Y + len) up ??= { v: b.vy, z: b.vz }; }
     const j = w.log.find((e) => e.n === 'jump');
     const { cos, sin } = steep(h, len);
-    const vh = Math.sqrt(v * v - (10 / 7) * (DOWN * h + SLOPE * (len + 1)));
-    const vz = (vh * sin) / cos;
+    // at the foot it runs into the wedge and keeps only the part of its speed that goes up along it; its spin keeps all
+    const along = Math.sqrt(((v * (5 * cos + 2)) / 7) ** 2 - (10 / 7) * (DOWN * h + SLOPE * (len + 1)));
+    const vh = along * cos;
+    const vz = along * sin;
     const secs = (vz + Math.sqrt(vz * vz + 2 * DOWN * h)) / DOWN;
     const ahead = (1.35 * h) / Math.hypot(h, len); // it takes off when the point where it touches, this far ahead of it, is at the lip
     const dist = vh * secs - (SLOPE * secs * secs) / 2 - ahead;
@@ -66,6 +68,7 @@ export default async function jumps(check, { bench, run }) {
       }
     }
     check('whichever way it points', !through, through);
+    honest(check, { bench }, { jumps: [{ id: 'j', x: X, y: 56, h: 3.4 }] }, { x: X, y: 59, r: 5 });
     const left = [];
     for (const [x, y] of [[0, 1.6], [0.02, 1.6], [1, 1.5], [-1.5, 1.4], [2.5, 1.2], [3.9, -2], [-3.9, -5], [0, -3], [1, -7.6]]) {
       const w = one();
@@ -76,12 +79,24 @@ export default async function jumps(check, { bench, run }) {
     check('a ball set down against it rolls off', !left.length, left.join(' '));
   }
 
+  {
+    const left = [];
+    for (const from of [[43, 24.2, 0, 0], [42.9, 28.55, 30, -160]]) { // the second comes in over its edge
+      const { ph } = bench({ slings: [{ id: 's', mat: 'rubber', tri: [[44.8, 32], [44.8, 24], [39.4, 18.93]], points: 10 }] });
+      const b = ph.spawnBall(...from);
+      b.z = b.r + 7;
+      run(ph, 4, () => b.y > 14);
+      if (b.y > 14) left.push(`${f1(b.x)}, ${f1(b.y)}`);
+    }
+    check('and one that comes down on a sling rolls off that', !left.length, `at ${left.join(' and ')} after 4 s`);
+  }
+
   // --- the basket
   {
     const shoot = (v, more = {}, rest = {}, side = 0) => { const w = one({ ...basket, ...more }, rest); w.b = w.ph.spawnBall(X + 0.2 + side, Y - 1, 0, v); run(w.ph, 1.5, () => w.b.alive); return w; };
     const hits = [];
     for (let v = 140; v <= 380; v += 10) if (shoot(v).count('basket')) hits.push(v);
-    check('it takes what comes at some 200 to 300 cm/s', hits.length >= 7 && hits[0] >= 180 && hits.at(-1) <= 330, `scores at ${hits.join(' ')}`);
+    check('it takes what comes at some 210 to 340 cm/s', hits.length >= 12 && Math.abs(hits[0] - 210) <= 10 && Math.abs(hits.at(-1) - 340) <= 10, `scores at ${hits.join(' ')}`);
     const w = shoot(240);
     const [b, j] = ['basket', 'jump'].map((n) => w.log.find((e) => e.n === n));
     check('the ball falls through it, once, and lands below', w.count('basket') === 1 && b?.ball === w.b && b.id === 'j' && b.x === X && Math.abs(j?.y - b.y) < 6 && j.t > b.t && j.t - b.t < 0.3, `on the playfield ${(j.t - b.t).toFixed(2)} s after the hoop`);
@@ -135,9 +150,13 @@ export default async function jumps(check, { bench, run }) {
   const to = { basket: { x: X, y: 62 }, to: 't' };
   check('it names what is wrong with a jump', says({}, null) && says({ x: undefined }, /needs x and y/) && says({ w: 2.5 }, /w must be between 3\.2/) && says({ w: '5' }, /w must be/) && says({ h: 4 }, /too steep/)
     && says({ angleDeg: 0 }, /come to rest/) && says({ angleDeg: 270 }, /come to rest/) && says({ angleDeg: 12 }, null) && says({ angleDeg: 100 }, null) && says({ x: 4, y: 46 }, /between it and "wallL"/) && says({ x: 5.6, y: 46 }, null)
-    && says(at(30, 62), /in line/) && says(at(X, 40), /in line/) && says({ basket: { x: X, y: 62, r: 1.5 } }, /does not fit/) && says(at(X, 62, 2), /run into its basket/) && !says(at(X, 62, 0.5), /undefined/) && says(at(X, 62, 7), /too high/)
+    && says(at(30, 62), /in line/) && says(at(X, 40), /in line/) && says({ basket: { x: X, y: 62, r: 1.5 } }, /does not fit/) && says({ basket: { x: X, y: 62, points: '5000' } }, /points must be numbers/) && says(at(X, 62, 2), /run into its basket/) && !says(at(X, 62, 0.5), /undefined/) && says(at(X, 62, 7), /too high/)
     && says(to, /unknown ramp "t"/) && says({ to: 't' }, /needs a basket/, ride(X, 62, -4)) && says(to, /right under/, ride(30, 62, -4)) && says(to, null, ride(X, 62, -4)));
 
+  // the ball that lies between it and the tube of another one's basket
+  const next = { id: 'k', x: X, y: 53.5, w: 6.6, h: 2.1, basket: { x: X, y: 82, r: 3.7, z: 3.2 } };
+  const beside = (other) => { try { benchLayout({ jumps: [{ id: 'j', x: 20.4, y: 84.2, angleDeg: 114, w: 6.4, len: 5.2, h: 2.6 }, other], ramps: ride(X, 82, -4) }); return ''; } catch (e) { return e.message; } };
+  check('and that a ball comes to rest between it and the basket of another one', /jumps "j": .*between it and "k"/.test(beside({ ...next, to: 't' })) && !/come to rest/.test(beside({ ...next, y: 40, basket: { ...next.basket, y: 70 } })), beside({ ...next, to: 't' }));
   anew(check, { bench }, 'jumps', { x: X, y: Y });
   heard(check, part, [['jump', { dist: 40, secs: 0.2 }], ['basket', {}]]);
   soak(check, { bench, run }, {

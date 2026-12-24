@@ -1,0 +1,345 @@
+{
+  "howTo": [
+    "The platform (right) starts a chapter.",
+    "Couplings and signals light the next.",
+    "All 3 couplings open the mail car.",
+    "Five chapters lead to the Last Station."
+  ],
+  "game": {
+    "balls": 3,
+    "replay": 420000,
+    "skill": {
+      "top1": 5000,
+      "top2": 25000,
+      "top3": 10000
+    }
+  },
+  "shots": {
+    "board": {
+      "on": "ramp",
+      "id": "west",
+      "phase": "exit",
+      "lamp": "shotBoard",
+      "name": "ALL ABOARD"
+    },
+    "roofs": {
+      "on": "ramp",
+      "id": "east",
+      "phase": "exit",
+      "lamp": "shotRoofs",
+      "name": "OVER THE ROOFS"
+    },
+    "line": {
+      "on": "spinner",
+      "lamp": "shotLine",
+      "name": "MAIN LINE"
+    },
+    "engine": {
+      "on": "bash",
+      "id": "engine",
+      "lamp": "shotEngine",
+      "name": "ENGINE"
+    },
+    "platform": {
+      "on": "hole",
+      "id": "scoop",
+      "lamp": "shotPlatform",
+      "name": "PLATFORM"
+    },
+    "safe": {
+      "on": "vari",
+      "lamp": "shotSafe",
+      "name": "THE SAFE"
+    },
+    "coupling": {
+      "on": "drop",
+      "lamp": "shotDrops",
+      "name": "COUPLINGS"
+    },
+    "signal": {
+      "on": "standup",
+      "name": "THE SIGNALS"
+    },
+    "mail": {
+      "on": "lock",
+      "phase": "keep",
+      "name": "THE MAIL CAR"
+    }
+  },
+  "story": {
+    "name": "The Night Express",
+    "description": "The platform starts a chapter. Two hits on the couplings or the signals light the next one. Play all five to reach the Last Station.",
+    "start": "platform",
+    "qualify": {
+      "shot": [
+        "coupling",
+        "signal"
+      ],
+      "count": 2,
+      "say": "THE PLATFORM IS LIT"
+    },
+    "chapters": [
+      {
+        "id": "board",
+        "name": "BOARD THE TRAIN",
+        "lamp": "ch1",
+        "image": "art/chapters/board.svg",
+        "intro": [
+          "IT IS LEAVING",
+          "RUN THEN JUMP ON"
+        ],
+        "time": 60,
+        "shotScore": 3000,
+        "award": 40000,
+        "goals": [
+          {
+            "shot": "line",
+            "count": 5,
+            "say": "RUN ALONG THE MAIN LINE"
+          },
+          {
+            "shot": "board",
+            "count": 1,
+            "say": "JUMP ON: LEFT RAMP"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.55,
+            "color": "#ffcf8a"
+          },
+          {
+            "sound": "whistle"
+          }
+        ]
+      },
+      {
+        "id": "wagon",
+        "name": "UNCOUPLE THE WAGON",
+        "lamp": "ch2",
+        "image": "art/chapters/wagon.svg",
+        "intro": [
+          "SPLIT THE TRAIN",
+          "COUPLINGS AND SIGNALS"
+        ],
+        "time": 55,
+        "shotScore": 4000,
+        "award": 45000,
+        "goals": [
+          {
+            "shot": "coupling",
+            "count": 2,
+            "say": "KNOCK OUT THE COUPLINGS"
+          },
+          {
+            "shot": "signal",
+            "count": 1,
+            "say": "STOP IT: SIGNALS ON THE LEFT"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.5,
+            "color": "#ff7a5a"
+          }
+        ],
+        "onShot": {
+          "coupling": [
+            {
+              "shake": 0.8
+            },
+            {
+              "sound": "clank"
+            }
+          ]
+        },
+        "onComplete": [
+          {
+            "sound": "steam"
+          }
+        ]
+      },
+      {
+        "id": "safe",
+        "name": "CRACK THE SAFE",
+        "lamp": "ch3",
+        "image": "art/chapters/safe.svg",
+        "intro": [
+          "TURN THE DIAL: SPINNER",
+          "UPPER FLIPPER TO THE SAFE"
+        ],
+        "time": 60,
+        "shotScore": 3000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": "line",
+            "count": 5,
+            "say": "TURN THE DIAL: MAIN LINE"
+          },
+          {
+            "shot": [
+              "safe",
+              "mail"
+            ],
+            "count": 1,
+            "say": "NOW THE SAFE"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.35,
+            "color": "#ffe08a"
+          }
+        ],
+        "onComplete": [
+          {
+            "extraBall": true
+          }
+        ]
+      },
+      {
+        "id": "roofs",
+        "name": "OVER THE ROOFS",
+        "lamp": "ch4",
+        "image": "art/chapters/roofs.svg",
+        "intro": [
+          "THEY ARE AFTER YOU",
+          "BOTH RAMPS"
+        ],
+        "time": 60,
+        "shotScore": 6000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": "roofs",
+            "count": 1,
+            "say": "RIGHT RAMP"
+          },
+          {
+            "shot": "board",
+            "count": 1,
+            "say": "LEFT RAMP"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.4,
+            "color": "#9fd8ff"
+          }
+        ],
+        "every": {
+          "sec": 7,
+          "do": [
+            {
+              "sound": "whistle"
+            }
+          ]
+        }
+      },
+      {
+        "id": "tunnel",
+        "name": "THE TUNNEL",
+        "lamp": "ch5",
+        "image": "art/chapters/tunnel.svg",
+        "intro": [
+          "LIGHTS OUT",
+          "MAIN LINE AND ENGINE"
+        ],
+        "time": 50,
+        "shotScore": 1000,
+        "award": 55000,
+        "goals": [
+          {
+            "shot": "line",
+            "count": 8,
+            "say": "RACE THE MAIN LINE"
+          },
+          {
+            "shot": "engine",
+            "count": 2,
+            "say": "STOKE THE ENGINE"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.18,
+            "color": "#e0342b"
+          },
+          {
+            "sound": "whistle"
+          }
+        ],
+        "every": {
+          "sec": 5,
+          "do": [
+            {
+              "flash": "mid",
+              "dur": 0.4
+            }
+          ]
+        }
+      }
+    ],
+    "finale": {
+      "id": "station",
+      "name": "THE LAST STATION",
+      "lamp": "finale",
+      "image": "art/chapters/station.svg",
+      "intro": [
+        "THREE BALLS NO BRAKES",
+        "LIT SHOTS ARE JACKPOTS"
+      ],
+      "time": 60,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "board",
+          "roofs",
+          "engine",
+          "platform",
+          "safe"
+        ],
+        "value": 10000,
+        "step": 800
+      },
+      "onStart": [
+        {
+          "gi": 0.6,
+          "color": "#ffd9a0"
+        },
+        {
+          "sound": "whistle"
+        },
+        {
+          "ballSave": 14
+        }
+      ],
+      "every": {
+        "sec": 4,
+        "do": [
+          [
+            {
+              "flash": "all",
+              "dur": 0.3
+            },
+            {
+              "sound": "steam"
+            }
+          ],
+          [
+            {
+              "flash": "mid",
+              "dur": 0.4
+            }
+          ]
+        ]
+      },
+      "onEnd": [
+        {
+          "gi": 1
+        }
+      ]
+    }
+  }
+}

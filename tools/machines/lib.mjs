@@ -113,19 +113,19 @@ export function layoutA({ flip = false, colors, toy, bumpers }) {
   const pt = ([x, y]) => [X(x), y];
   t.walls.push(
     { id: 'orbitWall', mat: 'metal', style: 'wire', pts: [[45.2, 55], [45.2, 67.5]].map(pt) },
-    { id: 'rampGuideA', mat: 'metal', pts: [[29.4, 50], [31.2, 55.5], [32, 65]].map(pt) },
+    { id: 'rampGuideA', mat: 'metal', pts: [[31, 50], [32.4, 55.5], [32.6, 65]].map(pt) },
     { id: 'rampGuideB', mat: 'metal', pts: [[37.6, 50.5], [36.9, 55.5], [36.9, 65.8]].map(pt) }, // ends under the backstop: a tip above it would hold a ball
     { id: 'scoopGuideA', mat: 'metal', pts: [[37.6, 50.5], [38.9, 58.5], [38.9, 66.2]].map(pt) }, // narrows, so that whatever goes in ends up in the hole
     { id: 'scoopGuideB', mat: 'metal', pts: [[45.2, 55], [43.6, 60], [43.6, 67.1]].map(pt) },
-    { id: 'backstop', mat: 'metal', pts: [[32, 65], [45.2, 67.5]].map(pt) },
+    { id: 'backstop', mat: 'metal', pts: [[32.6, 65], [45.2, 67.5]].map(pt) },
     { id: 'flipGuide', mat: 'metal', pts: [[0, 65.5], [2.2, 61.5]].map(pt) }, // or a ball rests between the side wall and the upper flipper
   );
-  t.posts.push({ id: 'gp1', x: X(29.4), y: 50, r: 0.5, mat: 'metal' }, { id: 'gp2', x: X(37.6), y: 50.5, r: 0.5, mat: 'metal' }, { id: 'gp3', x: X(45.2), y: 55, r: 0.5, mat: 'metal' });
+  t.posts.push({ id: 'gp1', x: X(31), y: 50, r: 0.5, mat: 'metal' }, { id: 'gp2', x: X(37.6), y: 50.5, r: 0.5, mat: 'metal' }, { id: 'gp3', x: X(45.2), y: 55, r: 0.5, mat: 'metal' });
   t.flippers.push({ id: 'flipU', x: X(1.6), y: 60, len: 6.6, rBase: 1.5, rTip: 0.9, restDeg: -29.8, upDeg: 29.8, dir: flip ? -1 : 1, key: flip ? 'right' : 'left', power: 0.92 });
   [[41.5, 44.9], [45.7, 49.1], [49.9, 53.3]].forEach(([a, b], i) => t.drops.push({ id: 'd' + (i + 1), bank: 'A', a: [X(1), a], b: [X(1), b], points: 250 }));
   t.standups.push({ id: 'st1', a: [X(51.2), 40], b: [X(51.2), 44.2], mat: 'plastic', points: 500 }, { id: 'st2', a: [X(51.2), 45.8], b: [X(51.2), 50], mat: 'plastic', points: 500 });
   for (const [i, [x, y]] of (bumpers || [[17, 84], [31, 82.5], [23.5, 75.5]]).entries()) t.bumpers.push({ id: 'b' + (i + 1), x: X(x), y, r: 2.8, points: 100 });
-  t.kickers.push({ id: 'saucer', x: X(42), y: 79, r: 2.5, hold: 0.9, eject: { angleDeg: A(190.7), speed: 180, spread: 0.1 } });
+  t.kickers.push({ id: 'saucer', x: X(42), y: 79, r: 2.5, hold: 0.9, eject: { angleDeg: A(200.7), speed: 180, spread: 0.1 } });
   t.spinners.push({ id: 'spin1', x: X(48.6), y: 62, w: 5.4, h: 2.2, lamp: 'spin' });
   t.holes.push({ id: 'scoop', x: X(41.2), y: 61.8, r: 2.5, to: 'tunnel', points: 1500 });
   const tun = [[41.2, 61.8, -4.4], [37, 51, -4.6], [25, 45, -4.6], [11, 53, -4.6], [4.4, 64, -4.4], [4.4, 67, -4.3]].map(([x, y, z]) => [X(x), y, z]);
@@ -134,7 +134,7 @@ export function layoutA({ flip = false, colors, toy, bumpers }) {
     id: 'ramp',
     entry: { x: X(34.2), y: 56.5, r: 2.4, minSpeed: 30 },
     width: 4.6,
-    path: [[34.1, 55, 0.15], [34.4, 60, 0.9], [35.2, 66, 2.9], [35.8, 73, 5.2], [34.6, 82, 6.8], [30, 89.5, 7.4], [22, 92.5, 7.2], [13, 90.5, 6.6], [6.5, 84, 6.2], [3.6, 74, 5.8], [3.2, 60, 5], [3.2, 48, 4.2], [3.7, 40, 3.7], [5.2, 35.5, 3.4], [5.2, 33.5, 3.2]].map(([x, y, z]) => [X(x), y, z]), // it ends high enough for a ball to roll by underneath
+    path: [[34.1, 55, 0.15], [34.4, 60, 0.9], [35.2, 66, 2.9], [35.8, 73, 5.2], [34.6, 82, 6.8], [30, 89.5, 7.4], [22, 92.5, 7.2], [13, 90.5, 6.6], [6.5, 84, 6.2], [3.6, 74, 5.8], [3.2, 60, 5], [3.2, 48, 4.2], [3.7, 42, 3.7], [5.2, 38.5, 3.4], [5.2, 36.5, 3.2]].map(([x, y, z]) => [X(x), y, z]), // it ends high enough for a ball to roll by underneath
     styles: [[0, 'ramp'], [5, 'wire']],
     exit: { maxSpeed: 85, spread: 4 },
   });
@@ -173,7 +173,7 @@ export function layoutB({ flip = false, colors, bumpers, center, toys, magnet, w
   t.spinners.push({ id: 'spin1', x: X(48.6), y: 64, w: 5.4, h: 2.2, lamp: 'spin' });
   t.ramps.push({
     id: 'ramp',
-    entry: { x: X(3.4), y: 66, r: 2.6, minSpeed: 40 },
+    entry: { x: X(3.4), y: 66, r: 2.6, minSpeed: 8 },
     width: 4.2,
     path: [[3.4, 64, 0.6], [4.5, 70, 1.8], [8, 80, 4.5], [16, 87, 6.8], [26, 89.5, 7.6], [36, 88, 6.8], [44, 83, 5.2], [47.4, 77.5, 4.2], [47.6, 72, 3.3]].map(([x, y, z]) => [X(x), y, z]),
     styles: wire ? [[0, 'ramp'], [3, 'wire']] : [[0, 'ramp']],

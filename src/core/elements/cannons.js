@@ -197,9 +197,11 @@ export default {
     // a boom from the bottom of the cabinet: the crack of the coil, the blast, and the rumble that follows it
     cannonFire: (a) => {
       a.coil({ gain: 0.3, f: 90, dur: 0.12, clack: 1200, buzz: 0 });
-      a.tone({ f: 92, f2: 34, dur: 0.55, gain: 0.42, body: 1 });
-      a.noise({ dur: 0.2, gain: 0.5, type: 'lowpass', f: 2600, f2: 240, q: 0.7, body: 0.7 });
-      a.noise({ dur: 0.75, gain: 0.2, type: 'lowpass', f: 420, f2: 90, a: 0.05, t: 0.06, body: 1 });
+      a.tone({ f: 92, f2: 34, dur: 0.5, gain: 0.26, body: 0.5 });
+      a.tone({ type: 'triangle', f: 330, f2: 90, dur: 0.3, gain: 0.45, body: 0.7 });
+      a.noise({ dur: 0.3, gain: 0.6, type: 'lowpass', f: 3000, f2: 400, q: 0.7, body: 0.4 });
+      a.noise({ dur: 0.1, gain: 0.6, f: 1300, q: 0.7, body: 0.4 });
+      a.noise({ dur: 0.9, gain: 0.35, type: 'lowpass', f: 900, f2: 200, a: 0.05, t: 0.06, body: 0.6 });
     },
   },
 };

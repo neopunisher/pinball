@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "prism-palace",
+  "name": "Prism Palace",
+  "version": "1.0.0",
+  "order": 130,
+  "theme": "future",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "A palace of glass and light at night. Turn the beams on to their crystals with mirrors, open the wall of light, and win five colours. Each one you win becomes the string of a harp that the ball plays.",
+  "plugins": [
+    "plugins/light.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

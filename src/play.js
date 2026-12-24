@@ -39,6 +39,7 @@ export async function boot(id) {
 
   const view = new View(document.getElementById('stage'), { game, physics, lamps, layout, bus });
   view.getImage = machine.image;
+  view.rules = rules; // what they turn balls into, see render/ball.js
   for (const k of ['bloom', 'shadows', 'reflections', 'glass', 'smooth', 'pbr']) if (prefs[k] != null) view.quality[k] = prefs[k];
   if (prefs.texRes) view.quality.texRes = prefs.texRes;
   if (prefs.dpr) view.quality.dpr = prefs.dpr;
@@ -90,19 +91,18 @@ export async function boot(id) {
     // while a drain replay runs the table holds still: only the picture moves
     if (!view.replay) {
       physics.step(dt - done);
-      game.update(dt);
       bus.emit('frame', { dt, t: game.t });
     }
     view.update(dt);
   }
   function draw() {
     ui.paint();
-    view.render();
+    if (!ui.waits) view.render();
   }
 
   let last = 0;
   function frame(now) {
-    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+    const dt = last ? Math.min(0.3, (now - last) / 1000) : 0;
     last = now;
     controls.poll(dt);
     if (ui.still) view.updateCamera(dt); else tick(dt, now - dt * 1000);
@@ -117,9 +117,12 @@ export async function boot(id) {
   }
 
   // the first picture takes a moment: only then is there something to play with
-  advance(1 / 60);
+  tick(1 / 60);
+  await view.warm();
+  draw();
   document.body.classList.add('playing');
   requestAnimationFrame(frame);
+  ui.greet();
 
   // handy for debugging / automated checks
   window.__pinball = { advance, tick, bus, game, physics, view, audio, plugins, lamps, layout, machine, ui, controls, applySkin, selfTest: () => selfTest(AudioEngine), verify: () => import('./dev/verify.js').then((m) => m.run(window.__pinball)) };

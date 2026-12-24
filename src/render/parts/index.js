@@ -20,8 +20,9 @@ import flashers from './flashers.js';
 import toys from './toys.js';
 import lamps from './lamps.js';
 import ramps from './ramps.js';
+import flights from './flights.js';
 import plunger from './plunger.js';
 import apron from './apron.js';
 import cabinet from './cabinet.js';
 
-export const PARTS = [playfield, walls, bumpers, slings, flippers, targets, spinners, holes, magnets, flashers, toys, lamps, ramps, plunger, apron, cabinet];
+export const PARTS = [playfield, walls, bumpers, slings, flippers, targets, spinners, holes, magnets, flashers, toys, lamps, ramps, flights, plunger, apron, cabinet];

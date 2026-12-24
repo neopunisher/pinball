@@ -1,0 +1,402 @@
+{
+  "howTo": [
+    "Bumpers raise the pressure.",
+    "The crater vents it: high pays more.",
+    "It also starts a chapter when lit.",
+    "After five chapters she blows."
+  ],
+  "game": {
+    "balls": 3,
+    "extraBalls": 1,
+    "replay": 1200000,
+    "skill": {
+      "top1": 5000,
+      "top2": 25000,
+      "top3": 10000
+    }
+  },
+  "shots": {
+    "crater": {
+      "on": "bowl",
+      "phase": "drop",
+      "lamp": "shotCrater",
+      "name": "INTO THE CRATER"
+    },
+    "ramp": {
+      "on": "ramp",
+      "id": "ramp",
+      "phase": "exit",
+      "lamp": "shotRamp",
+      "name": "ROUND THE RIM"
+    },
+    "orbit": {
+      "on": "spinner",
+      "lamp": "shotOrbit",
+      "name": "SHORE ROAD"
+    },
+    "quake": {
+      "on": "captive",
+      "id": "quake",
+      "lamp": "shotQuake",
+      "name": "SEISMOGRAPH"
+    },
+    "boat": {
+      "on": "mover",
+      "id": "boat",
+      "lamp": "shotBoat",
+      "name": "THE CANOE"
+    },
+    "vent": {
+      "on": "standup",
+      "lamp": "shotVent",
+      "name": "STEAM VENT"
+    },
+    "leap": {
+      "on": "basket",
+      "name": "OVER THE LAVA"
+    },
+    "bumper": {
+      "on": "bumper",
+      "name": "PRESSURE"
+    }
+  },
+  "story": {
+    "name": "Last Hours",
+    "description": "Drop the ball in the crater to start a chapter. Three hits on the seismograph, the canoe or a steam vent light the next. After five chapters the mountain goes up.",
+    "start": "crater",
+    "qualify": {
+      "shot": [
+        "quake",
+        "boat",
+        "vent"
+      ],
+      "count": 3,
+      "say": "THE CRATER IS LIT"
+    },
+    "chapters": [
+      {
+        "id": "tremors",
+        "name": "TREMORS",
+        "lamp": "ch1",
+        "image": "art/chapters/tremors.svg",
+        "intro": [
+          "THE NEEDLE JUMPS",
+          "HIT THE SEISMOGRAPH"
+        ],
+        "time": 50,
+        "shotScore": 5000,
+        "award": 45000,
+        "goals": [
+          {
+            "shot": "quake",
+            "count": 2,
+            "say": "HIT THE SEISMOGRAPH"
+          }
+        ],
+        "onStart": [
+          {
+            "quake": 0.7,
+            "sec": 1.5
+          },
+          {
+            "sound": "rumble"
+          },
+          {
+            "gi": 0.5,
+            "color": "#ff8fb0"
+          }
+        ],
+        "onShot": {
+          "quake": [
+            {
+              "quake": 0.8,
+              "sec": 1
+            },
+            {
+              "sound": "rumble"
+            }
+          ]
+        },
+        "every": {
+          "sec": 9,
+          "do": [
+            {
+              "sound": "rumble"
+            },
+            {
+              "shake": 0.8
+            }
+          ]
+        }
+      },
+      {
+        "id": "ash",
+        "name": "ASH FALL",
+        "lamp": "ch2",
+        "image": "art/chapters/ash.svg",
+        "intro": [
+          "THE SKY GOES DARK",
+          "RUN THE SHORE ROAD"
+        ],
+        "time": 55,
+        "shotScore": 600,
+        "award": 40000,
+        "goals": [
+          {
+            "shot": "orbit",
+            "count": 7,
+            "say": "RUN THE SHORE ROAD"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.5,
+            "color": "#b8c4d0"
+          },
+          {
+            "room": {
+              "color": "#8a8f98",
+              "level": 0.5,
+              "haze": 0.5
+            }
+          },
+          {
+            "smoke": 1,
+            "color": "#8c8a8c",
+            "sec": 3
+          }
+        ],
+        "onComplete": [
+          {
+            "extraBall": true
+          }
+        ],
+        "every": {
+          "sec": 8,
+          "do": [
+            {
+              "smoke": 0.7,
+              "color": "#8c8a8c",
+              "sec": 2
+            }
+          ]
+        },
+        "onEnd": [
+          {
+            "room": null
+          }
+        ]
+      },
+      {
+        "id": "boats",
+        "name": "TO THE BOATS",
+        "lamp": "ch3",
+        "image": "art/chapters/boats.svg",
+        "intro": [
+          "EVERYBODY ABOARD",
+          "HIT THE CANOE"
+        ],
+        "time": 55,
+        "shotScore": 5000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": "boat",
+            "count": 3,
+            "say": "FILL THE CANOE"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "boat",
+            "on": true
+          },
+          {
+            "gi": 0.6,
+            "color": "#2fe0cf"
+          },
+          {
+            "sound": "conch"
+          }
+        ],
+        "onShot": {
+          "boat": [
+            {
+              "sound": "conch"
+            }
+          ]
+        },
+        "onEnd": [
+          {
+            "part": "boat",
+            "on": false
+          }
+        ]
+      },
+      {
+        "id": "flood",
+        "name": "THE LAVA FLOOD",
+        "lamp": "ch4",
+        "image": "art/chapters/flood.svg",
+        "intro": [
+          "LAVA CLOSES THE ROAD",
+          "JUMP OVER IT"
+        ],
+        "time": 55,
+        "shotScore": 10000,
+        "award": 80000,
+        "goals": [
+          {
+            "shot": "leap",
+            "count": 1,
+            "say": "JUMP OVER THE LAVA"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "lava",
+            "on": true
+          },
+          {
+            "part": "leap",
+            "on": true
+          },
+          {
+            "gi": 0.4,
+            "color": "#ff4a12"
+          },
+          {
+            "sound": "rumble"
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "lava",
+            "on": false
+          },
+          {
+            "part": "leap",
+            "on": false
+          }
+        ]
+      },
+      {
+        "id": "rim",
+        "name": "HIGH GROUND",
+        "lamp": "ch5",
+        "image": "art/chapters/rim.svg",
+        "intro": [
+          "THE BRIDGE STILL STANDS",
+          "ROUND THE RIM"
+        ],
+        "time": 60,
+        "shotScore": 7000,
+        "award": 70000,
+        "goals": [
+          {
+            "shot": "ramp",
+            "count": 1,
+            "say": "ROUND THE RIM"
+          },
+          {
+            "shot": [
+              "quake",
+              "vent",
+              "boat"
+            ],
+            "count": 2,
+            "say": "WARN THE VILLAGE"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.5,
+            "color": "#7dff8a"
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "eruption",
+      "name": "ERUPTION",
+      "lamp": "finale",
+      "image": "art/chapters/eruption.svg",
+      "intro": [
+        "THE MOUNTAIN GOES UP",
+        "LIT SHOTS ARE JACKPOTS"
+      ],
+      "time": 60,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "crater",
+          "ramp",
+          "quake",
+          "orbit",
+          "boat"
+        ],
+        "value": 6000,
+        "step": 300
+      },
+      "onStart": [
+        {
+          "quake": 1,
+          "sec": 2.5
+        },
+        {
+          "sound": "blast"
+        },
+        {
+          "ballSave": 8
+        },
+        {
+          "gi": 0.55,
+          "color": "#ff3a12"
+        },
+        {
+          "room": {
+            "color": "#ff4a1a",
+            "level": 0.9,
+            "sweep": 0.4
+          }
+        }
+      ],
+      "every": {
+        "sec": 4,
+        "do": [
+          [
+            {
+              "flash": "all",
+              "dur": 0.4
+            },
+            {
+              "sound": "rumble"
+            }
+          ],
+          [
+            {
+              "smoke": 0.6,
+              "at": "crater",
+              "color": "#a08c84",
+              "hot": 1,
+              "r": 3,
+              "z": 6,
+              "sec": 2
+            },
+            {
+              "shake": 0.8
+            }
+          ]
+        ]
+      },
+      "onEnd": [
+        {
+          "gi": 1
+        },
+        {
+          "room": null
+        }
+      ]
+    }
+  }
+}

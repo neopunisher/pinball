@@ -1,0 +1,583 @@
+{
+  "howTo": [
+    "Mirrors turn the beam to its crystal.",
+    "That opens the door: shoot the heart.",
+    "Three beams crossed play a chord.",
+    "Five colours won make white light."
+  ],
+  "game": {
+    "balls": 3,
+    "extraBalls": 1,
+    "replay": 500000,
+    "skill": {
+      "top1": 10000,
+      "top2": 25000,
+      "top3": 5000
+    }
+  },
+  "shots": {
+    "heart": {
+      "on": "kicker",
+      "id": "heart",
+      "lamp": "shotHeart",
+      "name": "THE HEART"
+    },
+    "ramp": {
+      "on": "ramp",
+      "id": "ramp",
+      "phase": "exit",
+      "lamp": "shotRamp",
+      "name": "GLASS STAIRS"
+    },
+    "bridge": {
+      "on": "ramp",
+      "id": "bridge",
+      "phase": "exit",
+      "lamp": "shotBridge",
+      "name": "LIGHT BRIDGE"
+    },
+    "orbitL": {
+      "on": "rollover",
+      "id": "orbL",
+      "lamp": "shotOrbitL",
+      "name": "WEST HALL"
+    },
+    "orbitR": {
+      "on": "spinner",
+      "lamp": "shotOrbitR",
+      "name": "EAST HALL"
+    },
+    "mirrorL": {
+      "on": "standup",
+      "id": "mirL",
+      "lamp": "mirrorL",
+      "name": "MIRROR"
+    },
+    "mirrorR": {
+      "on": "standup",
+      "id": "mirR",
+      "lamp": "mirrorR",
+      "name": "MIRROR"
+    },
+    "bumper": {
+      "on": "bumper",
+      "name": "THE ROOF"
+    },
+    "knock": {
+      "on": "shield",
+      "id": "door",
+      "phase": "hit",
+      "name": "KNOCK"
+    },
+    "redCut": {
+      "on": "laser",
+      "id": "red",
+      "phase": "cut",
+      "name": "BREAK THE RED BEAM"
+    },
+    "breakA": {
+      "on": "shield",
+      "id": "wallA",
+      "phase": "hit",
+      "lamp": "shotRamp"
+    },
+    "breakB": {
+      "on": "shield",
+      "id": "wallB",
+      "phase": "hit",
+      "lamp": "shotBridge"
+    }
+  },
+  "story": {
+    "name": "Five Colours",
+    "description": "Shoot the heart when its door is open to start a colour. Hit a mirror or knock at the door twice to turn the next beam on to its crystal. Win all five for White Light.",
+    "start": "heart",
+    "qualify": {
+      "shot": [
+        "mirrorL",
+        "mirrorR",
+        "knock"
+      ],
+      "count": 2,
+      "say": "THE DOOR IS OPEN"
+    },
+    "chapters": [
+      {
+        "id": "ruby",
+        "name": "RUBY",
+        "lamp": "ch1",
+        "image": "art/chapters/ruby.svg",
+        "intro": [
+          "THE RED BEAM SEARCHES",
+          "ROLL THROUGH IT"
+        ],
+        "time": 45,
+        "shotScore": 2500,
+        "award": 30000,
+        "goals": [
+          {
+            "shot": "redCut",
+            "count": 10,
+            "say": "BREAK THE BEAM"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.55,
+            "color": "#ff3048"
+          },
+          {
+            "room": {
+              "color": "#ff3048",
+              "level": 0.7,
+              "haze": 0.5
+            }
+          }
+        ]
+      },
+      {
+        "id": "topaz",
+        "name": "AMBER",
+        "lamp": "ch2",
+        "image": "art/chapters/topaz.svg",
+        "intro": [
+          "THE BEAM KNOWS THE WAY",
+          "SHOOT WHERE IT POINTS"
+        ],
+        "time": 90,
+        "shotScore": 10000,
+        "award": 45000,
+        "ordered": true,
+        "goals": [
+          {
+            "shot": [
+              "orbitL",
+              "mirrorL"
+            ],
+            "count": 1,
+            "say": "WEST HALL"
+          },
+          {
+            "shot": "ramp",
+            "count": 1,
+            "say": "GLASS STAIRS"
+          },
+          {
+            "shot": "heart",
+            "count": 1,
+            "say": "THE HEART"
+          }
+        ],
+        "onComplete": [
+          {
+            "extraBall": true
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.6,
+            "color": "#ffa31a"
+          },
+          {
+            "room": {
+              "color": "#ffa31a",
+              "level": 0.8,
+              "haze": 0.5
+            }
+          }
+        ]
+      },
+      {
+        "id": "emerald",
+        "name": "EMERALD",
+        "lamp": "ch3",
+        "image": "art/chapters/emerald.svg",
+        "intro": [
+          "WALLS OF LIGHT",
+          "BREAK THEM AND GO THROUGH"
+        ],
+        "time": 60,
+        "shotScore": 7500,
+        "award": 45000,
+        "goals": [
+          {
+            "shot": "breakA",
+            "count": 1,
+            "say": "BREAK THE LEFT WALL"
+          },
+          {
+            "shot": "breakB",
+            "count": 1,
+            "say": "BREAK THE RIGHT WALL"
+          },
+          {
+            "shot": [
+              "ramp",
+              "bridge"
+            ],
+            "count": 1,
+            "say": "NOW GO THROUGH"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "wallA",
+            "on": true
+          },
+          {
+            "part": "wallB",
+            "on": true
+          },
+          {
+            "gi": 0.6,
+            "color": "#2dff8a"
+          },
+          {
+            "room": {
+              "color": "#2dff8a",
+              "level": 0.7,
+              "haze": 0.5
+            }
+          }
+        ],
+        "onShot": {
+          "breakA": [
+            {
+              "part": "wallA",
+              "on": false
+            },
+            {
+              "sound": "shatter"
+            },
+            {
+              "smoke": 0.4,
+              "color": "#b8ffd0",
+              "sec": 0.5
+            }
+          ],
+          "breakB": [
+            {
+              "part": "wallB",
+              "on": false
+            },
+            {
+              "sound": "shatter"
+            },
+            {
+              "smoke": 0.4,
+              "color": "#b8ffd0",
+              "sec": 0.5
+            }
+          ]
+        },
+        "onEnd": [
+          {
+            "part": "wallA",
+            "on": false
+          },
+          {
+            "part": "wallB",
+            "on": false
+          }
+        ]
+      },
+      {
+        "id": "sapphire",
+        "name": "SAPPHIRE",
+        "lamp": "ch4",
+        "image": "art/chapters/sapphire.svg",
+        "intro": [
+          "A BALL OF GLASS",
+          "CROSS THE LIGHT BRIDGE"
+        ],
+        "time": 60,
+        "shotScore": 10000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": "bridge",
+            "count": 1,
+            "say": "CROSS THE BRIDGE"
+          },
+          {
+            "shot": [
+              "orbitR",
+              "orbitL",
+              "ramp"
+            ],
+            "count": 2,
+            "say": "CARRY THE LIGHT"
+          }
+        ],
+        "onComplete": [
+          {
+            "multiball": 2
+          },
+          {
+            "say": "THE GLASS SPLITS IN TWO",
+            "ms": 2200
+          }
+        ],
+        "onStart": [
+          {
+            "ball": {
+              "size": 1,
+              "of": "glass"
+            },
+            "sec": 0.8
+          },
+          {
+            "gi": 0.6,
+            "color": "#2f8bff"
+          },
+          {
+            "room": {
+              "color": "#2f8bff",
+              "level": 0.7,
+              "haze": 0.5
+            }
+          }
+        ]
+      },
+      {
+        "id": "amethyst",
+        "name": "AMETHYST",
+        "lamp": "ch5",
+        "image": "art/chapters/amethyst.svg",
+        "intro": [
+          "THE LAMPS GO OUT",
+          "THE BALL IS THE LIGHT"
+        ],
+        "time": 75,
+        "shotScore": 7500,
+        "award": 45000,
+        "goals": [
+          {
+            "shot": [
+              "orbitL",
+              "ramp"
+            ],
+            "count": 1,
+            "say": "LIGHT THE WEST"
+          },
+          {
+            "shot": [
+              "orbitR",
+              "bridge"
+            ],
+            "count": 1,
+            "say": "LIGHT THE EAST"
+          },
+          {
+            "shot": "bumper",
+            "count": 2,
+            "say": "LIGHT THE ROOF"
+          }
+        ],
+        "onStart": [
+          {
+            "ball": {
+              "size": 1.1,
+              "of": "star"
+            },
+            "sec": 0.8
+          },
+          {
+            "gi": 0.12,
+            "color": "#b04dff"
+          },
+          {
+            "room": {
+              "color": "#b04dff",
+              "level": 0.3,
+              "haze": 0.5
+            }
+          }
+        ],
+        "onShot": {
+          "orbitL": [
+            {
+              "slow": 0.5,
+              "sec": 1.2
+            }
+          ],
+          "ramp": [
+            {
+              "slow": 0.5,
+              "sec": 1.2
+            }
+          ],
+          "bridge": [
+            {
+              "slow": 0.5,
+              "sec": 1.2
+            }
+          ]
+        },
+        "onEnd": [
+          {
+            "gi": 1
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "white",
+      "name": "WHITE LIGHT",
+      "lamp": "finale",
+      "image": "art/chapters/white.svg",
+      "intro": [
+        "ALL COLOURS ARE ONE",
+        "LIT SHOTS ARE JACKPOTS"
+      ],
+      "time": 60,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "ramp",
+          "bridge",
+          "heart",
+          "orbitL",
+          "orbitR"
+        ],
+        "value": 5000,
+        "step": 250
+      },
+      "onStart": [
+        {
+          "ball": {
+            "size": 1,
+            "of": "glass"
+          },
+          "sec": 0.8
+        },
+        {
+          "ballSave": 9
+        },
+        {
+          "part": "cube",
+          "pose": "open"
+        },
+        {
+          "sound": "chordAll"
+        },
+        {
+          "gi": 0.6,
+          "color": "#dfe8ff"
+        },
+        {
+          "room": {
+            "color": "#ffffff",
+            "level": 0.9,
+            "haze": 0.7,
+            "sweep": 0.15,
+            "lasers": {
+              "n": 24,
+              "form": "tunnel",
+              "spread": 80
+            }
+          }
+        }
+      ],
+      "every": {
+        "sec": 2.73,
+        "do": [
+          [
+            {
+              "room": {
+                "color": "#ff3048",
+                "level": 0.8,
+                "haze": 0.7,
+                "sweep": 0.15,
+                "lasers": {
+                  "n": 22,
+                  "form": "tunnel",
+                  "spread": 80,
+                  "turn": 0.08
+                }
+              },
+              "sec": 1
+            }
+          ],
+          [
+            {
+              "room": {
+                "color": "#ffa31a",
+                "level": 0.8,
+                "haze": 0.7,
+                "sweep": 0.15,
+                "lasers": {
+                  "n": 22,
+                  "form": "fan",
+                  "spread": 80,
+                  "turn": 0.08
+                }
+              },
+              "sec": 1
+            }
+          ],
+          [
+            {
+              "room": {
+                "color": "#2dff8a",
+                "level": 0.8,
+                "haze": 0.7,
+                "sweep": 0.15,
+                "lasers": {
+                  "n": 22,
+                  "form": "tunnel",
+                  "spread": 80,
+                  "turn": 0.08
+                }
+              },
+              "sec": 1
+            }
+          ],
+          [
+            {
+              "room": {
+                "color": "#2f8bff",
+                "level": 0.8,
+                "haze": 0.7,
+                "sweep": 0.15,
+                "lasers": {
+                  "n": 22,
+                  "form": "fan",
+                  "spread": 80,
+                  "turn": 0.08
+                }
+              },
+              "sec": 1
+            }
+          ],
+          [
+            {
+              "room": {
+                "color": "#b04dff",
+                "level": 0.8,
+                "haze": 0.7,
+                "sweep": 0.15,
+                "lasers": {
+                  "n": 22,
+                  "form": "tunnel",
+                  "spread": 80,
+                  "turn": 0.08
+                }
+              },
+              "sec": 1
+            }
+          ]
+        ]
+      },
+      "onEnd": [
+        {
+          "part": "cube",
+          "pose": "rest"
+        },
+        {
+          "gi": 1
+        }
+      ]
+    }
+  }
+}

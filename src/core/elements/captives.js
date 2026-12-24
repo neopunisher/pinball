@@ -8,6 +8,7 @@
 // leave 2.8 cm there, or lay a wall over the gap. Switched off, the captive ball rolls but counts for nothing.
 // Events: 'captive' { ball, speed }  it was knocked, and sets off at this speed       'captive:target' { ball, speed }  it reached the end
 import { bounceOf } from '../physics-config.js';
+import { solid, stands } from './bowls.js';
 
 export const HIGH = 2.95; // cm: the wires over the track
 export const PIN = 0.35; // radius of the pins in front
@@ -35,6 +36,8 @@ export function blockSides(x, y, tx, ty, a0, a1, hw) {
   const c = [[a0, hw], [a0, -hw], [a1, -hw], [a1, hw]].map(([a, l]) => [x + a * tx - l * ty, y + a * ty + l * tx]);
   return c.map((p, i) => side(p, c[(i + 1) % 4]));
 }
+/** It stands there for good, and the search for places where a ball would lie (rests() in bowls.js) has to know. sides: (part, ball radius) => its sides */
+export const blocks = (list, usual, sides) => stands.push((L) => (L[list] || []).flatMap((d) => sides({ ...usual, ...d }, L.ballRadius).map((s) => solid([s.ax, s.ay], [s.bx, s.by], 0, d.id))));
 /** How far the ball's centre is outside a side (inside: negative). */
 const outside = (b, s) => (b.x - s.ax) * s.uy - (b.y - s.ay) * s.ux;
 /** For check(): would a ball come to rest between the block and a wall? Then where, in words. */
@@ -106,9 +109,13 @@ export function roof(b, g, sides, high) {
   g.z = high;
 }
 
+const USUAL = { angle: Math.PI / 2, len: 7, points: 100, target: 1000 };
+const housing = ({ x, y, angle, len }, ball) => blockSides(x, y, Math.cos(angle), Math.sin(angle), -AHEAD, len + ball + BEHIND, HALF);
+blocks('captives', USUAL, housing);
+
 export default {
   list: 'captives',
-  defaults: { angle: Math.PI / 2, len: 7, points: 100, target: 1000 },
+  defaults: USUAL,
   check(d, L) {
     if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) return ['needs x and y'];
     const { angle, len } = { ...this.defaults, ...d };
@@ -119,7 +126,7 @@ export default {
     const x = d.x + end * Math.cos(angle);
     const y = d.y + end * Math.sin(angle);
     if (x < 0 || x > L.width || y > L.length) err.push(`its track ends off the table, at ${x.toFixed(0)}, ${y.toFixed(0)}`);
-    return err.length ? err : [pocket(L, blockSides(d.x, d.y, Math.cos(angle), Math.sin(angle), -AHEAD, end, HALF))].filter(Boolean);
+    return err.length ? err : [pocket(L, housing({ ...d, angle, len }, L.ballRadius))].filter(Boolean);
   },
   build(ph, it) {
     const { x, y } = it.def;
@@ -134,7 +141,7 @@ export default {
       s: 0, v: 0, u: 0, turn: 0, by: null, // where it is on its track, its speed, the speed its spin is worth, and who knocked it
       tx, ty,
       spring: Math.max(0, SPRING - ph.slope * ty), // what the slope alone does not give
-      sides: blockSides(x, y, tx, ty, -AHEAD, end, HALF),
+      sides: housing(it.cfg, ph.r),
       pins: [at(-AHEAD, gap), at(-AHEAD, -gap)],
       // a ball in the mouth stops against both pins. This bar stops it in the same place, however fast it comes
       bar: [at(ph.r - 2 * AHEAD, gap), at(ph.r - 2 * AHEAD, -gap)],
@@ -225,7 +232,7 @@ export default {
       const k = Math.min(1, (p.speed ?? 150) / 250);
       a.tone({ type: 'triangle', f: 560, f2: 390, dur: 0.09, gain: 0.15 + 0.25 * k, body: 0.5 });
       a.noise({ f: 1500, q: 2.5, dur: 0.025, gain: 0.2 + 0.3 * k });
-      a.bell({ f: 1568, gain: 0.07 + 0.08 * k, dur: 0.9, t: 0.012 });
+      a.bell({ f: a.chord(5, 1), gain: 0.04 + 0.05 * k, dur: 0.9, t: 0.012 });
     },
   },
 };

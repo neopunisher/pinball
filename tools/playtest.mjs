@@ -90,10 +90,10 @@ for (let k = 0; k < games; k++) {
   const { bus, physics: ph, game, tick } = g;
   const play = player(g, { skill, seed: k + 1, maps });
   let launched = null;
-  for (const n of ['bumper', 'standup', 'drop', 'kicker', 'hole', 'spinner', 'bash', 'ramp', ...Object.keys(ph.el).flatMap((list) => ph.el[list].flatMap((it) => Object.keys(it.el.score || {})))]) {
-    bus.on(n, (e) => { if (!e.phase || /^(exit|grab|in|change|touch|hit|enter|back)$/.test(e.phase)) hits[e.id] = (hits[e.id] || 0) + 1; });
+  for (const n of new Set(['bumper', 'standup', 'drop', 'kicker', 'hole', 'spinner', 'bash', 'ramp', ...Object.values(ph.el).flat().flatMap((it) => Object.keys(it.el.score || {}))])) {
+    bus.on(n, (e) => { if (!e.phase || /^(exit|grab|in|change|touch|hit|enter|back|load|keep|pass|pop|fake)$/.test(e.phase)) hits[e.id] = (hits[e.id] || 0) + 1; });
   }
-  bus.on('magnet', (e) => { if (e.phase === 'grab') hits[e.id] = (hits[e.id] || 0) + 1; });
+  for (const [n, phase] of [['magnet', 'grab'], ['magnasave', 'on']]) bus.on(n, (e) => { if (e.phase === phase) hits[e.id] = (hits[e.id] || 0) + 1; });
   bus.on('score', (e) => { points[e.source] = (points[e.source] || 0) + e.points; });
   bus.on('ball:launch', () => { launched ??= game.t; });
   bus.on('ball:saved', () => saves++);
@@ -104,7 +104,7 @@ for (let k = 0; k < games; k++) {
     const c = each.get(e.id) || { start: 0, complete: 0 };
     each.set(e.id, { ...c, [e.phase]: (c[e.phase] || 0) + 1 });
   });
-  bus.on('rollover', (e) => { if (e.def.kind === 'outlane') outlanes++; });
+  bus.on('rollover', (e) => { if (e.def.kind === 'outlane') outlanes++; hits[e.id] = (hits[e.id] || 0) + 1; });
   const still = new Map();
   game.start();
   const limit = MARKS.long * game.config.balls;
@@ -115,7 +115,7 @@ for (let k = 0; k < games; k++) {
     for (const b of ph.balls) {
       if (heat && !b.ride && !b.held && b.x < L.laneX) { const q = Math.floor(b.x / 4) + ',' + Math.floor(b.y / 4); squares.set(q, (squares.get(q) || 0) + 1); }
       if (!Number.isFinite(b.x + b.y + b.vx + b.vy)) { bad(`ball turned NaN (seed ${k + 1})`); ph.removeBall(b); continue; }
-      if (b.x < -3 || b.x > L.width + 3 || b.y > L.length + 3) { bad(`ball left the table at ${b.x.toFixed(0)},${b.y.toFixed(0)} (seed ${k + 1})`); ph.removeBall(b); continue; }
+      if (!b.ride && !b.held && (b.x < -3 || b.x > L.width + 3 || b.y > L.length + 3)) { bad(`ball left the table at ${b.x.toFixed(0)},${b.y.toFixed(0)} (seed ${k + 1})`); ph.removeBall(b); continue; }
       const waits = b.held || b.ride || (b.x > L.laneX && b.y < 12) || Math.hypot(b.vx, b.vy) > 2 || ph.flippers.some((f) => f.pressed && Math.hypot(b.x - f.def.x, b.y - f.def.y) < 12);
       still.set(b.id, waits ? 0 : (still.get(b.id) || 0) + 1);
       if (still.get(b.id) === 300) bad(`ball stuck at ${b.x.toFixed(1)},${b.y.toFixed(1)} (seed ${k + 1})`);
@@ -162,9 +162,10 @@ if (probe.rules?.story?.finale?.jackpot) {
     for (const c of S.chapters) game.players[0].own.story.played[c.id] = true;
     game.players[0].own.story.lit = true;
     const shot = rules.shots[[].concat(S.start)[0]];
+    const item = g.physics.parts.get(shot.id) || [...g.physics.parts.values()].find((it) => it.el.score?.[shot.on]);
     const [t0, s0] = [game.t, game.state.score];
     g.bus.on('jackpot', (e) => { if (e.shot) made[e.shot] = (made[e.shot] || 0) + 1; });
-    g.bus.emit(shot.on, { id: shot.id, phase: shot.phase, def: { kind: shot.kind }, x: 26, y: 50 });
+    g.bus.emit(shot.on, { id: shot.id, phase: shot.phase, kind: shot.kind, item, def: item?.def || { kind: shot.kind }, x: 26, y: 50 });
     tick((S.finale.time || 45) + 5, () => { play(); return game.story?.name === S.finale.name; });
     pays.push(game.state.score - s0);
     lasts.push(game.t - t0);
@@ -175,7 +176,9 @@ if (probe.rules?.story?.finale?.jackpot) {
   say(inside(pick(pays, 0.5) / ball, MARKS.finale) && most <= MARKS.jackpots, `the finale pays ${pick(pays, 0.5).toLocaleString()} (${pick(pays, 0.1).toLocaleString()} to ${pick(pays, 0.9).toLocaleString()}), ${(pick(pays, 0.5) / ball).toFixed(1)} times a middle ball, in ${pick(lasts, 0.5).toFixed(0)} s; ${(n / games).toFixed(1)} jackpots: ${Object.entries(made).sort((a, b) => b[1] - a[1]).map(([id, c]) => `${id} ${share(c, n)}`).join(', ')}`);
 }
 say(true, `hits per ball: ${Object.keys(hits).sort((a, b) => hits[b] - hits[a]).map((id) => `${id} ${per(id).toFixed(1)}`).join(', ')}`);
-const parts = ['bumpers', 'standups', 'drops', 'kickers', 'holes', 'spinners', ...Object.keys(probe.physics.el)].flatMap((k) => (L[k] || []).map((d) => d.id)).concat(L.toys.filter((t) => t.r > 0).map((t) => t.id), L.ramps.filter((r) => r.entry).map((r) => r.id));
+// most of what floats can only be looked at, and so can a flame that pays nothing
+const solid = (d) => (L.contraptions || []).includes(d) ? d.r > 0 : !(L.fires || []).includes(d) || d.points !== 0;
+const parts = ['bumpers', 'standups', 'drops', 'kickers', 'holes', 'spinners', ...Object.keys(probe.physics.el).filter((k) => probe.physics.el[k].some((it) => it.el.score))].flatMap((k) => (L[k] || []).filter(solid).map((d) => d.id)).concat(L.toys.filter((t) => t.r > 0).map((t) => t.id), L.ramps.filter((r) => r.entry).map((r) => r.id));
 const never = parts.filter((id) => !hits[id]);
 say(!never.length, `never hit: ${never.join(', ') || 'nothing'}`);
 for (const [p, n] of problems) say(false, `PROBLEM  ${p}${n > 1 ? ` ×${n}` : ''}`);

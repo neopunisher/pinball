@@ -69,9 +69,16 @@ export default {
   score: { well: (e) => (e.phase === 'hit' ? e.def.points ?? 100 : 0) },
   sound: { well: (e, play, pan) => { if (e.phase !== 'leave') play('well', { phase: e.phase, pan: pan(e.x) }); } },
   voices: {
+    // it draws the ball down with a sigh, and lets it go with one that rises
     well: (a, p) => {
-      if (p.phase === 'hit') a.tone({ type: 'sine', f: 210, f2: 70, dur: 0.3, gain: 0.2 });
-      else a.tone({ type: 'sine', f: p.phase === 'go' ? 90 : 240, f2: p.phase === 'go' ? 300 : 80, dur: 0.5, a: 0.08, gain: 0.12 });
+      if (p.phase === 'hit') {
+        a.tone({ type: 'triangle', f: 420, f2: 140, dur: 0.3, gain: 0.24, body: 0.5 });
+        a.noise({ f: 900, f2: 300, q: 1, dur: 0.12, gain: 0.3 });
+        return;
+      }
+      const go = p.phase === 'go';
+      a.tone({ type: 'triangle', f: go ? 180 : 560, f2: go ? 700 : 170, dur: 0.5, a: go ? 0.3 : 0.06, gain: go ? 0.1 : 0.13 });
+      a.noise({ f: go ? 400 : 1800, f2: go ? 2400 : 400, q: 1.2, dur: 0.5, a: go ? 0.3 : 0.06, gain: go ? 0.12 : 0.16 });
     },
   },
 };

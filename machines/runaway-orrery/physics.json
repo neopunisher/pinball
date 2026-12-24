@@ -1,0 +1,12 @@
+{
+  "tiltDeg": 7.4,
+  "bumper": {
+    "kick": 190
+  },
+  "sling": {
+    "kick": 225
+  },
+  "nudge": {
+    "strength": 28
+  }
+}

@@ -56,7 +56,8 @@ export async function headlessGame(id, { seed = 1, storage = null, change = null
   const physics = new Physics(m.layout, (n, e) => bus.emit(n, e), { seed });
   const game = new Game({ bus, physics, lamps, layout: m.layout, storage });
   const sounds = [];
-  const audio = { play: (name) => { sounds.push(name); }, define() {}, removeOwner() {} };
+  const voices = new Map(); // what the plugins bring along
+  const audio = { play: (name) => { sounds.push(name); }, define: (name, voice) => { voices.set(name, voice); }, removeOwner() {}, music: { want() {} } };
   const plugins = new PluginManager({ bus, game, physics, lamps, audio, layout: m.layout, getView: () => null }, null);
   const off = new Set(m.manifest.builtinPlugins?.disable || []);
   for (const def of await builtinPlugins()) if (!off.has(def.id) && !def.id.startsWith('fx-')) plugins.register(def);
@@ -66,11 +67,10 @@ export async function headlessGame(id, { seed = 1, storage = null, change = null
   const tick = (sec, fn) => {
     for (let i = 0; i < Math.round(sec * 60); i++) {
       physics.step(1 / 60);
-      game.update(1 / 60);
       lamps.update(game.t);
       bus.emit('frame', { dt: 1 / 60, t: game.t });
       if (fn && fn(i) === false) return;
     }
   };
-  return { id, layout: m.layout, rules: m.rules, manifest: m.manifest, bus, lamps, physics, game, plugins, sounds, tick };
+  return { id, layout: m.layout, rules: m.rules, manifest: m.manifest, bus, lamps, physics, game, plugins, sounds, voices, tick };
 }

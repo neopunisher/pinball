@@ -8,7 +8,7 @@ export class Lamps {
     for (const d of defs) this.add(d);
   }
   add(def) {
-    this.map.set(def.id, { def, color: def.color, mode: 'off', hz: 4, level: 1, flashUntil: 0, flashHz: 12, owner: null });
+    this.map.set(def.id, { def, color: def.color, mode: 'off', hz: 4, level: 1, flashUntil: 0, flashHz: 12, flashAt: 0, owner: null });
   }
   get(id) { return this.map.get(id); }
   ids(group) {
@@ -20,7 +20,8 @@ export class Lamps {
   }
   blink(id, hz = 3) { const l = this.map.get(id); if (l) { l.mode = 'blink'; l.hz = hz; l.level = 1; } }
   pulse(id, hz = 1) { const l = this.map.get(id); if (l) { l.mode = 'pulse'; l.hz = hz; l.level = 1; } }
-  flash(id, dur = 0.4, hz = 14) { const l = this.map.get(id); if (l) { l.flashUntil = this.t + dur; l.flashHz = hz; } }
+  /** phase: which part of the cycle it starts with, 0..1. Many lamps that flash together may not do so more than three times a second. */
+  flash(id, dur = 0.4, hz = 14, phase = 0) { const l = this.map.get(id); if (l) { l.flashUntil = this.t + dur; l.flashHz = hz; l.flashAt = phase; } }
   color(id, c) { const l = this.map.get(id); if (l) l.color = c || l.def.color; }
   isOn(id) { const l = this.map.get(id); return !!l && l.mode !== 'off'; }
   setGroup(group, on) { for (const id of this.ids(group)) this.set(id, on); }
@@ -37,7 +38,7 @@ export class Lamps {
    * kind: strobe | sweepUp | sweepDown | radial | sparkle | chase.  opts: { dur, group, x, y, hz }
    */
   show(kind, opts = {}) {
-    this.shows.push({ kind, t0: this.t, dur: opts.dur ?? 1.2, group: opts.group || null, x: opts.x ?? 26, y: opts.y ?? 50, hz: opts.hz ?? 10 });
+    this.shows.push({ kind, t0: this.t, dur: opts.dur ?? 1.2, group: opts.group || null, x: opts.x ?? 26, y: opts.y ?? 50, hz: kind === 'strobe' ? Math.min(3, opts.hz ?? 3) : opts.hz ?? 10 });
     if (this.shows.length > 6) this.shows.shift();
   }
   showValue(s, l, i) {
@@ -65,7 +66,7 @@ export class Lamps {
     if (l.mode === 'on') v = l.level;
     else if (l.mode === 'blink') v = Math.sin(this.t * l.hz * Math.PI * 2) > 0 ? l.level : 0;
     else if (l.mode === 'pulse') v = l.level * (0.5 + 0.5 * Math.sin(this.t * l.hz * Math.PI * 2));
-    if (this.t < l.flashUntil) v = Math.sin(this.t * l.flashHz * Math.PI * 2) > 0 ? 1.4 : 0.1;
+    if (this.t < l.flashUntil) v = Math.sin((this.t * l.flashHz + l.flashAt) * Math.PI * 2) > 0 ? 1.4 : 0.1;
     if (this.shows.length) {
       l.idx ??= [...this.map.keys()].indexOf(id);
       for (const s of this.shows) {

@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "runaway-orrery",
+  "name": "The Runaway Orrery",
+  "version": "1.0.0",
+  "order": 140,
+  "theme": "future",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "A brass solar system has left its shelf. Planets catch the ball in orbit, the sun sends it once round the room to other worlds, and behind a keyhole lies a pinball table for a ball the size of a pea.",
+  "plugins": [
+    "plugins/heavens.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

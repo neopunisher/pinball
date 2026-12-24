@@ -223,7 +223,7 @@ export default {
     const M = view.skin.materials;
     const out = { clear: [], edge: [], ink: [] };
     for (const rd of view.physics.rides) {
-      if (rd.kind === 'tunnel') continue;
+      if (rd.kind === 'tunnel' || rd.def.float) continue; // nothing to see, or a flight: flights.js
       let held = -Infinity;
       for (const run of runs(rd)) {
         if (run.style === 'wire') held = supports(view, wire(view, rd, run), view.layout.ballRadius + GUARD + 0.2, 0.3, held);

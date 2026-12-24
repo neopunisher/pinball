@@ -9,6 +9,7 @@ export const PX = 16;
 const TAU = Math.PI * 2;
 /** The outlines of the lamp inserts, for a lamp of size 1 and with x where it points. Any other shape is a circle of radius 1. */
 export const INSERTS = {
+  __proto__: null, // so that only these answer to a name
   star: Array.from({ length: 10 }, (_, i) => [(i % 2 ? 0.5 : 1.25) * Math.cos((i / 10 + 0.25) * TAU), (i % 2 ? 0.5 : 1.25) * Math.sin((i / 10 + 0.25) * TAU)]),
   arrow: [[1.3, 0], [-0.2, 1], [-0.2, 0.4], [-1.2, 0.4], [-1.2, -0.4], [-0.2, -0.4], [-0.2, -1]],
   tri: [[1.25, 0], [-0.9, 1], [-0.9, -1]],

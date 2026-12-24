@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { HIGH } from '../../core/elements/popups.js';
 import { seenFrom, turned } from '../detail.js';
 import { band, emblem, rays } from '../draw.js';
-import { black, flash, rock } from './captives.js';
+import { black, flash, rock, steel } from './captives.js';
 
 const LID = 0.07; // its top, when it is down: flush with the collar
 const TOUCH = 1.35 - HIGH; // where a ball touches it. Heights are measured from its top
@@ -33,7 +33,6 @@ function lid(view, r) {
 export default {
   build(view, it, root) {
     const { r, kind } = it.cfg;
-    const chrome = view.stock('rail', 'chrome');
     const at = view.P(it.def.x, it.def.y);
     view.still(turned([[r + 0.44, 0], [r + 0.4, LID, 0.05], [r + 0.1, LID, 0.02], [r + 0.1, 0]], { round: 0, seg: 40, steps: 1 }), view.stock('rail'), at);
     view.still(turned([[r + 0.11, 0.015], [0, 0.015]], { seg: 32 }), black(view), at, null, false);
@@ -46,7 +45,7 @@ export default {
       const [bead, groove] = [r - 0.02, r - 0.13];
       const sleeve = [[r * 0.6, TOUCH - 0.98], [r - 0.08, TOUCH - 0.98, 0.1], [bead, TOUCH - 0.5, 0.1], [groove, TOUCH - 0.42], [groove, TOUCH - 0.36], [r, TOUCH - 0.28, 0.06], [r, TOUCH + 0.28, 0.06], [groove, TOUCH + 0.36], [groove, TOUCH + 0.42], [bead, TOUCH + 0.5, 0.1], [r - 0.08, TOUCH + 0.84, 0.1], [r * 0.6, TOUCH + 0.84]];
       const pin = [[r * 0.66, -HIGH - 0.5], [r * 0.66, -0.4], [r * 0.94, -0.38], [r * 0.94, -0.12, 0.12], [r * 0.7, 0, 0.12], [r * 0.36, 0], [r * 0.3, -0.12], [0, -0.13]];
-      move.add(new THREE.Mesh(turned(pin, { round: 0.03, seg: 28, steps: 2 }), chrome), new THREE.Mesh(turned(sleeve, { round: 0.03, seg: 28, steps: 2 }), view.stock('rubber')));
+      move.add(new THREE.Mesh(turned(pin, { round: 0.03, seg: 28, steps: 2 }), steel(view)), new THREE.Mesh(turned(sleeve, { round: 0.03, seg: 28, steps: 2 }), view.stock('rubber')));
     } else {
       const M = view.skin.materials.target;
       const n = Math.max(8, Math.round(r * 9));

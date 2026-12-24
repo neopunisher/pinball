@@ -37,7 +37,7 @@ export class Display {
 
 const MAX_PLAYERS = 4;
 /** What each player has to themselves. `lanes`: the top lanes they have made. `own`: what plugins keep with api.own(). */
-const seat = () => ({ score: 0, extraBalls: 0, given: 0, replayed: false, lanes: new Set(), lamps: null, own: {} });
+const seat = () => ({ score: 0, extraBalls: 0, given: 0, replayed: false, lanes: new Set(), lamps: null, parts: null, own: {} });
 const initials = (letters) => letters.map((n) => (n === 26 ? ' ' : String.fromCharCode(65 + n))).join('');
 
 export class Game {
@@ -65,6 +65,7 @@ export class Game {
     this.count = null; // the bonus while it is being counted
     this.topLanes = layout.rollovers.filter((r) => r.kind === 'toplane').sort((a, b) => a.x - b.x);
     this.wire();
+    physics.beat = () => this.tick(1 / 60);
   }
 
   freshState() {
@@ -111,7 +112,7 @@ export class Game {
     this.timers.push({ at: this.t + sec, fn });
   }
 
-  update(dt) {
+  tick(dt) {
     this.t += dt;
     if (this.timers.some((x) => x.at <= this.t)) {
       const due = this.timers.filter((x) => x.at <= this.t).sort((a, b) => a.at - b.at);
@@ -185,7 +186,11 @@ export class Game {
       if (s.tilted) this.endBall(); else this.serve(true);
       return;
     }
-    if (!ph.flippers.some((f) => f.pressed)) for (const b of [...ph.balls]) if (b !== ball) this.search(b);
+    const up = ph.flippers.some((f) => f.pressed);
+    for (const b of [...ph.balls]) {
+      if (b.bat?.pressed && ph.time - b.batT < 0.1) b.at = null; // the player holds it there
+      else if (!up && b !== ball) this.search(b);
+    }
   }
   /** A ball that lies where nothing can reach it is kicked loose, harder each time. If that fails, a new one comes. */
   search(b) {
@@ -222,6 +227,7 @@ export class Game {
     this.state.ball = 1;
     this.lamps.allOff();
     this.physics.resetDrops();
+    this.physics.loadParts();
     this.physics.flippersEnabled = true;
     this.display.clear();
     this.story = null;
@@ -259,7 +265,7 @@ export class Game {
 
   /** Write down what the player at the table has. */
   keep() {
-    Object.assign(this.players[this.up], { score: this.state.score, extraBalls: this.state.extraBalls, lamps: this.lamps.save() });
+    Object.assign(this.players[this.up], { score: this.state.score, extraBalls: this.state.extraBalls, lamps: this.lamps.save(), parts: this.physics.saveParts() });
   }
   /** The next player's turn. They find the table as they left it, with all targets standing. */
   handTo(i) {
@@ -270,6 +276,7 @@ export class Game {
     this.state.score = p.score;
     this.state.extraBalls = p.extraBalls;
     this.lamps.load(p.lamps);
+    this.physics.loadParts(p.parts);
     this.physics.resetDrops();
     for (const d of this.physics.drops) this.lamps.set(this.dropLamp(d), false);
     this.bus.emit('player', { player: i, players: this.players.length });
@@ -333,10 +340,11 @@ export class Game {
     this.display.show((this.players.length > 1 ? `PLAYER ${e.player + 1}  ` : '') + (this.entry.top ? 'NEW HIGH SCORE' : 'GREAT SCORE'), 2500, 4);
     this.bus.emit('entry:start', {});
   }
-  /** Initials entry input: dir -1/+1 changes the letter, 0 confirms it. */
-  entryInput(dir) {
+  /** Initials entry input: dir -1/+1 changes the letter, 0 confirms it. typed: confirms this one instead. */
+  entryInput(dir, typed) {
     const e = this.entry;
     if (!e) return false;
+    if (typed) e.letters[e.pos] = typed.toUpperCase().charCodeAt(0) - 65;
     if (dir) e.letters[e.pos] = (e.letters[e.pos] + dir + 27) % 27;
     else if (++e.pos >= 3) {
       const name = initials(e.letters);
@@ -491,8 +499,8 @@ export class Game {
       } else if (k === 'inlane') this.award(100, 'inlane', where(e));
       else if (k === 'outlane') this.award(1000, 'outlane', where(e));
     });
-    on('spinner', () => {
-      if (this.state.mode === 'play') this.award(100, 'spinner');
+    on('spinner', (e) => {
+      if (this.state.mode === 'play') this.award(e.def.points ?? 20, 'spinner'); // it turns twenty times and more
     });
     on('kicker', (e) => this.award(e.def.points ?? 1000, 'saucer', where(e)));
     on('hole', (e) => {
@@ -505,7 +513,7 @@ export class Game {
     });
     on('ramp', (e) => {
       if (e.phase === 'exit') {
-        const pts = e.def.points ?? 2500; // 0 for a piece of track that only leads to another one
+        const pts = e.def.points ?? 5000; // 0 for a piece of track that only leads to another one
         if (!pts) return;
         this.award(pts, 'ramp', where(e));
         this.addBonus(250);

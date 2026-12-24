@@ -17,7 +17,7 @@ export const DEFAULT_PHYSICS = {
   materials: {
     wood: { e: 0.5, fade: 0.35, mu: 0.14 },
     metal: { e: 0.6, fade: 0.3, mu: 0.08 },
-    rubber: { e: 0.86, fade: 0.22, mu: 0.45 },
+    rubber: { e: 0.99, fade: 0.18, mu: 0.45 },
     plastic: { e: 0.55, fade: 0.3, mu: 0.14 },
     flipper: { e: 0.62, fade: 0.34, mu: 0.6 },
     ball: { e: 0.94, fade: 0.02, mu: 0.05 },
@@ -39,7 +39,9 @@ export const DEFAULT_PHYSICS = {
   hop: { share: 0.5, min: 16 }, // a rolling ball climbs what it hits: how much of that becomes a hop
   glass: 12, // height of the glass above the playfield
   coilSpread: 0.05, // no two coil kicks are quite alike
-  flipper: { upSpeed: 42, downSpeed: 22, upAccel: 4600, downAccel: 1800, inertia: 90 }, // rad/s, rad/s², inertia ÷ ball mass in cm²
+  flipper: { upSpeed: 42, downSpeed: 22, upAccel: 4600, downAccel: 1800, inertia: 90, hold: 6, catch: 0.014, catchSpeed: 2 },
+  // ^ rad/s, rad/s², inertia ÷ ball mass in cm². hold: how many times that a bat counts for while the coil holds it up. catch:
+  // for so long after it came up it still gives way (s), and then comes back at catchSpeed: a live catch
   bumper: { kick: 190 },
   sling: { kick: 225, threshold: 30, cooldown: 0.12 },
   drop: { threshold: 28 },
@@ -48,8 +50,8 @@ export const DEFAULT_PHYSICS = {
   // bumping the cabinet: how hard the shove is, and how the cabinet springs back (Hz, damping, and how much of the return
   // stroke the ball feels). The tilt bob swings by one more with every full shove and calms down over `calm` seconds.
   // Beyond `gap` it touches its ring: that is a warning, or a tilt once the `warnings` of this ball are used up.
-  nudge: { strength: 28, hz: 4.2, damping: 0.4, back: 0.4, gap: 2.6, calm: 2.5, warnings: 1 },
-  saucer: { pull: 600, captureSpeed: 170 },
+  nudge: { strength: 28, hz: 4.2, damping: 0.4, back: 0.85, gap: 2.6, calm: 3.2, warnings: 1 },
+  saucer: { hold: 0.9, pull: 600, captureSpeed: 170 },
   hole: { pull: 900, captureSpeed: 330, delay: 0.3 }, // sink holes / scoops
   ride: { drag: 0.12, minEntry: 30, mu: 0.2 }, // ramps, wire rails
   magnet: { strength: 2600, range: 9, core: 1.5, captureSpeed: 220, hold: 1.2, fling: 170, cooldown: 0.7 },

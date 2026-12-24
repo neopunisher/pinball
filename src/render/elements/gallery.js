@@ -1,5 +1,5 @@
 // Shooting gallery: a row of figures on a carrier that runs in a steel slot, between two strips of embossed tin: waves for the
-// ducks, a shelf for bottles and targets.
+// animals, a shelf for bottles and targets.
 // The figures stand on y = 0 and look along +x (a duck swims that way); z is how thick they are.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -54,6 +54,63 @@ const FIGURES = {
       for (const y of [0.78, 0.98]) for (let x = -0.9; x < 1; x += 0.34) feather(x + (y > 0.9 ? 0.17 : 0), y, 0.17, 0.3, 2.84);
     },
   },
+  chick: { // a young penguin in grey down, that waddles sideways
+    shape() {
+      const [down, belly, coat, beak] = ['#a9b7c6', '#f7f9fb', '#27303b', '#f4a01c'];
+      const s = [
+        ...hinge(0.5),
+        egg(0, 1.35, 0, 1, 1.1, 0.72, down, 0, 16), // body
+        egg(0.16, 1.28, 0, 0.92, 0.94, 0.69, belly, 0, 14), // belly
+        egg(0.04, 2.7, 0, 0.76, 0.7, 0.62, coat, 0, 14), // head
+        egg(-0.96, 0.72, 0, 0.3, 0.14, 0.2, coat, -0.5, 6), // tail
+        egg(0.98, 2.58, 0, 0.32, 0.12, 0.17, beak, -0.08, 8),
+      ];
+      for (const z of [1, -1]) {
+        s.push(egg(0.3, 2.68, 0.21 * z, 0.52, 0.5, 0.46, belly, 0, 10)); // cheeks
+        s.push(egg(0.42, 2.78, 0.59 * z, 0.12, 0.14, 0.08, '#10151b', 0, 6), egg(0.46, 2.83, 0.65 * z, 0.04, 0.05, 0.03, '#ffffff', 0, 5)); // eyes
+        s.push(egg(-0.16, 1.45, 0.62 * z, 0.24, 0.74, 0.12, coat, -0.24, 8)); // flippers
+        s.push(egg(0.3, 0.2, 0.36 * z, 0.5, 0.14, 0.26, beak, 0, 8)); // feet
+      }
+      return s;
+    },
+    stamp(c) { // down, in short strokes
+      c.lineWidth = 0.06;
+      for (let y = 0.5; y < 2.2; y += 0.2) for (let x = -0.95 + (Math.round(y * 5) % 2) * 0.13; x < -0.3; x += 0.26) { c.beginPath(); c.moveTo(x, -y); c.lineTo(x - 0.05, -y + 0.15); c.stroke(); }
+    },
+  },
+  fish: { // leaping, on its foot
+    shape() {
+      const [back, belly, fin] = ['#1f8fd6', '#eaf6ff', '#ff8a2b'];
+      const s = [
+        ...hinge(1),
+        egg(0.16, 1.9, 0, 1.12, 0.8, 0.5, back, 0.08, 18), // body
+        egg(0.22, 1.72, 0, 1, 0.64, 0.49, belly, 0.08, 16),
+        egg(1.2, 1.94, 0, 0.13, 0.1, 0.24, fin, 0.1, 8), // lips
+        egg(1.18, 1.82, 0, 0.11, 0.08, 0.2, fin, 0.1, 8),
+        egg(-0.05, 2.78, 0, 0.56, 0.32, 0.11, fin, 0.24, 10), // its back fin
+        egg(-1.02, 2.2, 0, 0.42, 0.2, 0.12, fin, -0.75, 10), // tail
+        egg(-1.02, 1.5, 0, 0.42, 0.2, 0.12, fin, 0.75, 10),
+      ];
+      for (const z of [1, -1]) {
+        s.push(egg(0.3, 1.6, 0.47 * z, 0.34, 0.18, 0.1, fin, 0.5, 8));
+        s.push(egg(0.78, 2.14, 0.36 * z, 0.2, 0.2, 0.12, '#ffffff', 0, 8), egg(0.82, 2.14, 0.45 * z, 0.11, 0.12, 0.07, '#10151b', 0, 6));
+      }
+      return s;
+    },
+    stamp(c) { // scales
+      c.lineWidth = 0.055;
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+        const [x, y] = [-0.72 + 0.24 * i, 1.4 + 0.19 * j + (i % 2) * 0.095];
+        c.beginPath();
+        c.arc(x, -y, 0.13, -1.45, 1.45);
+        c.stroke();
+      }
+      c.lineWidth = 0.08;
+      c.beginPath(); // the edge of its gill
+      c.arc(0.28, -1.9, 0.42, -0.95, 0.95);
+      c.stroke();
+    },
+  },
   bottle: { // as many slim ones side by side as fit
     shape(k) {
       const n = Math.max(1, Math.round(2 * k));
@@ -101,7 +158,7 @@ const FIGURES = {
 /** The two strips of tin in one drawing, with the slot along its middle: a piece `long` that repeats. */
 function tin(view, figure) {
   const { palette: P } = view.skin;
-  const duck = figure === 'duck';
+  const duck = ['duck', 'chick', 'fish'].includes(figure); // they swim
   const [long, wide] = [duck ? 3 : 2.6, 2 * (LIP + STRIP)];
   const [ground, dark, light, dot] = duck ? ['#2d8fd0', '#1c6da8', '#e8f6ff'] : [P.bg2, P.accent2, P.accent, P.bg2];
   const art = (c, deep, crest, hole, nail) => {

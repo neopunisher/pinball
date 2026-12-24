@@ -134,12 +134,25 @@ export default async function movers(check, { bench, run }) {
     check('a hit scores', score.mover({ def: {} }).points === 500 && score.mover({ def: { points: 0 } }).points === 0);
   }
 
+  {
+    const { ph, it } = one({ path: LINE });
+    const off = (z) => { const b = ph.spawnBall(it.x + 1, it.y); b.z = z; it.el.collide(ph, it, b); ph.removeBall(b); return Math.hypot(b.x - it.x, b.y - it.y); };
+    const at = [off(-1.4), off(-1), off(ph.r)];
+    check('it passes over a ball that lies deep in a bowl, and touches what sticks out of it', at[0] === 1 && Math.abs(at[1] - 1.6 - Math.sqrt(ph.r ** 2 - 1)) < 0.01 && Math.abs(at[2] - 1.6 - ph.r) < 0.01, at.map((v) => v.toFixed(2)).join(', '));
+  }
+
   const says = (def, re) => { try { benchLayout({ movers: [{ id: 'm', ...def }] }); return !re; } catch (e) { return !!re && re.test(e.message); } };
   check('it names what is wrong with an obstacle', says({ x: 26 }, /needs a path/) && says({ path: [[20, 60]] }, /needs a path/) && says({ path: LINE, r: 9 }, /r must be/) && says({ path: LINE, r: '2' }, /r must be/)
     && says({ path: LINE, secs: 0.5 }, /176 cm\/s, so secs at least 0\.6/) && says({ path: LINE, secs: -3 }, /secs must be/) && says({ x: 26, y: 66, len: 4 }, /caught between it and its post/) && says({ path: [[3, 60], [40, 60]] }, /while it is off.*between it and "wallL"/)
     && says({ x: 2, y: 66 }, /between its post and "wallL"/) && says({ path: LINE, kick: 900 }, /kick must be/)
+    && says({ path: LINE, gait: 'fly' }, /gait must be walk or drift/) && says({ x: 26, y: 66, parts: [{ shape: 'box', size: [2, 2, 3] }] }, /cannot hang from an arm/)
     && says({ path: [[40, 60], [3, 60]] }, null) && says({ x: 26, y: 66 }, null) && says({ path: LINE }, null));
   goodAdvice(check, 'movers', [[{ path: [[10, 60], [31.3, 66]], secs: 0.3 }, 'secs', 'secs at least'], [{ path: [[10, 60], [35, 70]], secs: 0.4 }, 'secs', 'secs at least'], ...[1.03, 1.58, 2.21].map((r) => [{ r, len: 3 }, 'len', 'len at least'])]);
+
+  // the closed housings of other parts are as solid as a wall
+  const beside = (list, x) => { try { benchLayout({ [list]: [{ id: 'box', x: 30, y: 60 }], movers: [{ id: 'm', x, y: 64, len: 12 }] }); return 'nothing'; } catch (e) { return e.message; } };
+  const taken = ['captives', 'varis', 'rotos'].filter((l) => !/"box"/.test(beside(l, l === 'rotos' ? 25.5 : 25)) || beside(l, 18) !== 'nothing');
+  check('its post may not stand where a ball would lie between it and a captive ball, a varitarget or a roto', !taken.length, taken.join(', '));
 
   anew(check, { bench }, 'movers', { path: LINE });
   heard(check, part, [['mover', { speed: 80 }], ['mover', { speed: 80, def: { kick: 200 } }]]);

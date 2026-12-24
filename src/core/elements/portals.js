@@ -98,10 +98,10 @@ export default {
       a.tone({ type: 'sine', f: 880, f2: 110, dur: 0.22, gain: 0.14 });
       a.noise({ f: 2400, f2: 300, q: 3, dur: 0.2, gain: 0.1 });
     },
-    portalTurn: (a) => a.tone({ type: 'sine', f: 1320, f2: 1180, dur: 0.05, gain: 0.03 }),
+    portalTurn: (a) => a.tone({ type: 'triangle', f: 1320, f2: 1180, dur: 0.06, gain: 0.16 }),
     portalOut: (a) => {
-      a.tone({ type: 'sine', f: 110, f2: 990, dur: 0.24, gain: 0.14 });
-      a.noise({ f: 300, f2: 2800, q: 3, dur: 0.22, gain: 0.1 });
+      a.tone({ type: 'sine', f: 165, f2: 1100, dur: 0.26, a: 0.18, gain: 0.1 });
+      a.noise({ f: 300, f2: 2800, q: 2, dur: 0.26, a: 0.16, gain: 0.18 });
     },
   },
 };

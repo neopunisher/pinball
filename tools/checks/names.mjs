@@ -10,7 +10,7 @@ const GLOBALS = new Set(`undefined NaN Infinity globalThis window document navig
   Float32Array Float64Array Uint8Array Uint8ClampedArray Uint16Array Uint32Array Int8Array Int16Array Int32Array ArrayBuffer DataView TextDecoder TextEncoder
   parseInt parseFloat isNaN isFinite encodeURIComponent decodeURIComponent escape unescape atob btoa structuredClone queueMicrotask
   setTimeout clearTimeout setInterval clearInterval setImmediate requestAnimationFrame cancelAnimationFrame requestIdleCallback fetch Request Response Headers URL URLSearchParams Blob File FileReader FormData AbortController AbortSignal
-  Event CustomEvent KeyboardEvent MouseEvent PointerEvent WheelEvent TouchEvent DragEvent EventTarget MessageChannel WebSocket Worker matchMedia getComputedStyle devicePixelRatio innerWidth innerHeight alert confirm prompt open close
+  Event CustomEvent KeyboardEvent MouseEvent PointerEvent WheelEvent TouchEvent DragEvent DataTransfer EventTarget MessageChannel WebSocket Worker matchMedia getComputedStyle devicePixelRatio innerWidth innerHeight alert confirm prompt open close
   Image ImageData ImageBitmap createImageBitmap OffscreenCanvas Path2D HTMLElement HTMLCanvasElement Element Node Option Audio AudioContext webkitAudioContext OfflineAudioContext AudioBuffer PeriodicWave FontFace DOMParser XMLSerializer
   ResizeObserver IntersectionObserver MutationObserver DecompressionStream CompressionStream ReadableStream WritableStream TransformStream SharedArrayBuffer Atomics
   process Buffer __dirname arguments CSS`.split(/\s+/));

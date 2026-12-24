@@ -23,7 +23,10 @@ export default function detail(check) {
     'rubber ring around three posts': [rod([v(0, 1, 0), v(0, 1, 8), v(5, 1, 13)], 0.25, { closed: true, bend: 0.6 }), [-0.25, 5.25, 0.75, 1.25, -0.25, 13.25]],
     'spring': [spring(1, 0.1, 4, 6), [-1.11, 1.11, 0, 4, -1.11, 1.11]],
     'sweep: a wall with a corner': [sweep([[-0.3, 0], [0.3, 0], [0.3, 2], [-0.3, 2]], [v(0, 0, 0), v(0, 0, -6), v(5, 0, -6)], { round: 0.1 }), [-0.3, 5, 0, 2, -6.3, 0]],
+    'sweep: a corner given twice': [sweep([[-0.3, 0], [0.3, 0], [0.3, 2], [-0.3, 2]], [v(0, 0, 0), v(0, 0, -6), v(-1e-9, 0, -6), v(5, 0, -6)], { round: 0.1 }), [-0.3, 5, 0, 2, -6.3, 0]],
     'sweep: sharp edges': [sweep([[-0.3, 0], [0.3, 0], [0.3, 2], [-0.3, 2]], [v(0, 0, 0), v(0, 0, -6), v(5, 0, -6)], { round: 0 }), [-0.3, 5, 0, 2, -6.3, 0]],
+    'sweep: ends rounded more than one of the corners': [sweep([[-0.3, 0, 0.01], [0.3, 0, 0.1], [0.3, 1, 0.02], [0.1, 0.9, 0.05], [-0.3, 1, 0]], [v(0, 0, 0), v(0, 0, -6), v(5, 0, -6)], { round: 0.1 }), [-0.3, 5, 0, 1, -6.3, 0]],
+    'sweep: a path that turns back': [sweep([[-0.15, 0], [0.15, 0], [0.15, 2], [-0.15, 2]], [v(1.7, 0, -2.8), v(0, 0, 0), v(0, 0, -15), v(4.5, 0, -7.5)], { round: 0.1 }), [-0.2, 4.7, 0, 2, -15.6, 0.2]],
     'sweep: a frame': [sweep([[0, 0], [1, 0], [1, 0.6], [0.5, 0.9], [0, 0.6]], [v(-5, 0, 4), v(-5, 0, -4), v(5, 0, -4), v(5, 0, 4)], { closed: true }), [-5, 5, 0, 0.9, -4, 4]],
     // it starts square to its first piece, which already leans 0.05 into the bend
     'sweep: a ramp climbing around a bend': [sweep([[-2.1, -0.1], [2.1, -0.1], [2.1, 1.4], [2, 1.4], [2, 0], [-2, 0], [-2, 1.4], [-2.1, 1.4]], Array.from({ length: 21 }, (_, i) => v(8 - 8 * Math.cos((i / 20) * 2), 1 + i / 5, -8 * Math.sin((i / 20) * 2))), { round: 0.04 }), [-2.1, 13.3, 0.89, 6.41, -10.1, 2.1 * Math.sin(0.05)]],

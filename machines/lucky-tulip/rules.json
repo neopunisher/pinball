@@ -1,0 +1,234 @@
+{
+  "howTo": [
+    "Pull just enough to reach the lit tulip.",
+    "Centre hole spins: 3 alike is a RUSH.",
+    "In a RUSH fill the trapdoor with balls.",
+    "Lift and right lane: up to the nails."
+  ],
+  "game": {
+    "balls": 3,
+    "replay": 700000
+  },
+  "shots": {
+    "lift": {
+      "on": "lift",
+      "phase": "in",
+      "lamp": "shotLift",
+      "name": "SKY WHEEL"
+    },
+    "start": {
+      "on": "kicker",
+      "id": "start",
+      "lamp": "shotStart",
+      "name": "START"
+    },
+    "cruun": {
+      "on": "bowl",
+      "phase": "drop",
+      "lamp": "shotCruun",
+      "name": "CRUUN"
+    },
+    "bamboo": {
+      "on": "tipper",
+      "phase": "in",
+      "lamp": "shotTip",
+      "name": "BAMBOO"
+    },
+    "express": {
+      "on": "rollover",
+      "id": "express",
+      "lamp": "shotLane",
+      "name": "EXPRESS"
+    },
+    "tulip": {
+      "on": "tulip",
+      "name": "ANY TULIP"
+    },
+    "reach": {
+      "on": "reels:reach",
+      "name": "REACH"
+    }
+  },
+  "story": {
+    "name": "An Evening Out",
+    "description": "The sky wheel, the express lane or the bamboo begins the next chapter of an evening at the parlour. After all five comes the grand opening.",
+    "start": [
+      "lift",
+      "express",
+      "bamboo"
+    ],
+    "autoLight": true,
+    "chapters": [
+      {
+        "id": "spring",
+        "name": "SPRING IN THE NAILS",
+        "lamp": "ch1",
+        "image": "art/chapters/spring.svg",
+        "intro": [
+          "THE TULIPS ARE OUT",
+          "LAND IN TWO TULIPS"
+        ],
+        "time": 60,
+        "shotScore": 1500,
+        "award": 15000,
+        "goals": [
+          {
+            "shot": "tulip",
+            "count": 2,
+            "say": "INTO THE TULIPS"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "tulL",
+            "on": true
+          },
+          {
+            "part": "tulC",
+            "on": true
+          },
+          {
+            "part": "tulR",
+            "on": true
+          }
+        ]
+      },
+      {
+        "id": "wheel",
+        "name": "OVER THE ROOFS",
+        "lamp": "ch2",
+        "image": "art/chapters/wheel.svg",
+        "intro": [
+          "THE VIEW IS FINE TONIGHT",
+          "UP TO THE NAILS TWICE"
+        ],
+        "time": 60,
+        "shotScore": 1500,
+        "award": 15000,
+        "goals": [
+          {
+            "shot": [
+              "lift",
+              "express"
+            ],
+            "count": 2,
+            "say": "SKY WHEEL OR EXPRESS"
+          }
+        ]
+      },
+      {
+        "id": "reach",
+        "name": "REACH!",
+        "lamp": "ch3",
+        "image": "art/chapters/reach.svg",
+        "intro": [
+          "TWO ALIKE...",
+          "SHOOT THE START HOLE"
+        ],
+        "time": 60,
+        "shotScore": 1500,
+        "award": 15000,
+        "goals": [
+          {
+            "shot": "start",
+            "count": 1,
+            "say": "SHOOT THE START HOLE"
+          }
+        ]
+      },
+      {
+        "id": "bamboo",
+        "name": "THE GARDEN",
+        "lamp": "ch4",
+        "image": "art/chapters/bamboo.svg",
+        "intro": [
+          "QUIET, THE BAMBOO",
+          "FEED IT ONE BALL"
+        ],
+        "time": 60,
+        "shotScore": 1500,
+        "award": 15000,
+        "goals": [
+          {
+            "shot": "bamboo",
+            "count": 1,
+            "say": "SHOOT THE BAMBOO"
+          }
+        ]
+      },
+      {
+        "id": "cruun",
+        "name": "ROUND AND ROUND",
+        "lamp": "ch5",
+        "image": "art/chapters/cruun.svg",
+        "intro": [
+          "THREE HOLES, ONE WINNER",
+          "TWO BALLS IN THE CRUUN"
+        ],
+        "time": 60,
+        "shotScore": 1500,
+        "award": 15000,
+        "goals": [
+          {
+            "shot": "cruun",
+            "count": 2,
+            "say": "INTO THE CRUUN"
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "grand",
+      "name": "GRAND OPENING",
+      "lamp": "finale",
+      "image": "art/chapters/grand.svg",
+      "intro": [
+        "FLOWERS AT THE DOOR",
+        "LIT SHOTS ARE JACKPOTS"
+      ],
+      "time": 50,
+      "jackpot": {
+        "shots": [
+          "lift",
+          "start",
+          "bamboo",
+          "express",
+          "tulip"
+        ],
+        "value": 30000,
+        "step": 6000
+      },
+      "onStart": [
+        {
+          "gi": 0.6,
+          "color": "#ffb0c0"
+        },
+        {
+          "ballSave": 9
+        }
+      ],
+      "every": {
+        "sec": 2.4,
+        "do": [
+          [
+            {
+              "show": "sparkle",
+              "dur": 1
+            }
+          ],
+          [
+            {
+              "flash": "all",
+              "dur": 0.3
+            }
+          ]
+        ]
+      },
+      "onEnd": [
+        {
+          "gi": 1
+        }
+      ]
+    }
+  }
+}

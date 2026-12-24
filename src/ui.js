@@ -1,14 +1,17 @@
 // What lies over the table: the score strip and the buttons, the pause sign, the card that tells how to play, and the menu.
-// While a ball is played and one of the last three is open, the table stands still (api.still, and the event pause {on}).
+// While a ball is played and one of the last three is open, the table stands still (api.still, and the event pause {on}). So it
+// does while nothing can be drawn.
 import { catalog, addUserMachine, removeUserMachine } from './machine/load.js';
 import { byline } from './machine/machine.js';
+import { brought, goes } from './way.js';
 
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
   for (const k of kids) e.append(k);
   return e;
 };
-const kbd = (keys) => keys.flatMap((k) => [el('kbd', { textContent: k }), ' ']);
+let printed = new Map(); // what is printed on the keys, by where they are. HANDS has them as on an English keyboard: on a German one Z and / are Y and -
+const kbd = (keys) => keys.flatMap((k) => [el('kbd', { textContent: printed.get(k === '/' ? 'Slash' : `Key${k}`)?.toUpperCase() ?? k }), ' ']);
 /** Change something on the page only if it is different: this is asked sixty times a second. */
 const put = (e, key, v) => { if (e[key] !== v) e[key] = v; };
 const num = (n) => Math.round(n).toLocaleString();
@@ -30,7 +33,8 @@ export function credit() {
 
 /** Read a .pinball.zip the player picked, store it, and return its manifest. */
 export async function addMachineFile(file) {
-  return addUserMachine(new Uint8Array(await file.arrayBuffer()));
+  const bytes = await file.arrayBuffer().catch(() => { throw new Error('This cannot be read. A machine is one .pinball.zip, not a folder'); });
+  return addUserMachine(new Uint8Array(bytes));
 }
 
 /**
@@ -39,8 +43,8 @@ export async function addMachineFile(file) {
  */
 const HANDS = {
   keys: {
-    start: 'PRESS ENTER OR CLICK', launch: 'HOLD SPACE, LET GO TO SHOOT', on: 'Press P to go on',
-    hint: [['Z', '/'], 'flippers', ['Space'], 'plunger', ['H'], 'help'],
+    start: 'PRESS ENTER OR CLICK', launch: 'HOLD SPACE, LET GO', on: 'Press P to go on',
+    hint: [['Z', '/'], 'flippers', ['Space'], 'plunger', ['Q', 'E'], 'machines', ['H'], 'help'],
     how: [
       [['Z', '/'], 'The flippers. The arrow keys and both Shift keys work them too'],
       [['Space'], 'Hold it to pull the plunger, let go to shoot'],
@@ -48,13 +52,15 @@ const HANDS = {
       [['Enter'], 'Start. While ball 1 is played: one more player'],
       [['1', '2', '3', '4'], 'Start a game for that many players'],
       [['P'], 'Pause'],
+      [['Q', 'E'], 'To the machine before this one, and to the one after it'],
       [['C', 'B', 'F'], 'The next camera, behind the ball, following the ball'],
-      [['drag', 'wheel'], 'Turn the table and come closer. 0 puts it back'],
+      [['click'], 'A mouse will do, too: each half of the table is a flipper'],
+      [['drag', 'wheel'], 'Turn the table and come closer. The keys for it: [ ] - = and 0, which puts it back'],
       [['M', 'Tab'], 'Sound, menu'],
     ],
   },
   mouse: {
-    start: 'CLICK TO START', launch: 'HOLD LAUNCH, LET GO TO SHOOT', on: 'Click the table to go on',
+    start: 'CLICK TO START', launch: 'HOLD LAUNCH, LET GO', on: 'Click the table to go on',
     hint: [['click'], 'flippers', ['LAUNCH'], 'plunger', ['H'], 'help'],
     how: [
       [['click'], 'The left and the right half of the table are the flippers. The right button is always the right one'],
@@ -65,7 +71,7 @@ const HANDS = {
     ],
   },
   touch: {
-    start: 'TAP TO START', launch: 'HOLD LAUNCH, LET GO TO SHOOT', on: 'Tap the table to go on',
+    start: 'TAP TO START', launch: 'HOLD LAUNCH, LET GO', on: 'Tap the table to go on',
     hint: [],
     how: [
       [['tap'], 'The left and the right half of the screen are the flippers'],
@@ -75,15 +81,17 @@ const HANDS = {
     ],
   },
   pad: {
-    start: 'PRESS START', launch: 'HOLD A, LET GO TO SHOOT', on: 'Press Start to go on',
+    start: 'PRESS START', launch: 'HOLD A, LET GO', on: 'Press Start to go on, Back for the arcade',
     hint: [['LT', 'RT'], 'flippers', ['A'], 'plunger', ['Start'], 'pause'],
     how: [
       [['LT', 'RT'], 'The flippers. LB and RB work them too'],
       [['A'], 'Hold it to pull the plunger, let go to shoot. Or pull the right stick, as far as you like, and let it snap back'],
       [['left stick'], 'Bump the table. The cross does it too. Too much is a TILT'],
       [['Start'], 'Start, and pause'],
-      [['Back'], 'One more player, while ball 1 is played'],
+      [['Back'], 'One more player, while ball 1 is played. In a pause and between games: back to the arcade'],
+      [['cross'], 'Between games, left and right: to the machine before this one, and to the one after it'],
       [['B', 'Y'], 'The next camera'],
+      [['X'], 'Sound'],
     ],
   },
 };
@@ -92,7 +100,8 @@ const PLACES = {
   ramp: 'ramp', hole: 'hole', kicker: 'saucer', spinner: 'spinner', drop: 'drop targets', standup: 'targets', bumper: 'bumpers', magnet: 'magnet',
   rollover: 'lane', captive: 'captive ball', 'captive:target': 'captive ball', popup: 'pop-up target', roto: 'number wheel', gallery: 'shooting gallery',
   'gallery:clear': 'shooting gallery', disc: 'spinning disc', bowl: 'bowl', jump: 'ski jump', basket: 'basket', mover: 'moving target', cannon: 'cannon',
-  lock: 'ball lock', vari: 'sprung target', 'vari:full': 'sprung target',
+  lock: 'ball lock', vari: 'sprung target', 'vari:full': 'sprung target', bash: 'toy', portal: 'portal', morph: 'ring of light', well: 'planet', laser: 'laser',
+  fire: 'fire', clock: 'time machine', lurker: 'monster under the floor', shield: 'force field',
 };
 // what the launch button does while a ball is in play, by the kind of part
 const ACTIONS = { cannons: 'fires the cannon', magnasaves: 'switches on the magnet that saves the ball' };
@@ -102,21 +111,27 @@ const TOLD = new Set(['story', 'multiball', 'mystery-award', 'skill-shot', 'bonu
 export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySkin, skins, machine }) {
   const { bus } = game;
   const [drawer, card, sign, menuKey, soundKey, pauseKey, playerKey, launch, help, who, score, seats, ball, line] = ['drawer', 'card', 'paused', 'menu-btn', 'sound-btn', 'pause-btn', 'player-btn', 'launch', 'help', 'hud-who', 'hud-score', 'hud-players', 'hud-ball', 'hud-msg'].map((id) => document.getElementById(id));
-  let using = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
+  const own = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'; // what the visitor's device has by itself
+  let using = view.hand = brought || own;
   let paused = false; // the player asked for it, or has gone away
+  let dark = false; // nothing can be drawn just now
   let still = false;
-  let machines = null;
-  catalog().then((l) => { machines = l; });
+  let machines = [];
+  catalog().then((l) => { machines = l; if (api.menu) render(); });
+  /** The machine before (-1) or after this one (1), in the order in which they stand in the arcade. */
+  const next = (way) => machines.at((machines.findIndex((m) => m.id === machine.id) + way) % machines.length);
+  let sure = {}; // which way the player has asked to go, and when
   const playing = () => /ready|play|bonus/.test(game.state.mode);
   const idle = () => !playing() && !game.entry;
-  const hasAction = [...game.physics.parts.values()].some((it) => it.el.action);
+  const acts = () => bus.heard('action') || [...game.physics.parts.values()].some((it) => it.el.action); // the launch button does something in play, too
 
   const api = {
-    /** What the player has in hand: keys, mouse, touch or pad. */
+    /** What the player has in hand: keys, mouse, touch or pad. null: what the device has by itself. */
     get using() { return using; },
     set using(u) {
+      u ||= own;
       if (u === using) return;
-      using = u;
+      view.hand = using = u; // the display of the machine asks for the same buttons
       words();
       if (card.open) writeCard();
     },
@@ -124,7 +139,10 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
     get card() { return card.open; },
     /** Something is open over the table. */
     get over() { return paused || api.menu || card.open; },
-    get still() { return api.over && playing(); },
+    get still() { return dark || (api.over && playing()); },
+    /** Nothing can be drawn just now, and the table stands still until it can. */
+    get waits() { return dark; },
+    set waits(on) { dark = on; settle(); },
     toggle() {
       const open = !drawer.classList.toggle('closed');
       drawer.inert = !open;
@@ -153,6 +171,32 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
       if (!api.menu) api.toast(on ? 'Sound on' : 'Sound off');
     },
     toast(t, ms) { view.toast(t, ms); },
+    leave() { location.href = location.pathname; },
+    /**
+     * To the machine beside this one. by: the key for it. While a game is on it is asked for twice, so that one slip of a finger does
+     * not throw the game away; and never while initials are asked for, when somebody types whatever their keyboard has.
+     */
+    beside(way, by) {
+      const to = next(way);
+      if (!to || to.id === machine.id || sure.gone || (by && game.entry)) return;
+      if (by && !idle() && !(sure.way === way && performance.now() < sure.until)) {
+        sure = { way, until: performance.now() + 3000 };
+        api.toast(`${by} once more leaves this game for ${to.name}`, 3000);
+        return;
+      }
+      sure = { gone: true };
+      goes(to.name, way, using);
+      setTimeout(() => location.replace(machineUrl(to.id)), 260); // the Back button still leads to the arcade
+    },
+    /**
+     * The table can be seen. Somebody who has never played finds the card open a moment later. Not a robot, which is there to test
+     * or to take pictures; and not somebody who is reading a page around the game, whose keys and place on that page the card would take away.
+     */
+    greet() {
+      if (game.scores.length || navigator.webdriver || window.top !== window) return;
+      const show = () => { if (!prefs.met && !api.over) api.howTo(); };
+      setTimeout(() => { if (document.hidden) document.addEventListener('visibilitychange', show, { once: true }); else show(); }, 1000);
+    },
     paint,
   };
 
@@ -160,20 +204,19 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
   /** After every change of what is open. */
   function settle() {
     if (still !== api.still) { still = api.still; bus.emit('pause', { on: still }); }
-    sign.hidden = !still || card.open;
+    sign.hidden = card.open || !still || (api.menu && !playing());
     words();
     hush();
   }
   const hush = () => audio.setPaused(document.hidden || api.still); // nobody looks, or nothing moves: then nothing sounds either
   document.addEventListener('visibilitychange', () => { if (document.hidden) api.pause(); hush(); });
+  view.renderer.domElement.addEventListener('webglcontextlost', () => { api.pause(); api.waits = true; }); // the ball waits for the picture, and then for the player
+  view.renderer.domElement.addEventListener('webglcontextrestored', () => { api.waits = false; });
   card.addEventListener('close', settle);
   card.addEventListener('click', (e) => { if (e.target === card) card.close(); }); // beside it
 
-  // Somebody who has never played finds the card open. Not a robot, which is there to test or to take pictures; and not
-  // somebody who is reading the page around the game, whose keys and place on the page the card would take away.
   const met = () => { if (!prefs.met) { prefs.met = true; savePrefs(); } };
   bus.on('game:start', met, 'ui');
-  if (!prefs.met && !game.scores.length && !navigator.webdriver) setTimeout(() => { if (!prefs.met && !api.over && document.hasFocus()) api.howTo(); }, 1500);
 
   // ---- the strip and the buttons --------------------------------------------
   const click = (b, act) => b.addEventListener('click', () => { b.blur(); act(); }); // or Space would press it again
@@ -196,8 +239,11 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
 
   /** The words that depend on what the player has in hand. */
   function words() {
-    help.replaceChildren(...HANDS[using].hint.flatMap((x) => (Array.isArray(x) ? kbd(x) : [x + '  '])));
-    sign.querySelector('p').textContent = api.menu ? 'Close the menu to go on' : HANDS[using].on;
+    const { hint } = HANDS[using];
+    help.replaceChildren(...hint.flatMap((keys, i) => (i % 2 ? [] : [el('span', {}, ...kbd(keys), hint[i + 1]), ' '])));
+    const [what, how] = api.menu ? ['PAUSED', 'Close the menu to go on'] : dark ? ['ONE MOMENT', 'The picture is on its way'] : ['PAUSED', HANDS[using].on];
+    sign.querySelector('b').textContent = what;
+    sign.querySelector('p').textContent = how;
   }
 
   /** Once for every picture. */
@@ -221,10 +267,10 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
     const now = game.display.current(game.t) || game.story?.goal;
     // before the first click a page that embeds the game has the keyboard
     const start = using === 'keys' && !document.hasFocus() ? HANDS.mouse.start : HANDS[using].start;
-    put(line, 'textContent', view.replay ? '' : now || (s.mode === 'attract' ? start : waits ? HANDS[using].launch : ''));
+    put(line, 'textContent', view.replay ? 'FLIP TO SKIP' : now || (s.mode === 'attract' ? start : waits ? HANDS[using].launch : ''));
     put(pauseKey, 'hidden', !on || api.over);
     put(playerKey, 'hidden', !byHand || !on || api.over || s.ball !== 1 || players.length > 3);
-    put(launch, 'hidden', !byHand || api.over || !(!on || s.mode === 'ready' || hasAction));
+    put(launch, 'hidden', !byHand || api.over || !(!on || s.mode === 'ready' || acts()));
     put(launch, 'textContent', idle() ? 'START' : 'LAUNCH');
   }
 
@@ -234,16 +280,17 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
     const R = machine.rules || {};
     const { config, topLanes, layout } = game;
     const is = (id) => plugins.isEnabled(id);
-    const out = [].concat(R.howTo || []).map((t) => ['', String(t)]);
+    const out = [];
     const S = is('story') && R.story;
-    const shot = (id) => R.shots?.[id]?.name || id;
-    const any = (ids) => list([].concat(ids || []).map(shot), 'or');
+    const shot = (id) => (R.shots?.[id]?.name || id).replace(/ (?=\S(?: |$))/g, '\u00a0'); // S O S stays in one piece
+    const names = (ids) => [...new Set([].concat(ids || []).map(shot))]; // two shots can have one name: the sides of an orbit
+    const any = (ids) => list(names(ids), 'or');
     if (S) {
       out.push([S.name || 'The story', `Shoot ${any(S.start)} to start the chapter that is lit. Then make the shots that blink, before the clock runs out.`]);
       const n = S.qualify?.count || 1;
       out.push(['Light a chapter', (S.autoLight || !S.qualify ? 'There is always one lit.' : `${S.firstLit === false ? '' : 'The first one is lit. '}${n > 1 ? n + ' hits' : 'A hit'} on ${any(S.qualify.shot)} light${n > 1 ? '' : 's'} the next.`) + (layout.slings.length && S.chapters.length > 1 ? ' The slingshots move the light to another one.' : '')]);
       const F = S.finale;
-      if (F) out.push([F.name, `Lit when all ${S.chapters.length} chapters have been played.${F.multiball ? ` ${F.multiball} balls at once` : ''}${F.jackpot ? `${F.multiball ? ', and' : ' There is'} a jackpot at ${list(F.jackpot.shots.map(shot))}` : ''}.`]);
+      if (F) out.push([F.name, `Lit when all ${S.chapters.length} chapters have been played.${F.multiball ? ` ${F.multiball} balls at once` : ''}${F.jackpot ? `${F.multiball ? ', and' : ' There is'} a jackpot at ${list(names(F.jackpot.shots))}` : ''}.`]);
     }
     if (is('multiball') && layout.kickers.length) {
       const n = plugins.getSettings('multiball').balls;
@@ -256,7 +303,7 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
     if (gives.length) out.push(['Extra ball', `Finish ${list(gives, 'or')}.`]);
     if (config.replay) out.push(['Replay', `${num(config.replay)} points win an extra ball.`]);
     if (is('bonus-multiplier') && topLanes.length) out.push(['Bonus', `Make all ${topLanes.length} top lanes to double it, then triple it.${config.laneChange ? ' The flippers move the lights.' : ''}`]);
-    const does = [...new Set([...game.physics.parts.values()].map((it) => ACTIONS[it.el.list]).filter(Boolean))];
+    const does = [...new Set([...[...game.physics.parts.values()].map((it) => ACTIONS[it.el.list]), machine.rules?.action].filter(Boolean))];
     if (does.length) out.push([using === 'keys' ? 'Space' : using === 'pad' ? 'A' : 'LAUNCH', `Also ${list(does)}.`]);
     const save = is('ball-save') && plugins.getSettings('ball-save').seconds;
     if (save) out.push(['Ball save', `A ball lost in the first ${save} seconds comes back, once.`]);
@@ -267,14 +314,17 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
   /** Names and rules of a machine come from strangers: they are shown as text, never as HTML. */
   function writeCard() {
     const lines = (rows) => el('dl', {}, ...rows.map(([a, b]) => el('div', {}, el('dt', {}, ...(Array.isArray(a) ? kbd(a) : [a])), el('dd', { textContent: b }))));
-    const named = plugins.isEnabled('story') ? Object.values(machine.rules?.shots || {}).filter((d) => d.name) : [];
+    const own = [].concat(game.layout.howTo || []).map(String); // what its maker says about it, which is also printed on the table
+    const shots = new Map(); // name → what it is on the table, which can be two things
+    if (plugins.isEnabled('story')) for (const { name, on } of Object.values(machine.rules?.shots || {})) if (name) shots.set(name, new Set(shots.get(name)).add(PLACES[on] || ''));
     const go = el('button', { className: 'main', textContent: idle() ? 'Play' : 'Go on', onclick: () => api.goOn() });
+    const loud = idle() && audio.muted ? [el('button', { textContent: 'Play with sound', onclick: () => { api.sound(true); api.goOn(); } })] : [];
     card.replaceChildren(
       el('h2', {}, machine.manifest.name, el('button', { textContent: '✕', ariaLabel: 'Close', onclick: () => card.close() })),
       el('div', { className: 'cols' },
         el('section', {}, el('h3', { textContent: 'Your hands' }), lines(HANDS[using].how)),
-        el('section', {}, el('h3', { textContent: 'This table' }), lines(rules()), ...(named.length ? [el('h3', { textContent: 'Its shots' }), el('p', { className: 'shots' }, ...named.map((d) => el('span', {}, el('b', { textContent: d.name }), ' ' + (PLACES[d.on] || ''))))] : []))),
-      el('footer', {}, go),
+        el('section', {}, el('h3', { textContent: 'This table' }), ...own.map((textContent) => el('p', { textContent })), lines(rules()), ...(shots.size ? [el('h3', { textContent: 'Its shots' }), el('p', { className: 'shots' }, ...[...shots].map(([name, is]) => el('span', {}, el('b', { textContent: name }), ' ' + list([...is]))))] : []))),
+      el('footer', {}, go, ...loud),
     );
     if (card.open) go.focus({ preventScroll: true }); else go.autofocus = true;
   }
@@ -307,6 +357,19 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
     return s;
   };
   const keep = (key, v) => { prefs[key] = v; savePrefs(); };
+  let painting = 0;
+  /** The whole table is made and painted again, which can take a second or two: say so, and let that be seen first. */
+  function again(skin = view.skin.id) {
+    api.toast('Painting the table again');
+    clearTimeout(painting);
+    painting = setTimeout(async () => {
+      applySkin(skin);
+      render();
+      api.waits = true; // for its shaders. The last picture stays until they are made, and the menu can be used meanwhile
+      await view.warm();
+      api.waits = false;
+    }, 60);
+  }
 
   function render() {
     const focusable = () => [...drawer.querySelectorAll('button, input, select, a')];
@@ -336,8 +399,9 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
     title('Machine');
     const mm = machine.manifest;
     add(el('div', { className: 'machine-now' }, el('b', { textContent: mm.name }), el('small', { className: 'by', textContent: byline(mm) }), el('small', { textContent: mm.description || '' })));
-    add(el('div', { className: 'row wide' }, button('← Back to the arcade', () => { location.href = location.pathname; })));
-    const others = (machines || []).filter((m) => m.id !== machine.id);
+    add(el('div', { className: 'row wide' }, button('← Back to the arcade', () => api.leave())));
+    const others = machines.filter((m) => m.id !== machine.id);
+    if (others.length > 1) add(el('div', { className: 'row wide' }, button(`◀ ${next(-1).name}`, () => api.beside(-1)), button(`${next(1).name} ▶`, () => api.beside(1))));
     if (others.length) {
       add(el('div', { className: 'machines' }, ...others.map((m) => el('div', { className: 'machine' },
         el('a', { href: machineUrl(m.id) }, el('b', { textContent: m.name }), el('small', { textContent: m.theme || '' })),
@@ -348,15 +412,16 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
         const man = await addMachineFile(f);
         machines = await catalog();
         return man.name;
-      }, 'Not a machine: ')), el('small', { className: 'note', textContent: TRUST_NOTE }));
+      }, 'Could not add it: ')), el('small', { className: 'note', textContent: TRUST_NOTE }));
     }
 
     title(skins.length > 1 ? 'Skin' : 'Look');
+    // a machine's colours are set as colours only: a whole background could make the browser load something from elsewhere
     add(el('div', { className: 'skins' }, ...skins.map((s) => {
       const p = s.palette;
-      const b = button('', () => { applySkin(s.id); render(); }, 'skin' + (view.skin?.id === s.id ? ' on' : ''));
+      const b = button('', () => again(s.id), 'skin' + (view.skin?.id === s.id ? ' on' : ''));
       b.ariaPressed = String(view.skin?.id === s.id);
-      b.append(el('div', { className: 'sw' }, ...[p.bg1, p.accent, p.accent2, p.text].map((c) => { const i = el('i'); i.style.background = c; return i; })), el('b', { textContent: s.name }), el('small', { textContent: s.description }));
+      b.append(el('div', { className: 'sw' }, ...[p.bg1, p.accent, p.accent2, p.text].map((c) => { const i = el('i'); i.style.backgroundColor = c; return i; })), el('b', { textContent: s.name }), el('small', { textContent: s.description }));
       return b;
     })));
 
@@ -367,8 +432,8 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
     }
 
     title('Graphics');
-    const look = (text, key) => add(row(text, box(view.quality[key], (on) => { view.quality[key] = on; keep(key, on); applySkin(view.skin.id); })));
-    look('Bloom glow', 'bloom');
+    const look = (text, key, change = again) => add(row(text, box(view.quality[key], (on) => { view.quality[key] = on; keep(key, on); change(); })));
+    look('Bloom glow', 'bloom', () => view.glow());
     look('Shadows', 'shadows');
     look('Chrome reflections', 'reflections');
     look('Glass shine', 'glass');
@@ -377,11 +442,9 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
     add(row('Texture detail', choice([512, 1024, 2048].map((v) => [v, v + ' px']), view.quality.texRes, (v) => {
       view.quality.texRes = +v;
       keep('texRes', +v);
-      // everything on the table is painted again, which can take a second or two: say so, and let that be seen first
-      api.toast('Painting the table again');
-      requestAnimationFrame(() => setTimeout(() => applySkin(view.skin.id)));
+      again();
     })));
-    add(row('Resolution', choice([0.75, 1, 1.5, 2].map((v) => [v, v + '×']), view.quality.dpr, (v) => { view.quality.dpr = +v; keep('dpr', +v); view.resize(); })));
+    add(row('Resolution', choice([...new Set([0.75, 1, 1.5, 2, view.quality.dpr])].sort().map((v) => [v, `${+v.toFixed(2)}×`]), view.quality.dpr, (v) => { view.quality.dpr = +v; keep('dpr', +v); view.resize(); })));
 
     if (CAN_ADD) {
       title('Add a plugin');
@@ -420,5 +483,6 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
   }
 
   words();
+  navigator.keyboard?.getLayoutMap?.().then((m) => { printed = m; words(); }, () => {}); // Chrome and Edge know it, but not inside another page
   return api;
 }

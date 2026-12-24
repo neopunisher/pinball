@@ -12,6 +12,7 @@ import { unzip, zip } from '../../src/machine/zip.js';
 import { machineFromFiles, tidy } from '../../src/machine/machine.js';
 import { Physics, seeded } from '../../src/core/physics.js';
 import { headlessGame, loadLayout } from '../sim-lib.mjs';
+import { orrery, tesseract } from '../machines/wonders.mjs';
 
 const te = new TextEncoder();
 const td = new TextDecoder();
@@ -72,6 +73,8 @@ export default async function pack(check) {
     'a kind of part is not known': [data('table.json', (t) => { t.trampolines = [{ id: 't', x: 1, y: 2 }]; }), /^table\.json, line \d+: "trampolines" is a kind of part this version of the game does not have/],
     'a list is misspelled': [data('table.json', (t) => { t.flipers = t.flippers; delete t.flippers; }), /"flipers" is not known\. Did you mean "flippers"/],
     'a number is in quotes': [data('table.json', (t) => { t.bumpers[1].x = '35'; }), /^table\.json, line \d+: bumpers "b2": "x" must be a number, without quotes/],
+    'a material is misspelled': [data('table.json', (t) => { t.walls[0].mat = 'mettal'; }), /^table\.json, line \d+: walls .*no "mat" called "mettal"\. Did you mean "metal"/],
+    'a ramp goes nowhere': [data('table.json', (t) => { t.ramps = [{ id: 'up', entry: { x: 20, y: 60 }, path: [[20, 60, 0], [20, 60, 0]] }]; }), /^table\.json, line \d+: ramps "up": "path" must be a list of two or more different points/],
     'two parts share an id': [data('table.json', (t) => { t.posts[1].id = t.posts[0].id; }), /something else has that id already/],
     'a shot waits for a part that is not there': [data('rules.json', (r) => { r.shots.captive.id = 'cup'; }), /^rules\.json, line \d+: shot "captive": .*"cup"\. There is: cap/],
     'a chapter asks for an unknown shot': [data('rules.json', (r) => { r.story.chapters[0].goals[0].shot = 'orbitt'; }), /^rules\.json, line \d+: chapter "plan": .*"orbitt"\. Did you mean "orbit"/],
@@ -79,18 +82,51 @@ export default async function pack(check) {
     'a plugin is missing': [data('machine.json', (m) => { m.plugins = ['plugins/gone.js']; }), /^machine\.json, line \d+: .*"plugins\/gone\.js"/],
     'the word for switching plugins off is misspelled': [data('machine.json', (m) => { m.builtinPlugins = { dissable: ['multiball'] }; }), /^machine\.json, line \d+: "builtinPlugins": "dissable" is not known\. Did you mean "disable"/],
     'a setting is misspelled': [data('physics.json', (p) => { p.flipper = { upSpede: 30 }; }), /^physics\.json, line \d+: "flipper\.upSpede" is not a setting\. Did you mean "upSpeed"/],
+    'its scale is not known': [data('skin.json', (s) => { s.sound.scale = 'dorian'; }), /^skin\.json, line \d+: sound "scale": is "dorian"\. There are: major, minor/],
+    'a song has a wrong note': [data('skin.json', (s) => { s.sound.music = { parts: { verse: { chords: 'I | V', lead: '1 3 5 - | 2 h 7 -' } }, play: { play: 'verse' } }; }), /^skin\.json, line \d+: verse "lead", bar 2: "h" means nothing here/],
+    'something in its room is misspelled': [data('skin.json', (s) => { s.room = { kind: 'forge', flor: '#8a7a66' }; }), /^skin\.json, line \d+: "room": "flor" is not known\. Did you mean "floor"/],
     'a colour is none': [data('skin.json', (s) => { s.palette.accent = 'url(//example.com/a.png)'; }), /^skin\.json, line \d+: "palette\.accent" .*not a colour/],
   };
   for (const [what, [files, want]] of Object.entries(slips)) { const msg = await answer(files); check(`a machine is explained when ${what}`, want.test(msg), msg.split('\n')[0]); }
+  // Some colours end up in the page's styles, where another word could call another server. So in each file of each machine all of them are
+  // spoiled at once, and every one must be told off.
+  const loose = [];
+  let colours = 0;
+  for (const id of ids) {
+    const files = await readMachineDir(id);
+    for (const p of ['table.json', 'skin.json', 'rules.json'].filter((f) => files.has(f))) {
+      let n = 0;
+      const spoil = (v) => {
+        if (typeof v === 'string') return /^(#[\da-f]{3,8}$|(rgb|hsl)a?\()/i.test(v) ? (n++, 'url(//elsewhere.example)') : v;
+        const was = n;
+        const out = v && typeof v === 'object' ? (Array.isArray(v) ? v.map(spoil) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, spoil(x)]))) : v;
+        if (Array.isArray(v) && typeof v[0] === 'string') n = Math.min(n, was + 1); // a list of them is told off once
+        return out;
+      };
+      const own = JSON.parse(td.decode(files.get(p)));
+      // and what no machine has painted yet
+      if (id === ids[0] && p === 'table.json') own.contraptions = [...(own.contraptions || []), tesseract(), orrery()];
+      if (id === ids[0] && p === 'table.json') own.clocks = [{ id: 'odd', x: 20, y: 60, r: 3, face: '#f3ead2', color: '#7af0d0' }];
+      if (id === ids[0] && p === 'rules.json') own.story.chapters[0].onStart = [{ room: { color: '#ff0000', lasers: { n: 9, color: '#00ff00' } } }];
+      const bad = te.encode(JSON.stringify(spoil(own)));
+      const told = (await answer(new Map(files).set(p, bad))).split('\n').filter((e) => e.includes('colour')).length;
+      if (told < n) loose.push(`${id}/${p}: ${n - told} of ${n}`);
+      colours += n;
+    }
+  }
+  check('nothing but a colour is let in where a machine names one', colours > 100 && !loose.length, loose.join(', ') || `${colours} places`);
+  const still = Object.entries(slips).filter(([, [files]]) => { try { return machineFromFiles(files, true).errors.length; } catch { return true; } }).map(([what]) => what);
+  check('a machine that came with the arcade is spared only the long look at how its parts stand together', still.length === Object.keys(slips).length - 1 && !still.includes('two parts share an id'), `${still.length} of ${Object.keys(slips).length} mistakes are found all the same`);
   const bare = machineFromFiles(data('skin.json', (s) => { for (const k of Object.keys(s)) delete s[k]; s.palette = { accent: '#ff0000' }; })).skins[0];
   check('a skin with nothing but one colour is filled up from the house table', bare.palette.ui === '#ff0000' && !!bare.palette.bg1 && !!bare.materials.ball && !!bare.lighting.key && bare.backbox.title === 'Test Machine');
 
-  // one mistake at a time, anywhere in the data: it is explained, or the machine can still be played
+  // one mistake at a time, anywhere in the data of any machine: it is explained, or the machine can still be played
+  const every = await Promise.all(ids.map(readMachineDir));
   const quiet = console.error;
   const wrong = [];
   let explained = 0;
   for (let k = 1; k <= 60; k++) {
-    const { files, what } = slip(good, k);
+    const { files, what } = slip(every[k % every.length], k);
     let m;
     try { m = machineFromFiles(files); } catch (e) { if (/^(Type|Range|Reference)Error$/.test(e.name)) wrong.push(`${what}: ${e.message}`); explained++; continue; }
     if (m.errors.length) { explained++; continue; }
@@ -143,10 +179,10 @@ function slip(good, k) {
   walk(data, file);
   const [o, key, at] = pick(spots);
   const was = o[key];
-  const how = pick(['gone', 'misspelled', 'null', 'text', 'list', '-1', '1e9', 'banana']);
+  const how = pick(['gone', 'misspelled', 'null', 'text', 'list', '-1', '1e9', 'banana', 'constructor']);
   if (how === 'gone' || how === 'misspelled') {
     if (Array.isArray(o)) o.splice(+key, 1); else delete o[key];
     if (how === 'misspelled' && !Array.isArray(o)) o[key.slice(0, 1) + key.slice(2)] = was;
-  } else o[key] = { null: null, text: String(was), list: [was], '-1': -1, '1e9': 1e9, banana: 'banana' }[how];
+  } else o[key] = { null: null, text: String(was), list: [was], '-1': -1, '1e9': 1e9, banana: 'banana', constructor: 'constructor' }[how];
   return { files: new Map([...good, [file, te.encode(JSON.stringify(data))]]), what: `${at} ${how}` };
 }

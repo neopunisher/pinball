@@ -80,6 +80,8 @@ const hostile = {
   'style of a page element': 'api.view().thing.style.background = api.x;',
   'style of a page element, in a variable': 'const s = api.view().thing.style; s.background = api.x;',
   'canvas of the game': 'const c = api.view().bbTex.image.getContext("2d");',
+  'drawing that loads something': 'api.view().relief("a", { w: 2 }, (c) => { c.filter = api.x; });',
+  'drawing that loads something, taken apart': 'api.view().relief("a", { w: 2 }, (c) => { [c.filter] = [api.x]; });',
   'window out of an event': 'api.view().getImage("a").when("click").subscribe((e) => e.view.open(api.x));',
 };
 for (const [name, body] of Object.entries(hostile)) check(`code blocked: ${name}`, code(plugin(body)).length > 0);
@@ -108,6 +110,7 @@ const fine = {
   'attributes of geometry': 'const g = new api.THREE.BufferGeometry(); g.setAttribute("aSeed", new api.THREE.BufferAttribute(new Float32Array(9), 3)); g.attributes.aSeed.needsUpdate = true; g.attributes.position.setXYZ(0, 1, 2, 3);',
   'words of its own': 'const mood = { wobble: 3, zest: 1 }; const all = [mood]; all.forEach((m) => api.score.add(m.wobble)); const free = {}; free.quirk = 1; api.score.add(free.quirk);',
   'words of its own in a class': 'class Ghost { giggles = 0; haunt() { this.spooked = true; } } const g = new Ghost(); g.haunt(); api.score.add(g.spooked ? g.giggles : 0);',
+  'filter of a list': 'api.score.add([1, 2].filter((n) => n > 1).length + (api.view().lamps?.filter(Boolean).length || 0));',
   'the style of the sound': 'const chip = api.audio.engine.skin.style === "chip"; api.score.add(chip ? 1 : 2);',
   'a setting': 'api.score.add(api.settings.bonus);',
   'a mark on an event': 'api.on("bash", (e) => { if (!e.handled) e.handled = true; });',

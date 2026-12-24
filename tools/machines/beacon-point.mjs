@@ -10,15 +10,16 @@ export default {
     builtinPlugins: { disable: ['multiball', 'mystery-award'] },
   },
   physics: { tiltDeg: 6.8, saucer: { captureSpeed: 260 }, flipper: { upSpeed: 37 }, nudge: { strength: 26 }, magnet: { strength: 2900, hold: 1.3, fling: 190 } },
-  table: layoutA({
+  // S O S brings up a lifebuoy: a post between the flippers
+  table: { ...layoutA({
     colors: { lane: '#ffd24a', flash: '#dff3ff', flash2: '#ffd27a', magnet: '#35e0c8', drop: '#ff7a59', tunnel: '#5affea', story: ['#ffd24a', '#9fd8ff', '#ff7a59', '#35e0c8', '#c9a2ff'] },
     toy: () => [lighthouse(4.6, 103.6)],
-  }),
+  }), popups: [{ id: 'buoy', x: 26, y: 7.6, r: 0.9, secs: 15 }] },
   skin: {
     emblem: 'anchor',
     palette: { bg1: '#0d2a44', bg2: '#06131f', line: '#f3e2b3', accent: '#ffc94a', accent2: '#ff6a4d', text: '#fdf3d7', ui: '#ffc94a' },
     playfield: { art: 'art/playfield.svg', font: 'Georgia, serif', glow: 0 },
-    materials: MAT({ wall: { color: '#2b1c12', roughness: 0.6 }, cabinet: { color: '#10202e', roughness: 0.5 }, rubber: { color: '#16181c', roughness: 0.85 }, sling: { color: '#f1ede2', roughness: 0.7 }, flipperRubber: { color: '#d8262c' }, bumperCap: { color: '#f5efe0', roughness: 0.3, emissive: '#ffb02e' }, bumperRing: { color: '#ffc94a' }, target: { color: '#ffc94a', roughness: 0.4, emissive: '#ff9a00' }, dropTarget: { color: '#ff6a4d', roughness: 0.45 }, ramp: { color: '#bfe9ff', roughness: 0.08, metalness: 0.2, opacity: 0.45 } }),
+    materials: MAT({ wall: { color: '#5a4030', roughness: 0.7, finish: 'planks' }, cabinet: { color: '#10202e', roughness: 0.5 }, rubber: { color: '#16181c', roughness: 0.85 }, sling: { color: '#f1ede2', roughness: 0.7 }, flipperRubber: { color: '#d8262c' }, bumperCap: { color: '#f5efe0', roughness: 0.3, emissive: '#ffb02e' }, bumperRing: { color: '#ffc94a' }, target: { color: '#ffc94a', roughness: 0.4, emissive: '#ff9a00' }, dropTarget: { color: '#ff6a4d', roughness: 0.45 }, ramp: { color: '#bfe9ff', roughness: 0.08, metalness: 0.2, opacity: 0.45 } }),
     lighting: {
       background: ['#02050b', '#0a1420'], exposure: 0.9, env: 0.4,
       ambient: { color: '#b9d4ff', intensity: 0.38 }, key: { color: '#e8f1ff', intensity: 1.25, pos: [-24, 90, 34] },
@@ -30,7 +31,7 @@ export default {
   },
   rules: {
     howTo: ['The cave starts a chapter.', 'S-O-S targets and flags light the next.', 'Make its shots before the time runs out.', 'After five chapters comes the Great Storm.'],
-    game: { balls: 3, replay: 450000, skill: { top1: 5000, top2: 25000, top3: 25000 } },
+    game: { balls: 3, replay: 260000, skill: { top1: 5000, top2: 25000, top3: 25000 } },
     shots: {
       ramp: { on: 'ramp', id: 'ramp', phase: 'exit', lamp: 'shotRamp', name: 'CLIMB THE STAIRS' },
       scoop: { on: 'hole', id: 'scoop', lamp: 'shotScoop', name: 'THE CAVE' },
@@ -74,7 +75,7 @@ export default {
   id: 'beacon',
   name: 'Lighthouse Beam',
   kind: 'animation',
-  description: 'A beam sweeps the table from the lighthouse; it burns brighter once the lamp chapter is done. Adds the foghorn and thunder.',
+  description: 'A beam sweeps the table from the lighthouse; it burns brighter once the lamp chapter is done. S O S brings up a lifebuoy between the flippers. Adds the foghorn and thunder.',
   settings: [{ key: 'speed', label: 'Sweep speed', type: 'range', min: 0.1, max: 2, step: 0.1, default: 0.6 }],
   setup(api) {
     const T = api.THREE;
@@ -87,20 +88,26 @@ export default {
     let lit = 0.35;
     api.on('chapter', (e) => { if (e.id === 'lamp' && e.phase === 'complete') lit = 1; });
     api.on('game:start', () => { lit = 0.35; });
+    api.on('bank:complete', () => {
+      if (api.state.tilted) return;
+      api.part('buoy').on();
+      api.hud.message('LIFEBUOY  15 SECONDS', 1600, 2);
+    });
     api.onFrame(({ t }) => {
       const a = -0.25 - (0.5 + 0.5 * Math.sin(t * api.settings.speed)) * 1.25;
       target.position.copy(api.pos(4.6 + Math.cos(a) * 70, 103.6 + Math.sin(a) * 70, 0));
       beam.intensity = 1100 * lit;
     });
     api.audio.define('foghorn', (a) => {
-      a.tone({ f: 87, dur: 1.5, gain: 0.3, type: 'sawtooth', a: 0.15, curve: 'lin' });
-      a.tone({ f: 130.5, dur: 1.5, gain: 0.16, type: 'sawtooth', a: 0.15, curve: 'lin' });
-      a.tone({ f: 73, dur: 1.2, gain: 0.3, type: 'sawtooth', a: 0.1, t: 1.3, curve: 'lin' });
+      a.tone({ f: a.note(5, -2), dur: 1.5, gain: 0.2, type: 'sawtooth', a: 0.15, curve: 'lin' });
+      a.tone({ f: a.note(2, -1), dur: 1.5, gain: 0.16, type: 'sawtooth', a: 0.15, curve: 'lin' });
+      a.tone({ f: a.note(3, -2), dur: 1.2, gain: 0.2, type: 'sawtooth', a: 0.1, t: 1.3, curve: 'lin' });
     });
     api.audio.define('thunder', (a) => {
       a.noise({ dur: 0.06, gain: 0.5, type: 'highpass', f: 1800 });
-      a.noise({ dur: 1.8, gain: 0.55, type: 'lowpass', f: 320, f2: 60, a: 0.03, body: 1 });
-      a.noise({ dur: 1.1, gain: 0.3, type: 'lowpass', f: 140, t: 0.5 });
+      a.noise({ dur: 1.8, gain: 0.35, type: 'lowpass', f: 320, f2: 60, a: 0.03, body: 0.6 });
+      a.noise({ dur: 0.9, gain: 0.55, f: 800, f2: 260, q: 0.6, a: 0.03 });
+      a.noise({ dur: 1.1, gain: 0.4, f: 420, f2: 240, q: 0.7, a: 0.15, t: 0.5 });
     });
   },
 };

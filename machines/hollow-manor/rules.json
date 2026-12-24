@@ -7,7 +7,7 @@
   ],
   "game": {
     "balls": 3,
-    "replay": 600000,
+    "replay": 380000,
     "skill": {
       "top1": 5000,
       "top2": 25000
@@ -48,7 +48,7 @@
       "name": "SNUFF THE CANDLES"
     },
     "ghost": {
-      "on": "bash",
+      "on": "mover",
       "id": "ghost",
       "name": "HIT THE GHOST"
     },
@@ -86,14 +86,24 @@
         "goals": [
           {
             "shot": "ghost",
-            "count": 4,
+            "count": 3,
             "say": "HIT THE GHOST"
           }
         ],
         "onStart": [
           {
+            "part": "ghost",
+            "on": true
+          },
+          {
             "gi": 0.3,
             "color": "#7dff5a"
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "ghost",
+            "on": false
           }
         ]
       },
@@ -261,10 +271,14 @@
           "saucer",
           "ghost"
         ],
-        "value": 25000,
-        "step": 2500
+        "value": 20000,
+        "step": 1500
       },
       "onStart": [
+        {
+          "part": "ghost",
+          "on": true
+        },
         {
           "gi": 0.4,
           "color": "#ff3a5a"
@@ -290,6 +304,10 @@
         ]
       },
       "onEnd": [
+        {
+          "part": "ghost",
+          "on": false
+        },
         {
           "gi": 1
         }

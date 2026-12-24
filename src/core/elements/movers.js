@@ -4,11 +4,15 @@
 //     its arm is so high up that a ball rolls through under it. swingDeg: to either side of atDeg
 //     kick: 0      above 0 it throws the ball off at that speed, like a bumper
 //     on: true     with every new ball it is again as the table says
+//     on a path only:
+//     parts: [...] a figure instead of the striped post: pieces like those of a toy (render/parts/toys.js), standing on 0, 0
+//     gait: 'walk' a figure waddles and looks where it goes; 'drift': it floats along, up and down, and looks at the player
+//     slot: true   false: no slot in the wood. A magnet below it draws the figure along
 // It is driven by a motor and does not yield to a hit, but it turns back when a ball gets caught between it and a wall.
 // Off, it goes to where its path begins (a pendulum hangs at `atDeg`) and stands there: leave room for a ball beside it.
 // Events: 'mover' { ball, speed }  a ball has hit it, or it a ball, at `speed` cm/s
 import { samplePath } from '../path.js';
-import { edge, least, points, rests, solid, within } from './bowls.js';
+import { edge, least, points, rests, solid, stands, within } from './bowls.js';
 
 export const TALL = 3.4; // cm: a ball higher up flies over it
 export const POST = 0.45; // cm: radius of the post a pendulum hangs on
@@ -46,9 +50,13 @@ const make = (c) => {
   return Object.assign(it, { secs: c.secs ?? (c.path ? 6 : 3) });
 };
 
+const post = (c) => solid([c.x, c.y], undefined, POST, c.id);
+stands.push((L) => (L.movers || []).filter((d) => !d.path).map(post));
+
 export default {
   list: 'movers',
-  defaults: { len: 12, swing: (40 * Math.PI) / 180, at: -Math.PI / 2, r: 1.6, kick: 0, on: true },
+  defaults: { len: 12, swing: (40 * Math.PI) / 180, at: -Math.PI / 2, r: 1.6, kick: 0, on: true, gait: 'walk', slot: true },
+  types: { yes: 'on slot', text: 'gait', list: 'parts' },
   check(d, L) {
     const c = { ...this.defaults, ...d };
     const num = Number.isFinite;
@@ -56,6 +64,8 @@ export default {
     const it = { ...make(c), cfg: c };
     const err = within({ ...c, secs: it.secs, swingDeg: (c.swing * 360) / TURN }, { r: [0.5, 5], kick: [0, 500], secs: [0.1, 120], swingDeg: [0, 180], len: [0, 60] });
     if (!num(c.at)) err.push('atDeg must be a number');
+    if (!['walk', 'drift'].includes(c.gait)) err.push('gait must be walk or drift');
+    if (c.parts && !c.path) err.push('a figure goes along a path, it cannot hang from an arm');
     if (err.length) return err;
     const way = (c.path ? it.path.length / 2 : c.len * c.swing) * TURN;
     if (!(it.secs >= way / FAST)) err.push(`far too fast: it would reach ${(way / it.secs).toFixed(0)} cm/s, so secs at least ${least(way / FAST)}`);
@@ -64,8 +74,8 @@ export default {
     const room = 2 * L.ballRadius + 0.1;
     const wall = rests(L, [solid([it.x, it.y], undefined, c.r)]);
     if (wall) err.push(`while it is off, a ball could come to rest between it and "${wall}": ${c.path ? 'begin its path' : 'let it hang'} ${least(room)} cm or more away from that`);
-    const post = !c.path && rests(L, [solid([c.x, c.y], undefined, POST)]);
-    if (post) err.push(`a ball could come to rest between its post and "${post}": leave ${least(room)} cm or more there`);
+    const beside = !c.path && rests(L, [post(c)]);
+    if (beside) err.push(`a ball could come to rest between its post and "${beside}": leave ${least(room)} cm or more there`);
     if (!c.path && c.len < c.r + POST + room - 0.001) err.push(`a ball would get caught between it and its post: len at least ${least(c.r + POST + room)}`);
     return err;
   },
@@ -99,10 +109,10 @@ export default {
       const sp = ph.round(b, c.x, c.y, POST, ph.mats.metal);
       if (sp > 0) ph.impact(b, 'post', 'metal', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
     }
-    if (b.z - b.r > TALL) return;
+    if (b.z - b.r > TALL || b.z < -b.r) return; // too high, or deep in a bowl that it passes over
     const dx = b.x - it.x;
     const dy = b.y - it.y;
-    const far = c.r + b.r;
+    const far = c.r + (b.z < 0 ? Math.sqrt(b.r * b.r - b.z * b.z) : b.r);
     const d2 = dx * dx + dy * dy;
     if (d2 >= far * far) return;
     const d = Math.sqrt(d2) || 1e-6;
@@ -116,7 +126,7 @@ export default {
       it.dir = -it.dir;
       it.rate = it.vx = it.vy = 0;
     }
-    const sp = ph.round(b, it.x, it.y, c.r, c.kick > 0 ? COIL : ph.mats.rubber, it.vx, it.vy);
+    const sp = ph.round(b, it.x, it.y, far - b.r, c.kick > 0 ? COIL : ph.mats.rubber, it.vx, it.vy);
     if (sp <= 0) return;
     const fresh = it.cool <= 0 || it.last !== b;
     if (c.kick > 0 && fresh) ph.kick(b, c.kick);
@@ -140,9 +150,11 @@ export default {
       a.noise({ f: 900, q: 1.2, dur: 0.03, gain: 0.2 * k, body: 0.4 });
       a.ring({ f: 1250, gain: 0.03 * k, dur: 0.14, t: 0.02 });
     },
+    // the same post, but a coil in it snaps its steel ring outwards, and the ring sings
     moverKick: (a) => {
-      a.coil({ gain: 0.42, f: 125, clack: 2300 });
-      a.tone({ type: 'triangle', f: 300, f2: 520, dur: 0.12, gain: 0.12 });
+      a.coil({ gain: 0.42, f: 105, clack: 1300 });
+      a.tone({ type: 'triangle', f: 370, f2: 190, dur: 0.11, gain: 0.2, body: 0.6 });
+      a.ring({ f: 1250, gain: 0.09, dur: 0.35, t: 0.012 });
     },
   },
 };

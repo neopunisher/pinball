@@ -259,7 +259,7 @@ export default {
     lockKeep: (a, p) => {
       for (let i = 0; i < 4; i++) a.noise({ dur: 0.016, gain: 0.4 - i * 0.05, f: 2900 - i * 240, q: 3, t: i * 0.055 });
       a.noise({ dur: 0.03, gain: 0.35, f: 1300, q: 2, t: 0.25, body: 0.7 });
-      a.bell({ f: a.note(2 * (p.n ?? 1), 1), gain: 0.13, dur: 0.9, t: 0.27 });
+      a.bell({ f: a.chord(p.n ?? 1, 1), gain: 0.09, dur: 0.9, t: 0.27 });
     },
     // it only runs through: the chatter, and nothing falls shut behind it
     lockPass: (a) => {

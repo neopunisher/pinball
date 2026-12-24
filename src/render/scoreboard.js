@@ -15,9 +15,9 @@ const fmt = (n) => nf.format(Math.round(n || 0));
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.ceil(w), height: Math.ceil(h) });
 const clean = (s) => String(s ?? '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // É has no segments, E has
-const TOUCH = !!globalThis.matchMedia?.('(pointer: coarse)').matches;
-const START = TOUCH ? 'TAP TO START' : 'PRESS ENTER';
-const HOLD = TOUCH ? 'HOLD LAUNCH' : 'HOLD SPACE';
+// what it asks for between games, and when a ball waits, by what the player has in hand: as HANDS in ui.js
+const ASKS = { keys: ['PRESS ENTER', 'HOLD SPACE'], mouse: ['CLICK TO START', 'HOLD LAUNCH'], touch: ['TAP TO START', 'HOLD LAUNCH'], pad: ['PRESS START', 'HOLD A'] };
+const OWN = globalThis.matchMedia?.('(pointer: coarse)').matches ? 'touch' : 'keys';
 const MATCH_RUN = 2.2; // seconds until the numbers of the match stand still
 
 // ---- what to say ------------------------------------------------------------------------------------------------
@@ -48,9 +48,10 @@ function message(game) {
  *   { kind: 'play', scores: [{ text, up, off }], ... }   up: the player at the table, off: blinking, and dark just now
  *   { kind: 'text', a, b, c }                            two large lines and a small one: a string, or [left, right]
  *   { kind: 'match', n, run, a, b, c }                   the same, with the ten numbers of the match
- * `match`: { n, won, t }, when the machine drew its number. `calm`: nothing blinks.
+ * `match`: { n, won, t }, when the machine drew its number. `calm`: nothing blinks. `hand`: one of ASKS.
  */
-export function page(game, t, { match = null, calm = false } = {}) {
+export function page(game, t, { match = null, calm = false, hand = OWN } = {}) {
+  const [start, hold] = ASKS[hand];
   const st = game.state;
   const up = game.up || 0;
   const players = game.players || [st];
@@ -62,11 +63,12 @@ export function page(game, t, { match = null, calm = false } = {}) {
   if (game.entry) {
     const { letters, pos, top, player, score } = game.entry;
     const say = [many ? `PLAYER ${player + 1}` : 'INITIALS', top ? 'NEW HIGH SCORE' : 'GREAT SCORE', fmt(score)];
+    const how = ['FLIPPERS PICK A LETTER', 'LAUNCH TAKES IT', ...(hand === 'keys' ? ['OR JUST TYPE THEM'] : [])];
     return {
       kind: 'text',
       a: letters.map((n, i) => (i > pos || (i === pos && !on(2)) ? '_' : n === 26 ? ' ' : String.fromCharCode(65 + n))).join(' '),
       b: say[Math.floor(t / 1.6) % 3],
-      c: Math.floor(t / 2.4) % 2 ? 'LAUNCH TAKES IT' : 'FLIPPERS PICK A LETTER',
+      c: how[Math.floor(t / 2.4) % how.length],
     };
   }
 
@@ -85,7 +87,7 @@ export function page(game, t, { match = null, calm = false } = {}) {
 
   if (st.mode === 'attract') {
     const table = game.scores.map((s, i) => [`${i + 1} ${s.name}`, fmt(s.score)]);
-    const all = [{ kind: 'text', a: 'FREE PLAY', b: on(1) ? START : '', c: '1 TO 4 PLAYERS' }];
+    const all = [{ kind: 'text', a: 'FREE PLAY', b: on(1) ? start : '', c: '1 TO 4 PLAYERS' }];
     for (let i = 0; i < table.length; i += 2) all.push({ kind: 'text', a: table[i], b: table[i + 1] || '', c: 'HIGH SCORES' });
     if (players.some((p) => p.score)) all.push({ kind: 'play', past: true, scores, msg: 'LAST GAME' });
     if (game.config?.replay) all.push({ kind: 'text', a: 'EXTRA BALL AT', b: fmt(game.config.replay), c: 'BEAT IT' });
@@ -109,7 +111,7 @@ export function page(game, t, { match = null, calm = false } = {}) {
     ball,
     who: many ? `PLAYER ${up + 1}` : '',
     msg: count?.left ? `BONUS ${fmt(count.left)}` : small === ball ? '' : small || '', // that is up there already
-    hint: waits ? (Math.floor(t / 2) % 2 ? 'LET GO TO SHOOT' : HOLD) : '',
+    hint: waits ? (Math.floor(t / 2) % 2 ? 'LET GO TO SHOOT' : hold) : '',
     mult: st.bonusMult > 1 && !/BONUS/i.test(small) ? `BONUS X${st.bonusMult}` : '',
     extra: st.extraBalls ? 'SHOOT AGAIN' + (st.extraBalls > 1 ? ` X${st.extraBalls}` : '') : '',
     high: many || st.score >= st.high ? '' : `HI ${fmt(st.high)}`,
@@ -241,7 +243,7 @@ const FONT = Object.fromEntries(Object.entries({
 
 const letters = new Map();
 /** The dots of a character, `sx` times as wide and `sy` times as high. Two by two its corners are rounded off (Scale2x). */
-function letter(ch, sx, sy) {
+export function letter(ch, sx, sy) {
   const key = ch + sx + sy;
   if (letters.has(key)) return letters.get(key);
   const rows = FONT[ch] || FONT._.map(() => 0);
@@ -360,7 +362,7 @@ const PX = 7; // canvas pixels a dot is wide and high: seen from above they come
 const PY = 8;
 function paintDots(c, px, win, color) {
   small ||= canvas(DW, DH);
-  const s = small.getContext('2d');
+  const s = small.getContext('2d', { willReadFrequently: true });
   const img = s.createImageData(DW, DH);
   s.fillStyle = color;
   s.fillRect(0, 0, 1, 1);
@@ -513,7 +515,7 @@ function cover(c, img, x, y, w, h) {
   c.drawImage(img, (iw - w / s) / 2, (ih - h / s) / 2, w / s, h / s, x, y, w, h);
 }
 
-const glasses = new WeakMap();
+let glasses = new WeakMap();
 /** Everything that never changes: the picture or the name, the frame of the display and its dark tubes. */
 function glass(W, H, skin, art, win, env) {
   const kept = glasses.get(skin);
@@ -578,6 +580,14 @@ export function drawBackbox(c, W, H, { skin, game, t, getImage, say = page(game,
   }
 }
 
+/** Forget what was painted ahead of time, so that it is painted again: the canvases went blank with the graphics card. */
+export function forgetPaint() {
+  tubes.clear();
+  drums.clear();
+  small = grid = null;
+  glasses = new WeakMap();
+}
+
 /** The display of the table being played: it follows the game, and is painted only when something on it has changed. */
 export class Scoreboard {
   constructor(game) {
@@ -592,11 +602,11 @@ export class Scoreboard {
     else if (e.event === 'game:start') this.match = null;
   }
   /** Decide what to show. Returns a key that changes when the picture does, or null when it is too early to look again. */
-  look(t, { skin, calm }) {
-    if (t - this.at < 1 / 31) return null;
+  look(t, { skin, calm, bbKey, hand }) {
+    if (bbKey && t - this.at < 1 / 31) return null; // a new glass is blank, and has to be painted even while the game holds still
     const dt = Math.min(0.1, t - this.at);
     this.at = t;
-    this.say = page(this.game, t, { match: this.match, calm });
+    this.say = page(this.game, t, { match: this.match, calm, hand });
     const key = skin.id + JSON.stringify(this.say);
     return skin.backbox?.display?.type === 'reels' ? key + this.turn(dt) : key;
   }

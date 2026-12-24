@@ -7,7 +7,7 @@
 // between housing and wall: leave 2.8 cm there, or lay a wall over the gap.
 // While the wheel turns no number shows, and a hit pays nothing. Switched off, it neither pays nor turns.
 // Events: 'roto' { ball, value }  hit while this number showed       'roto:stop' { value }  it has stopped at this one
-import { above, blockSides, hitBlock, pocket, roof } from './captives.js';
+import { above, blockSides, blocks, hitBlock, pocket, roof } from './captives.js';
 
 export const HIGH = 3.6; // cm: the top of the housing
 export const CHEEK = 0.4; // thickness of its sides
@@ -26,7 +26,12 @@ export function wheel(n, ball) {
 
 const DEEP = 0.35; // cm: from the wheel to the back of the housing
 /** The outline of the housing, see blockSides(). */
-const housing = (x, y, angle, w, m) => blockSides(x, y, -Math.cos(angle), -Math.sin(angle), 0, m.front + m.back + DEEP, w / 2 + CHEEK);
+const housing = ({ x, y, angle, w, faces }, ball) => {
+  const m = wheel(faces?.length, ball);
+  return blockSides(x, y, -Math.cos(angle), -Math.sin(angle), 0, m.front + m.back + DEEP, w / 2 + CHEEK);
+};
+const USUAL = { angle: -Math.PI / 2, w: 4.6, faces: [100, 500, 200, 1000, 300, 2500] };
+blocks('rotos', USUAL, housing);
 
 /** Pays the number that shows and sets the wheel going, to any of the other ones, but once round first. */
 function spin(ph, it, b) {
@@ -44,7 +49,7 @@ function spin(ph, it, b) {
 
 export default {
   list: 'rotos',
-  defaults: { angle: -Math.PI / 2, w: 4.6, faces: [100, 500, 200, 1000, 300, 2500] },
+  defaults: USUAL,
   check(d, L) {
     if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) return ['needs x and y'];
     const { angle, w, faces } = { ...this.defaults, ...d };
@@ -57,7 +62,7 @@ export default {
     const back = m.front + m.back;
     const [x, y] = [d.x - back * Math.cos(angle), d.y - back * Math.sin(angle)];
     if (x < 0 || x > L.width || y < 0 || y > L.length) return [`its back is off the table, at ${x.toFixed(0)}, ${y.toFixed(0)}`];
-    return [pocket(L, housing(d.x, d.y, angle, w, m))].filter(Boolean);
+    return [pocket(L, housing({ ...d, angle, w, faces }, L.ballRadius))].filter(Boolean);
   },
   build(ph, it) {
     const { x, y } = it.def;
@@ -70,7 +75,7 @@ export default {
     return {
       i: 0, a: 0, w: 0, goal: 0, stopT: -9, // the face that shows, how far the wheel has turned (a = i steps shows face i), its speed, where and when it stops
       wheel: m, deep,
-      sides: housing(x, y, angle, w, m),
+      sides: housing(it.cfg, ph.r),
       face: [at(0, w / 2), at(0, -w / 2)],
       cheeks: [at(CHEEK / 2, w / 2 + CHEEK / 2), at(CHEEK / 2, -w / 2 - CHEEK / 2)],
       front: [nx, ny],

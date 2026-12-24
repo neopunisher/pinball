@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "night-train",
+  "name": "Night Train",
+  "version": "1.0.0",
+  "order": 60,
+  "theme": "fast",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "A heist on the night express. Two crossing ramps, points that turn before your eyes, a mail car that keeps three balls, a safe to crack and a locomotive that lets off steam.",
+  "plugins": [
+    "plugins/express.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

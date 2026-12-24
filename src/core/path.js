@@ -14,6 +14,7 @@ export function samplePath(ctrl, perSeg = 16) {
     const p2 = get(i + 1);
     const p3 = get(i + 2);
     ctrlIndex.push(pts.length);
+    if (p1.every((v, c) => v === p2[c])) continue; // the same point twice: there is no way from here to here
     for (let k = 0; k < perSeg; k++) {
       const t = k / perSeg;
       const t2 = t * t;

@@ -20,15 +20,13 @@ export default {
       api.after(0.45, () => house(1));
     });
     api.audio.define('organ', (a) => {
-      [0, 3, 7, 12].forEach((d, i) => {
-        for (const oct of [-1, 0]) a.tone({ f: a.note(0, oct) * Math.pow(2, d / 12), type: 'square', dur: 1.8, gain: 0.05, t: i * 0.02, a: 0.04, curve: 'lin' });
-      });
+      for (let i = 0; i < 4; i++) for (const oct of [0, 1]) a.tone({ f: a.chord(i, oct), type: 'square', dur: 1.8, gain: 0.05, t: i * 0.02, a: 0.04, curve: 'lin' });
     });
     api.audio.define('shriek', (a, p) => {
       a.tone({ f: 500 + (p.n || 0) * 90, f2: 1500 + (p.n || 0) * 160, dur: 0.35, gain: 0.12, type: 'sawtooth' });
-      a.noise({ dur: 0.3, gain: 0.12, type: 'bandpass', f: 2600, q: 6 });
+      a.noise({ dur: 0.3, gain: 0.3, type: 'bandpass', f: 2600, q: 6 });
     });
-    api.on('bash', (e) => {
+    api.on('mover', (e) => {
       if (e.id !== 'ghost' || api.state.tilted) return;
       const hits = ++own().hits;
       api.audio.play('shriek', { n: hits % 5 });

@@ -1,0 +1,498 @@
+{
+  "howTo": [
+    "Hit the ghosts: roll right through them.",
+    "The pot starts a chapter. Jars and paprika relight it.",
+    "Not every reflection is real.",
+    "After five chapters: the Scoville Showdown."
+  ],
+  "game": {
+    "balls": 3,
+    "replay": 800000,
+    "skill": {
+      "top1": 5000,
+      "top2": 25000
+    }
+  },
+  "shots": {
+    "pot": {
+      "on": "hole",
+      "id": "pot",
+      "lamp": "shotCenter",
+      "name": "THE HAUNTED POT"
+    },
+    "ramp": {
+      "on": "ramp",
+      "id": "ramp",
+      "phase": "exit",
+      "lamp": "shotRamp",
+      "name": "MILK RAMP"
+    },
+    "orbit": {
+      "on": "spinner",
+      "lamp": "shotOrbit",
+      "name": "TURN THE GRINDER"
+    },
+    "jar": {
+      "on": "drop",
+      "lamp": "shotDrops",
+      "name": "SMASH THE JARS"
+    },
+    "paprika": {
+      "on": "standup",
+      "name": "SHAKE THE PAPRIKA"
+    },
+    "jala1": {
+      "on": "phantom",
+      "id": "jala1",
+      "phase": "pop",
+      "name": "POP A JALAPENO"
+    },
+    "jala2": {
+      "on": "phantom",
+      "id": "jala2",
+      "phase": "pop",
+      "name": "POP A JALAPENO"
+    },
+    "jala3": {
+      "on": "phantom",
+      "id": "jala3",
+      "phase": "pop",
+      "name": "POP A JALAPENO"
+    },
+    "haba1": {
+      "on": "phantom",
+      "id": "haba1",
+      "phase": "pop",
+      "name": "CATCH A HABANERO"
+    },
+    "haba2": {
+      "on": "phantom",
+      "id": "haba2",
+      "phase": "pop",
+      "name": "CATCH A HABANERO"
+    },
+    "truth": {
+      "on": "phantom",
+      "id": "truth",
+      "phase": "pop",
+      "name": "FIND THE REAL ONE"
+    },
+    "pale": {
+      "on": "phantom",
+      "id": "pale",
+      "phase": "pop",
+      "name": "HIT THE GHOST PEPPER"
+    },
+    "reaper": {
+      "on": "phantom",
+      "id": "reaper",
+      "name": "BASH THE REAPER"
+    }
+  },
+  "story": {
+    "name": "The Night Shift",
+    "description": "The pot starts a chapter. Two hits on the jars or the paprika light it again. Survive all five for the Scoville Showdown.",
+    "start": "pot",
+    "qualify": {
+      "shot": [
+        "jar",
+        "paprika"
+      ],
+      "count": 2,
+      "say": "THE POT IS BOILING"
+    },
+    "chapters": [
+      {
+        "id": "starters",
+        "name": "APPETIZERS",
+        "lamp": "ch1",
+        "image": "art/chapters/starters.svg",
+        "intro": [
+          "THE JALAPENOS ARE LOOSE",
+          "POP FIVE OF THEM"
+        ],
+        "time": 50,
+        "shotScore": 3000,
+        "award": 40000,
+        "goals": [
+          {
+            "shot": [
+              "jala1",
+              "jala2",
+              "jala3"
+            ],
+            "count": 5,
+            "say": "POP THE JALAPENOS"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "jala1",
+            "on": true
+          },
+          {
+            "part": "jala2",
+            "on": true
+          },
+          {
+            "part": "jala3",
+            "on": true
+          },
+          {
+            "gi": 0.35,
+            "color": "#5cff52"
+          }
+        ]
+      },
+      {
+        "id": "fever",
+        "name": "HABANERO FEVER",
+        "lamp": "ch2",
+        "image": "art/chapters/fever.svg",
+        "intro": [
+          "TWO HOTHEADS",
+          "CATCH THEM FOUR TIMES"
+        ],
+        "time": 55,
+        "shotScore": 5000,
+        "award": 55000,
+        "goals": [
+          {
+            "shot": [
+              "haba1",
+              "haba2"
+            ],
+            "count": 4,
+            "say": "CATCH THE HABANEROS"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "jala1",
+            "on": false
+          },
+          {
+            "part": "jala2",
+            "on": false
+          },
+          {
+            "part": "jala3",
+            "on": false
+          },
+          {
+            "part": "haba1",
+            "on": true
+          },
+          {
+            "part": "haba2",
+            "on": true
+          },
+          {
+            "gi": 0.35,
+            "color": "#ff8a1f"
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "haba2",
+            "on": false
+          },
+          {
+            "part": "jala1",
+            "on": true
+          },
+          {
+            "part": "jala2",
+            "on": true
+          },
+          {
+            "part": "jala3",
+            "on": true
+          }
+        ]
+      },
+      {
+        "id": "mirrors",
+        "name": "SMOKE AND MIRRORS",
+        "lamp": "ch3",
+        "image": "art/chapters/mirrors.svg",
+        "intro": [
+          "THREE GHOSTS IN THE GLASS",
+          "THE FAKES FLICKER"
+        ],
+        "time": 60,
+        "shotScore": 8000,
+        "award": 70000,
+        "goals": [
+          {
+            "shot": "truth",
+            "count": 3,
+            "say": "FIND THE REAL ONE"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "haba1",
+            "on": false
+          },
+          {
+            "part": "jala1",
+            "on": false
+          },
+          {
+            "part": "jala2",
+            "on": false
+          },
+          {
+            "part": "jala3",
+            "on": false
+          },
+          {
+            "part": "truth",
+            "on": true
+          },
+          {
+            "part": "lie1",
+            "on": true
+          },
+          {
+            "part": "lie2",
+            "on": true
+          },
+          {
+            "gi": 0.3,
+            "color": "#7df0ff"
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "truth",
+            "on": false
+          },
+          {
+            "part": "lie1",
+            "on": false
+          },
+          {
+            "part": "lie2",
+            "on": false
+          },
+          {
+            "part": "haba1",
+            "on": true
+          },
+          {
+            "part": "jala1",
+            "on": true
+          },
+          {
+            "part": "jala2",
+            "on": true
+          },
+          {
+            "part": "jala3",
+            "on": true
+          }
+        ]
+      },
+      {
+        "id": "milk",
+        "name": "MILK RUN",
+        "lamp": "ch4",
+        "image": "art/chapters/milk.svg",
+        "intro": [
+          "YOUR MOUTH IS ON FIRE",
+          "POUR THE MILK"
+        ],
+        "time": 70,
+        "ordered": true,
+        "shotScore": 8000,
+        "award": 75000,
+        "goals": [
+          {
+            "shot": "ramp",
+            "count": 1,
+            "say": "POUR THE MILK"
+          },
+          {
+            "shot": "pale",
+            "count": 2,
+            "say": "HIT THE GHOST PEPPER"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "jala3",
+            "on": false
+          },
+          {
+            "part": "pale",
+            "on": true
+          },
+          {
+            "gi": 0.35,
+            "color": "#d9c2ff"
+          }
+        ],
+        "onComplete": [
+          {
+            "extraBall": true
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "pale",
+            "on": false
+          },
+          {
+            "part": "jala3",
+            "on": true
+          }
+        ]
+      },
+      {
+        "id": "reaper",
+        "name": "THE REAPER",
+        "lamp": "ch5",
+        "image": "art/chapters/reaper.svg",
+        "intro": [
+          "TWO MILLION SCOVILLE",
+          "BASH HIM THREE TIMES"
+        ],
+        "time": 60,
+        "shotScore": 7000,
+        "award": 100000,
+        "goals": [
+          {
+            "shot": "reaper",
+            "count": 3,
+            "say": "BASH THE REAPER"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "haba1",
+            "on": false
+          },
+          {
+            "part": "jala1",
+            "on": false
+          },
+          {
+            "part": "jala2",
+            "on": false
+          },
+          {
+            "part": "jala3",
+            "on": false
+          },
+          {
+            "part": "reaper",
+            "on": true
+          },
+          {
+            "gi": 0.3,
+            "color": "#ff3a1a"
+          },
+          {
+            "sound": "cackle"
+          }
+        ],
+        "onShot": {
+          "reaper": [
+            {
+              "shake": 0.8
+            },
+            {
+              "flash": "all",
+              "dur": 0.3
+            }
+          ]
+        },
+        "onEnd": [
+          {
+            "part": "reaper",
+            "on": false
+          },
+          {
+            "part": "haba1",
+            "on": true
+          },
+          {
+            "part": "jala1",
+            "on": true
+          },
+          {
+            "part": "jala2",
+            "on": true
+          },
+          {
+            "part": "jala3",
+            "on": true
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "showdown",
+      "name": "SCOVILLE SHOWDOWN",
+      "lamp": "finale",
+      "image": "art/chapters/showdown.svg",
+      "intro": [
+        "THE WHOLE RACK IS HAUNTED",
+        "LIT SHOTS ARE JACKPOTS"
+      ],
+      "time": 60,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "ramp",
+          "pot",
+          "reaper",
+          "pale"
+        ],
+        "value": 20000,
+        "step": 2000
+      },
+      "onStart": [
+        {
+          "part": "reaper",
+          "on": true
+        },
+        {
+          "part": "pale",
+          "on": true
+        },
+        {
+          "gi": 0.45,
+          "color": "#ff4a1a"
+        },
+        {
+          "ballSave": 18
+        },
+        {
+          "sound": "cackle"
+        }
+      ],
+      "every": {
+        "sec": 5,
+        "do": [
+          {
+            "flash": "all",
+            "dur": 0.3
+          }
+        ]
+      },
+      "onEnd": [
+        {
+          "part": "reaper",
+          "on": false
+        },
+        {
+          "part": "pale",
+          "on": false
+        }
+      ]
+    }
+  }
+}

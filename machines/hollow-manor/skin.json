@@ -16,8 +16,9 @@
   },
   "materials": {
     "wall": {
-      "color": "#15101c",
-      "roughness": 0.7
+      "color": "#57506a",
+      "roughness": 0.9,
+      "finish": "stone"
     },
     "rail": {
       "color": "#aeb4c2",

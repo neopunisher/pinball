@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "lucky-tulip",
+  "name": "Lucky Tulip",
+  "version": "1.0.0",
+  "order": 95,
+  "theme": "pachinko",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "Half pinball, half pachinko, from the little parlour beside the station. The ball trickles down through brass nails into tulips that open one another. The hole in the middle spins three reels: three alike, and the trapdoor opens for the Tulip Rush.",
+  "plugins": [
+    "plugins/parlour.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award",
+      "skill-shot",
+      "bonus-multiplier"
+    ]
+  }
+}

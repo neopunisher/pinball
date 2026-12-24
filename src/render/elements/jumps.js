@@ -90,14 +90,17 @@ function board(view, k, to) {
     g.fillStyle = pal.accent;
     emblem(g, view.emblem, 0, -0.42 * h, 0.28 * h);
   });
-  const sheet = box(0.24, tall, wide, 0.1, 2);
+  const sheet = box(0.24, tall, wide, 0.1, 1);
   const { position: p, normal: n, uv } = sheet.attributes;
   for (let i = 0; i < p.count; i++) uv.setXY(i, ...(n.getX(i) < -0.7 ? [0.5 + p.getZ(i) / wide, 0.5 + p.getY(i) / tall] : [0.02, 0.5])); // behind the print, all rim
   const tube = turned([[k.r + 0.1, 0.05], [k.r + 0.1, k.z - 0.1], [k.r, k.z - 0.1], [k.r, 0.05]], { round: 0, seg: 36 });
   for (let i = 0; i < tube.attributes.uv.count; i++) tube.attributes.uv.setXY(i, 0.15, 0.5); // a spot without print
-  const mat = view.mat({ color: '#ffffff', roughness: 0.15, emissive: '#ffffff' }, { map, emissiveMap: map, transparent: true, depthWrite: false });
+  const g = merge([[sheet, place([k.r + 0.52, k.z + h - 0.3, 0])], ...(to ? [[tube]] : [])]);
+  // the tube is clearer than the board: you look through two walls of it, and down into the hole
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(4 * g.attributes.position.count).map((_, i) => (i % 4 < 3 || i < 4 * p.count ? 1 : 0.3)), 4));
+  const mat = view.mat({ color: '#ffffff', roughness: 0.15, emissive: '#ffffff' }, { map, emissiveMap: map, vertexColors: true, transparent: true, depthWrite: false });
   mat.userData.ownMap = true;
-  return mesh(merge([[sheet, place([k.r + 0.52, k.z + h - 0.3, 0])], ...(to ? [[tube]] : [])]), mat, false);
+  return mesh(g, mat, false);
 }
 
 /** What you see down in the hole under a basket: a ring of light below the wood, and the dark. */
@@ -140,7 +143,7 @@ export default {
     const put = (x, y, z = 0, turn = null) => at.clone().multiply(place([x, y, z], turn));
     const post = k.r + 1; // where the pole stands
     const tall = k.z + HIGH * 0.7;
-    view.still(turned([[0, 0], [POLE + 0.5, 0], [POLE + 0.42, 0.14, 0.05], [POLE, 0.24, 0.1], [POLE, tall, 0.2], [0, tall + 0.05]], { seg: 20, steps: 2 }), steel, put(post, 0));
+    view.still(turned([[0, 0], [POLE + 0.5, 0], [POLE + 0.42, 0.14, 0.05], [POLE, 0.24, 0.1], [POLE, tall, 0.2], [0, tall + 0.05]], { seg: 20, steps: 1 }), steel, put(post, 0));
     for (const h of [0.25, 0.6]) {
       view.still(box(0.16, 0.5, 2.6, 0.05, 1), steel, put(k.r + 0.7, k.z + HIGH * h));
       for (const s of [-1, 1]) {

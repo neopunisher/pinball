@@ -1,7 +1,7 @@
 // What you hear, checked without a sound card: the voices, what the game asks of them, and the soundtrack, on a pretend audio
 // context that writes down which sound would start when. (How loud each voice is, the page checks: selfTest() in audio.js.)
 import { AudioEngine, problems } from '../../src/core/audio.js';
-import { BAND, compile } from '../../src/core/music.js';
+import { BAND, Music, compile } from '../../src/core/music.js';
 import { bindSfx } from '../../src/core/sfx.js';
 import classic from '../../src/skins/classic.js';
 import neon from '../../src/skins/neon.js';
@@ -185,6 +185,9 @@ export default async function sound(check) {
     const lanes = g.game.topLanes.map((r) => { g.e.ctx.go(g.e.ctx.currentTime + 5); g.heard.length = 0; physics.emit('rollover', { id: r.id, def: r, x: r.x, y: r.y }); return g.heard.find((h) => h.name === 'rollover')?.chord; });
     if (!climbs(lanes)) wrong.push(`the top lanes sound ${lanes}`);
     check(`sound: [${id}] every bat, target, spinner and saucer is heard where it is, and the top lanes climb`, !wrong.length, list(wrong));
+    if (!g.voices.size) continue;
+    const broken = [...g.voices].flatMap(([name, voice]) => { try { voice(g.e.helpers({}), {}); return []; } catch (x) { return [`${name}: ${x.message}`]; } });
+    check(`sound: [${id}] the machine's own voices can be played`, !broken.length, broken.length ? list(broken) : [...g.voices.keys()].join(', '));
   }
   {
     const g = await heardGame('classic', sounds.classic);
@@ -287,6 +290,23 @@ export default async function sound(check) {
     const behind = hang.times.filter((n) => !times.has(key(n)));
     check('music: after a second without a look it goes on where it would have been', !behind.length && hang.times.length < even.times.length, `${even.times.length - hang.times.length} notes left out, ${behind.length} played late`);
   }
+  {
+    const [even, slow] = [1, 0.5].map((pace) => perform(beacon, [[12 / pace, 'play']], { before: (e) => { e.music.pace = pace; } }).times.map((n) => n.at).sort((a, b) => a - b));
+    const off = even.slice(0, 80).map((t, i) => Math.abs((slow[i] - slow[0]) - 2 * (t - even[0])));
+    check('music: it plays half as fast while time on the table runs half as fast', Math.max(...off) < 1e-6, `80 notes in ${(even[79] - even[0]).toFixed(1)} s, or in ${(slow[79] - slow[0]).toFixed(1)} s`);
+
+    let look;
+    const game = { state: { mode: 'play' }, left: 1, story: null };
+    const band = { watch: (fn) => { look = fn; }, want: Music.prototype.want, has: (scene) => ['play', 'chapter', 'multi'].includes(scene) };
+    bindSfx({ bus: { on() {} }, game, audio: { music: band }, physics: { plunger: { x0: 52, x1: 56 }, flippers: [] }, layout: { width: 56 } });
+    const heard = ['multi', 'over', 'disco', null].map((wish) => { band.want(wish); return look(); });
+    band.want('multi');
+    game.story = { timeLeft: 5 };
+    heard.push(look());
+    game.state.mode = 'over';
+    heard.push(look());
+    check('music: a plugin can choose the scene while a ball is played, but none that is not there', heard.map(String).join() === 'multi,play,play,play,hurry,null', heard.map(String).join(', '));
+  }
   for (const [id, s] of withSong) {
     const song = compile(s.music, s);
     const bar = (song.beats * 60) / song.bpm;
@@ -301,6 +321,15 @@ export default async function sound(check) {
     const busy = perform(s, [[60, 'multi']]);
     if (Math.max(p.most, busy.most) >= 48) wrong.push(`too many notes at once: ${busy.most}`);
     check(`music: [${id}] follows the game from bar to bar or half a bar on, and ends`, !wrong.length, wrong.length ? list(wrong) : `at most ${Math.max(p.most, busy.most)} notes at once, ${(busy.times.length / 60).toFixed(0)} a second`);
+  }
+  {
+    const waltz = { root: 60, scale: 'major', music: { bpm: 150, beats: 3, band: beacon.music.band, parts: { a: { chords: 'I | V7 | I | V7', lead: '1 3 5 | 2 4 5 | 1 3 5 | 2 . .' }, b: { chords: 'IV | I | V7 | I', lead: '4 6 8 | 3 5 8 | 2 5 7 | 1 . .' } }, play: { play: 'a', chapter: 'b' } } };
+    const bar = 1.2;
+    const off = Array.from({ length: 12 }, (_, i) => {
+      const { parts } = perform(waltz, [[4 * bar + (i * bar) / 12, 'play'], [3 * bar, 'chapter']]);
+      return (parts.find((x) => x.scene === 'chapter').at - parts[0].at) / bar;
+    });
+    check('music: a waltz never stumbles: something new begins on the first of three beats, whenever it is asked for', off.every((x) => Math.abs(x - Math.round(x)) < 0.001), off.map((x) => x.toFixed(2)).join(' '));
   }
   {
     const silent = { muted: (e) => { e.muted = true; }, paused: (e) => e.setPaused(true), 'at volume 0': (e) => e.setMusic(0) };

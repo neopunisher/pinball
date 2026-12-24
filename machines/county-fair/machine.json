@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "county-fair",
+  "name": "County Fair",
+  "version": "1.0.0",
+  "order": 50,
+  "theme": "classic",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "The fair at dusk, on a wood-rail machine of the sixties: score reels, bells and an organ waltz. Ducks to shoot, a bell to ring, moles to whack, and a blue ribbon for each of five attractions.",
+  "plugins": [
+    "plugins/fair.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

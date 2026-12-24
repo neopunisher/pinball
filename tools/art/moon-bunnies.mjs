@@ -255,7 +255,9 @@ function paintPlayfield(ctx) {
     // the carrot patch below the drop targets
     k.blob([[1.2, 41.5], [5, 44.3], [12, 44.3], [19.4, 43], [20.4, 39], [16, 35.8], [8, 35.4], [3, 37.6]], { fill: C.soil }),
     [36.9, 39.4, 41.9].map((y) => k.curve([[3.6, y + 0.4], [10, y - 0.2], [18.6, y + 0.3]], { stroke: C.soilLo, strokeWidth: 0.35, opacity: 0.6 })),
-    [[4.4, 40.4], [8.2, 41.6], [17.3, 41], [6.6, 37.6], [14.6, 38.2], [18.2, 37.3]].map(([x, y]) => carrot(k, x, y, 1.9, 1, { buried: true })),
+    // the big ones pop up by themselves: a mound round each
+    T.popups.map((p) => [k.ellipse(p.x, p.y - 0.2, p.r + 1, p.r + 0.75, { fill: '#c98f58' }), k.ellipse(p.x, p.y, p.r + 0.6, p.r + 0.5, { fill: C.soilLo })]),
+    [[3.9, 40.2], [7.6, 37.2], [18.2, 37.4]].map(([x, y]) => carrot(k, x, y, 1.7, 1, { buried: true })),
     // flowers and grass
     [[2.2, 33.4, '#fff'], [4.2, 20, C.pink], [50.2, 34.2, C.pink], [47.8, 20, '#fff'], [18, 23, '#fff'], [34.5, 22.6, C.pink], [42.6, 46.6, '#fff'], [36.4, 49.4, C.yellow], [30.4, 13.2, '#fff'], [21.6, 13.4, C.pink], [54, 42, '#fff'], [54, 14, C.pink], [37.8, 28.2, '#fff'], [15.4, 47.4, C.pink]].map(([x, y, c]) => flower(k, x, y, 0.85, c, c === C.yellow ? C.orange : C.yellow)),
     [[10, 58.4], [16.6, 57.6], [36.6, 46], [44, 43.4], [40.2, 52], [30, 40], [22.4, 28.4], [30.2, 25.4], [12, 33.8], [41, 30.4], [5, 12.5], [47.4, 12.6], [18, 17.6], [39.6, 21.4], [54.2, 30], [54, 52]].map(([x, y], i) => tuft(x, y, 1, i > 9 ? '#23874a' : '#2fa556')),

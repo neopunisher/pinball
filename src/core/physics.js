@@ -33,6 +33,25 @@ const drawnIn = (t) => (t < 0.25 ? Math.exp(-t / 0.035) : 0);
 const FIT = 1.75; // cm: the biggest ball a ramp, a saucer or a hole takes; a bigger one squeezes in
 const LOW = 4; // cm: targets, posts and slings end here, and a ball in the air passes over them. Walls reach the glass.
 
+/** How far a ball sticks out at the height of a part's upper edge: its radius, and less once its middle is above that. */
+const reach = (b, top) => (b.z <= top ? b.r : b.z >= top + b.r ? 0 : Math.sqrt(b.r * b.r - (b.z - top) ** 2));
+/** Does the ball touch this wall, or lie across it? */
+const touches = (b, s) => {
+  const dx = s.bx - s.ax;
+  const dy = s.by - s.ay;
+  const t = Math.max(0, Math.min(1, ((b.x - s.ax) * dx + (b.y - s.ay) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(b.x - s.ax - dx * t, b.y - s.ay - dy * t) < b.r;
+};
+/** Is the ball over this triangle, or on its edge? One whose middle is still just outside would be inside it a step later, and stay there. */
+const within = (b, tri) => {
+  const [[ax, ay], [bx, by], [cx, cy]] = tri;
+  const turn = Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
+  return tri.every(([x, y], i) => {
+    const [x1, y1] = tri[(i + 1) % 3];
+    return turn * ((x1 - x) * (b.y - y) - (y1 - y) * (b.x - x)) > -b.r * Math.hypot(x1 - x, y1 - y);
+  });
+};
+
 /** A repeatable stream of random numbers (mulberry32), for play tests that must come out the same twice. */
 export function seeded(seed) {
   let a = seed >>> 0;
@@ -51,7 +70,7 @@ export class Physics {
     this.emit = emit;
     this.rand = seed == null ? Math.random : seeded(seed);
     const cfg = (this.cfg = resolvePhysics(layout));
-    this.mats = cfg.materials;
+    this.mats = Object.assign(Object.create(null), cfg.materials); // a table asks for them by name: nothing else may answer
     this.push = { ...this.mats.flipper, e: 0 };
     this.r = cfg.ballRadius;
     this.tilt = (cfg.tiltDeg * Math.PI) / 180;
@@ -63,6 +82,9 @@ export class Physics {
     this.h = 1 / cfg.substepHz;
     this.acc = 0;
     this.time = 0;
+    this.steps = 0;
+    this.beat = null; // called 60 times in every second of play, whatever the screen does: the game's clock
+    this.perBeat = Math.round(cfg.substepHz / 60);
     this.nextId = 1;
     this.balls = [];
     this.forces = []; // plugin hook: (ball, h, physics) => void
@@ -107,6 +129,9 @@ export class Physics {
       pressed: false,
       a: def.rest,
       w: 0,
+      upT: -9, // when it last came up
+      rising: false,
+      soft: false, // it gives way to a ball it met just after it came up
       omega: 0,
       theta: this.flipTheta(def, def.rest),
       sign: def.over ? -def.dir : def.dir, // which way it swings on the table
@@ -139,12 +164,17 @@ export class Physics {
     for (const el of ELEMENTS) {
       this.el[el.list] = (L[el.list] || []).map((def) => {
         const it = { ...holder(el.list)(def), el, cfg: { ...el.defaults, ...this.cfg[el.list], ...def }, on: def.on ?? el.defaults?.on ?? true };
+        it.first = it.on;
         Object.assign(it, el.build?.(this, it));
         this.parts.set(def.id, it);
         for (const h of Object.keys(this.hooks)) if (el[h]) this.hooks[h].push(it);
         return it;
       });
     }
+    // parts that wait for something to happen to others
+    const ears = [...this.parts.values()].filter((it) => it.el.hear);
+    const { emit } = this;
+    if (ears.length) this.emit = (name, e) => { emit(name, e); for (const it of ears) it.el.hear(this, it, name, e); };
     this.cooling = [...this.slings, ...this.standups, ...this.toys, ...this.kickers, ...this.holes, ...this.magnets, ...this.parts.values()];
   }
 
@@ -184,7 +214,7 @@ export class Physics {
       id: this.nextId++, x, y, vx, vy, vz: 0, r: this.r, z: this.r, ride: null, held: null, alive: true, t: 0, pop: 0, rideCool: 0, bat: null, batT: 0,
       ux: vx, uy: vy, wz: 0, // ux, uy: how fast its spin would carry it over the playfield. Equal to vx, vy when it rolls
       // odd: it is not an ordinary ball just now (see change). m: its mass, a steel ball has 1. goal: the radius it is on its way to
-      odd: false, m: 1, of: 'steel', was: 'steel', matter: this.cfg.matter.steel, goal: this.r, rate: 0, wait: 0, still: 0, slim: false, pinch: false, tx: 0, ty: 0, changeT: -9,
+      odd: false, m: 1, of: 'steel', was: 'steel', matter: this.cfg.matter.steel, goal: this.r, rate: 0, wait: 0, still: 0, plain: false, pinch: false, tx: 0, ty: 0, changeT: -9,
       gate: null, heat: 0, burn: 0, // the morph gate that has changed it; how hot it is (elements/fires.js)
     };
     this.balls.push(b);
@@ -218,6 +248,7 @@ export class Physics {
     this.shock = null;
     this.pace = 1;
     this.slowed = null;
+    this.cab.swing = 0; // nobody pays for what was done to the table before
     if (this.bent) this.gravity();
   }
 
@@ -241,19 +272,21 @@ export class Physics {
     this.emit('ball:change', { ball: b, size, of, was: b.was, sec, x: b.x, y: b.y });
   }
   /**
-   * An odd ball on its way to its new size. Wedged between two walls it gives way, and tries again a moment later. So does a
-   * big one that lies where an ordinary one would have fallen through, on the tips of the flippers for example.
+   * An odd ball on its way to its new size. Wedged between two walls it gives way, and tries again a moment later. One that
+   * lies where an ordinary ball would not, a big one on the tips of the flippers, a small one in the nook between a target and
+   * the wall behind it, is an ordinary ball for a second, and so on its way again.
    */
   grow(b, h) {
     const goal = b.ride || b.held ? Math.min(b.goal, b.ride?.ride.def.fit ?? FIT) : b.goal;
-    const lies = b.r > this.r && !b.ride && !b.held && b.vx * b.vx + b.vy * b.vy < 9 && !this.flippers.some((f) => f.pressed) && this.waiting !== b;
+    const lies = b.r !== this.r && !b.ride && !b.held && b.vx * b.vx + b.vy * b.vy < 9 && !this.flippers.some((f) => f.pressed) && this.waiting !== b;
     b.still = lies ? b.still + h : 0;
-    if (b.still > 1.5) b.slim = true;
-    if (b.pinch || b.slim) {
-      b.r = Math.max(this.r, b.r - 12 * h);
-      b.wait = b.slim ? 1 : 0.25; // time to fall through
+    if (b.still > 1.5) b.plain = true;
+    if (b.pinch || b.plain) {
+      if (b.pinch && b.r <= this.r) { b.plain = false; b.still = 0; } // no room for that either
+      b.r = b.plain && b.r < this.r ? Math.min(this.r, b.r + 12 * h) : Math.max(b.r > this.r ? this.r : this.r / 2, b.r - 12 * h);
+      b.wait = b.plain ? 1 : 0.25; // time to fall through
       b.pinch = false;
-      if (b.r === this.r) b.slim = false;
+      if (b.r === this.r) b.plain = false;
     } else if (b.wait > 0) b.wait -= h;
     else if (b.r !== goal) {
       const d = Math.max(b.rate, 1) * h;
@@ -318,7 +351,7 @@ export class Physics {
   setFlipper(key, pressed) {
     for (const f of this.flippers) {
       if (f.def.key === key && f.pressed !== pressed) {
-        f.pressed = pressed && this.flippersEnabled;
+        f.pressed = f.rising = pressed && this.flippersEnabled;
         this.emit('flipper', { id: f.def.id, key, dir: pressed ? 'up' : 'down', flipper: f });
       }
     }
@@ -363,9 +396,14 @@ export class Physics {
     }
   }
 
+  /** The drop targets of a bank come up again, each as soon as no ball lies over it: a small one would be caught behind it. */
   resetDrops(bank) {
-    for (const d of this.drops) if (!bank || d.def.bank === bank) d.down = false;
+    for (const d of this.drops) if (d.down && (!bank || d.def.bank === bank)) this.raise(d);
     this.emit('drops:reset', { bank });
+  }
+  raise(d) {
+    d.waits = this.balls.some((b) => !b.ride && touches(b, d.seg));
+    if (!d.waits) d.down = false;
   }
 
   /** Keep a captured ball in a saucer / hole / magnet a little longer (award shows, mode intros). */
@@ -386,10 +424,15 @@ export class Physics {
     if (it.el.set) it.el.set(this, it, on, opts);
     else it.on = !!on;
   }
-  /** The player's launch button, while a ball is in play: fires a loaded cannon, switches on a saving magnet... */
+  /** The player's launch button, while a ball is in play: fires a loaded cannon, switches on a saving magnet... Plugins hear it, too. */
   action(pressed) {
+    this.emit('action', { pressed });
     for (const it of this.parts.values()) it.el.action?.(this, it, pressed);
   }
+  /** How every part is switched, to put it back later: in a game for several, each player finds the parts as they left them. */
+  saveParts() { return new Map([...this.parts].map(([id, it]) => [id, it.on])); }
+  /** Without `kept`, the way the table has it: a new game, or a player's first ball. */
+  loadParts(kept) { for (const [id, it] of this.parts) this.setPart(id, kept?.get(id) ?? it.first); }
   /** Tell the rules, the sounds and the renderer that something happened to a part. */
   tell(it, name, extra = {}) {
     this.emit(name, { id: it.def.id, def: it.def, item: it, x: it.def.x, y: it.def.y, ...extra });
@@ -437,8 +480,7 @@ export class Physics {
     b.held = k;
     b.ox = b.x - x;
     b.oy = b.y - y;
-    b.x = x;
-    b.y = y;
+    if (k.el) { b.x = x; b.y = y; } // a saucer, hole or magnet draws the ball in from where it is (stepHeld)
     b.vx = b.vy = b.vz = b.ux = b.uy = b.wz = 0;
     b.z = b.r;
     k.timer = 0;
@@ -476,9 +518,9 @@ export class Physics {
       if (s.left <= 0 && Math.abs(this.pace - 1) < 0.01) { this.pace = 1; this.slowed = null; }
       dt *= this.pace;
     }
-    this.acc += Math.min(dt, 0.05);
+    this.acc += Math.min(dt, 0.3);
     let n = 0;
-    const cap = Math.ceil(0.05 / this.h) + 10;
+    const cap = Math.ceil(0.3 / this.h) + 10;
     while (this.acc >= this.h && n < cap) {
       this.substep(this.h);
       this.acc -= this.h;
@@ -498,14 +540,26 @@ export class Physics {
     for (const f of this.flippers) {
       const d = f.def;
       const target = f.pressed && this.flippersEnabled ? d.up : d.rest;
-      const vmax = (f.pressed ? fc.upSpeed : fc.downSpeed) * (d.power ?? 1);
+      const vmax = (f.pressed ? (f.soft ? fc.catchSpeed : fc.upSpeed) : fc.downSpeed) * (d.power ?? 1);
       const accel = (f.pressed ? fc.upAccel : fc.downAccel) * (d.power ?? 1);
-      const want = f.a === target ? 0 : Math.sign(target - f.a) * vmax;
-      const dv = want - f.w;
-      f.w += Math.max(-accel * h, Math.min(accel * h, dv));
-      f.a += f.w * h;
-      if (f.a >= d.up) { f.a = d.up; f.w = 0; }
-      if (f.a <= d.rest) { f.a = d.rest; f.w = 0; }
+      const way = target === d.up ? 1 : -1;
+      const w0 = f.w;
+      const a0 = f.a;
+      // against its stop it lies still: what a resting ball does to it there, the coil makes good within the step
+      if (a0 === target && w0 * way > -accel * h) {
+        f.w = 0;
+        f.soft = false;
+      }
+      else {
+        f.w += Math.max(-accel * h, Math.min(accel * h, way * vmax - w0));
+        f.a += ((w0 + f.w) / 2) * h;
+        const stop = f.a >= d.up ? d.up : f.a <= d.rest ? d.rest : null;
+        if (stop !== null) { // it gets there within the step, and with the speed it then has it meets a ball that lies there
+          f.w = Math.sign(f.w) * Math.min(Math.abs(f.w), Math.sqrt(w0 * w0 + 2 * accel * Math.abs(stop - a0)));
+          f.a = stop;
+          if (stop === d.up && f.rising) { f.upT = this.time; f.rising = false; }
+        }
+      }
       f.omega = f.w * f.sign; // world angular velocity (right flipper mirrored)
       f.theta = this.flipTheta(d, f.a);
       const moving = Math.abs(f.w) > 0.5;
@@ -552,6 +606,7 @@ export class Physics {
 
     // drop-target animation
     for (const d of this.drops) {
+      if (d.waits) this.raise(d);
       const goal = d.down ? 1 : 0;
       d.anim += Math.sign(goal - d.anim) * Math.min(Math.abs(goal - d.anim), 14 * h);
     }
@@ -570,8 +625,7 @@ export class Physics {
     // balls meet each other: loose ones, a loose one and one sitting in a saucer, two on the same ramp
     const bs = this.balls;
     for (let i = 0; i < bs.length; i++) {
-      if (bs[i].ride) continue;
-      for (let j = i + 1; j < bs.length; j++) if (!bs[j].ride && !(bs[i].held && bs[j].held)) this.ballBall(bs[i], bs[j]);
+      for (let j = i + 1; j < bs.length; j++) if (!((bs[i].ride || bs[i].held) && (bs[j].ride || bs[j].held))) this.ballBall(bs[i], bs[j]);
     }
     for (const R of this.rides) if (R.riding.length > 1) this.queueRide(R);
 
@@ -584,6 +638,7 @@ export class Physics {
         this.emit('drain', { ball: b, x: b.x });
       }
     }
+    if (++this.steps % this.perBeat === 0) this.beat?.();
   }
 
   /** The shoved cabinet swings back on its legs. The balls don't come along, so to the table they seem pushed. */
@@ -628,7 +683,8 @@ export class Physics {
       b.tx = b.ty = 0; // which way it was pushed in this step
     }
     for (const it of this.hooks.ground) it.el.ground(this, it, b, G, h);
-    for (const m of this.magnets) if (m.on && m.cool <= 0 && !m.held) this.pullMagnet(m, b, h);
+    if (b.z - b.r > LOW) this.cover(b, G);
+    if (b.z - b.r - G.z < 1.5) for (const m of this.magnets) if (m.on && m.cool <= 0 && !m.held) this.pullMagnet(m, b, h);
     for (const f of this.forces) f(b, h, this);
     b.vx += G.ax * h;
     b.vy += G.ay * h;
@@ -685,8 +741,10 @@ export class Physics {
     const climb = G.sx * b.vx + G.sy * b.vy + G.rise; // how fast the floor rises under the moving ball
     if (b.z <= floor && b.vz <= climb) {
       b.z = floor;
-      b.vz = climb;
-      return down * h;
+      const g = down * h;
+      const load = (climb - b.vz + g) / (1 + G.sx * G.sx + G.sy * G.sy); // what lifts it is taken from its way forward
+      b.vz += load - g;
+      return load;
     }
     b.vz -= down * h;
     b.z += b.vz * h;
@@ -700,10 +758,11 @@ export class Physics {
     const v = climb - b.vz;
     const back = v * this.cfg.playfield.bounce;
     const up = back < this.cfg.hop.min ? 0 : back;
+    const load = (v + up) / (1 + G.sx * G.sx + G.sy * G.sy);
     b.z = floor;
-    b.vz = climb + up;
+    b.vz += load;
     this.impact(b, 'floor', 'wood', v, b.x, b.y);
-    return v + up;
+    return load;
   }
 
   /** Gravity the other way up: the ball rises to the glass and glides along under it. */
@@ -716,6 +775,12 @@ export class Physics {
     b.z = roof;
     b.vz = b.vz > 40 ? -0.3 * b.vz : 0;
     return 0;
+  }
+
+  /** Slingshots, bumpers and toys are closed on top: a ball that comes down on one of them rolls off it. */
+  cover(b, G) {
+    const over = (p) => Math.hypot(b.x - p.x, b.y - p.y) < p.r;
+    if (this.slings.some((s) => within(b, s.def.tri)) || this.bumpers.some((m) => over(m.def)) || this.toys.some((m) => over(m.def))) G.z = Math.max(G.z, LOW + 0.02);
   }
 
   /** Playfield friction turns sliding into rolling. A solid ball stops slipping after 1/3.5 of the slip speed. */
@@ -737,7 +802,7 @@ export class Physics {
   }
 
   /** Ball against a wall from a to b, which may be moving. Returns the impact speed, 0 if it only rests there, -1 if apart. */
-  seg(b, ax, ay, bx, by, m, svx = 0, svy = 0, front = null, give = 1) {
+  seg(b, ax, ay, bx, by, m, svx = 0, svy = 0, front = null, give = 1, r = b.r) {
     const abx = bx - ax;
     const aby = by - ay;
     const l2 = abx * abx + aby * aby;
@@ -746,11 +811,10 @@ export class Physics {
     const dx = b.x - ax - abx * t;
     const dy = b.y - ay - aby * t;
     const d2 = dx * dx + dy * dy;
-    const r = b.r;
     if (d2 >= r * r) return -1;
     if (front && (b.x - ax) * front[0] + (b.y - ay) * front[1] < 0) return -1;
     const d = Math.sqrt(d2);
-    if (b.odd && r > this.r) this.squeeze(b, dx / (d || 1), dy / (d || 1));
+    if (b.odd && (r > this.r || b.r < b.goal)) this.squeeze(b, dx / (d || 1), dy / (d || 1));
     let nx;
     let ny;
     if (d < 1e-6) {
@@ -766,7 +830,7 @@ export class Physics {
     return Math.max(0, this.contact(b, nx, ny, svx, svy, m, give));
   }
 
-  /** Pushed from two sides at once, a ball that is bigger than it should be here is wedged. */
+  /** Pushed from two sides at once, a ball that is big or still growing is wedged. */
   squeeze(b, nx, ny) {
     if (nx * b.tx + ny * b.ty < -0.35) b.pinch = true;
     b.tx = nx;
@@ -774,16 +838,16 @@ export class Physics {
   }
 
   /** Ball against something round. Same return value as seg(). */
-  round(b, x, y, r, m, svx = 0, svy = 0, give = 1) {
+  round(b, x, y, r, m, svx = 0, svy = 0, give = 1, rb = b.r) {
     const dx = b.x - x;
     const dy = b.y - y;
-    const rr = b.r + r;
+    const rr = rb + r;
     const d2 = dx * dx + dy * dy;
     if (d2 >= rr * rr) return -1;
     const d = Math.sqrt(d2);
     const nx = d > 1e-6 ? dx / d : 0;
     const ny = d > 1e-6 ? dy / d : 1;
-    if (b.odd && b.r > this.r) this.squeeze(b, nx, ny);
+    if (b.odd && (b.r > this.r || b.r < b.goal)) this.squeeze(b, nx, ny);
     b.x += nx * (rr - d);
     b.y += ny * (rr - d);
     return Math.max(0, this.contact(b, nx, ny, svx, svy, m, give));
@@ -838,14 +902,21 @@ export class Physics {
     const up = b.z - b.r;
     for (const s of near) {
       if (px < s.minx || px > s.maxx || py < s.miny || py > s.maxy) continue;
-      if (s.drop?.down || up > s.h) continue;
-      const sp = this.seg(b, s.ax, s.ay, s.bx, s.by, this.mats[s.mat] || this.mats.wood, 0, 0, s.front);
+      if (s.drop?.down || up > s.h || (s.front && this.passes(b, s))) continue;
+      const sp = this.seg(b, s.ax, s.ay, s.bx, s.by, this.mats[s.mat] || this.mats.wood, 0, 0, s.front, 1, s.h ? reach(b, s.h) : b.r);
       if (sp <= 0) continue;
       if (s.sling) this.hitSling(b, s.sling, sp);
       else if (s.standup) this.hitStandup(b, s.standup, sp);
       else if (s.drop) this.hitDrop(b, s.drop, sp);
       else this.impact(b, 'wall', s.mat, sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: s.id });
     }
+  }
+
+  /** Is the ball on its way through a one-way wall from behind? Until it is clear of it, the wall is not there for it. */
+  passes(b, s) {
+    if (!touches(b, s)) { if (b.through === s) b.through = null; }
+    else if ((b.x - s.ax) * s.front[0] + (b.y - s.ay) * s.front[1] < 0) b.through = s;
+    return b.through === s;
   }
 
   /** A coil throws the ball off the surface it just touched: `speed` straight out, whatever it did before. */
@@ -887,14 +958,15 @@ export class Physics {
 
   collideRound(b) {
     if (b.z - b.r > LOW) return;
+    const rb = reach(b, LOW);
     for (const p of this.posts) {
-      const sp = this.round(b, p.x, p.y, p.r, this.mats[p.mat] || this.mats.rubber);
+      const sp = this.round(b, p.x, p.y, p.r, this.mats[p.mat] || this.mats.rubber, 0, 0, 1, rb);
       if (sp > 0) this.impact(b, 'post', p.mat, sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: p.id });
     }
     // bash toys: a sprung figure on a round rubber base. It wobbles and scores when hit.
     for (const ty of this.toys) {
       const p = ty.def;
-      const sp = this.round(b, p.x, p.y, p.r, this.mats.rubber);
+      const sp = this.round(b, p.x, p.y, p.r, this.mats.rubber, 0, 0, 1, rb);
       if (sp <= 0) continue;
       this.impact(b, 'post', 'rubber', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: p.id });
       if (this.blow(b, sp) > 40 && ty.cool <= 0) {
@@ -909,7 +981,7 @@ export class Physics {
     for (const bm of this.bumpers) {
       const p = bm.def;
       const kick = p.kick ?? this.cfg.bumper.kick;
-      const sp = this.round(b, p.x, p.y, p.r, kick > 0 ? BUMPER : this.mats.rubber); // kick 0: a dead "mushroom" bumper
+      const sp = this.round(b, p.x, p.y, p.r, kick > 0 ? BUMPER : this.mats.rubber, 0, 0, 1, rb); // kick 0: a dead "mushroom" bumper
       if (sp <= 0 || this.time - bm.hitT <= 0.06) continue; // the coil is still coming back from the last hit
       bm.hitT = this.time;
       if (kick > 0) this.kick(b, kick);
@@ -919,7 +991,7 @@ export class Physics {
 
   collideFlippers(b) {
     if (b.z - b.r > LOW) return;
-    const rb = b.r;
+    const rb = reach(b, LOW);
     for (const f of this.flippers) {
       const d = f.def;
       const ax = d.x;
@@ -952,7 +1024,11 @@ export class Physics {
       // the ball's impulse twists the flipper back, unless that presses it against its stop
       const lever = (qx * ny - qy * nx) * f.sign;
       const free = lever > 0 ? f.a > d.rest : f.a < d.up;
-      const give = free ? 1 / (1 + (lever * lever * b.m) / this.cfg.flipper.inertia) : 1;
+      // the coil holds a raised bat against its stop, so it gives less than a swinging one. In the moment it arrives there the
+      // coil is only beginning to hold, and the bat gives way: a live catch
+      const fresh = this.time - f.upT < this.cfg.flipper.catch;
+      const inertia = this.cfg.flipper.inertia * (f.pressed && f.a >= d.up && !fresh ? this.cfg.flipper.hold : 1);
+      const give = free ? 1 / (1 + (lever * lever * b.m) / inertia) : 1;
       // a ball that lies on the bat is pushed, not struck: without this it would patter along the swinging
       // bat, and leave it in a direction nobody could aim
       const lying = b.bat === f && this.time - b.batT < 0.006;
@@ -960,7 +1036,11 @@ export class Physics {
       b.bat = f;
       b.batT = this.time;
       if (sp <= 0) continue;
-      if (free) f.w -= (b.jn * lever * b.m) / this.cfg.flipper.inertia;
+      if (free) {
+        f.w -= (b.jn * lever * b.m) / inertia;
+        f.omega = f.w * f.sign; // the second look within this step must meet the bat as it now moves, or the ball leaves it in a direction nobody aimed at
+      }
+      if (fresh) f.soft = true;
       if (!lying) this.impact(b, 'flipper', 'rubber', sp, b.x - nx * rb, b.y - ny * rb, { id: d.id, swing: Math.abs(f.omega) > 5 });
     }
   }
@@ -978,9 +1058,14 @@ export class Physics {
       t = t < 0 ? 0 : t > 1 ? 1 : t;
       const qx = abx * t;
       const qy = aby * t;
-      const sp = this.round(b, d.hx + qx, d.hy + qy, 0.3, GATE, -g.w * qy, g.w * qx);
+      const ex = b.x - d.hx - qx;
+      const ey = b.y - d.hy - qy;
+      const lever = (qx * ey - qy * ex) / (Math.hypot(ex, ey) || 1);
+      const free = lever > 0 ? g.a > d.a0 : g.a < d.a0 + d.open;
+      const give = free ? 1 / (1 + (lever * lever) / d.inertia) : 1; // the flap is light and takes its share only
+      const sp = this.round(b, d.hx + qx, d.hy + qy, 0.3, GATE, -g.w * qy, g.w * qx, give);
       if (sp <= 0) continue;
-      g.w += (-b.jn * (qx * b.ny - qy * b.nx)) / d.inertia;
+      if (free) g.w += (-b.jn * lever) / d.inertia;
       this.impact(b, 'wall', 'metal', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: d.id });
     }
   }
@@ -992,24 +1077,36 @@ export class Physics {
     if (sp > 0) this.impact(b, 'plunger', 'metal', sp, b.x, b.y, { fire: p.vy > 0 });
   }
 
+  /** A ball has been pushed by another one: look at once whether that brought it into a wall or a flipper. */
+  pressed(b) {
+    if (b.held || b.ride) return;
+    this.collideStatics(b);
+    this.collideFlippers(b);
+  }
+
   /** Two balls touch. One that sits in a saucer or on a magnet stays put, and the other bounces off it. */
   ballBall(a, c) {
-    if (Math.abs(a.z - c.z) > 1.5 * Math.max(a.r, c.r)) return; // one has dropped into a hole, or is flying over
     if (a.held?.el?.ghost || c.held?.el?.ghost) return;
     const dx = c.x - a.x;
     const dy = c.y - a.y;
-    const rr = a.r === c.r ? a.r + c.r : 2 * Math.sqrt(a.r * c.r); // side by side on the floor, a small ball reaches in under a big one
+    const rr2 = (a.r + c.r) ** 2 - (a.z - c.z) ** 2; // the higher one lies above the other, the nearer they get to each other on the table
     const d2 = dx * dx + dy * dy;
-    if (d2 >= rr * rr) return;
+    if (d2 >= rr2) return;
+    const rr = Math.sqrt(rr2);
     const d = Math.sqrt(d2);
     const nx = d > 1e-6 ? dx / d : 0; // exactly on top of each other: part them up and down the table
     const ny = d > 1e-6 ? dy / d : 1;
-    const wa = a.held ? 0 : c.held ? 1 : c.m / (a.m + c.m);
+    const wa = a.held || a.ride ? 0 : c.held || c.ride ? 1 : c.m / (a.m + c.m);
     const wc = 1 - wa;
-    a.x -= nx * (rr - d) * wa;
-    a.y -= ny * (rr - d) * wa;
-    c.x += nx * (rr - d) * wc;
-    c.y += ny * (rr - d) * wc;
+    const most = (x, w) => w * Math.min(1, (0.8 * x.r) / ((rr - d) * w || 1)); // no further in one step than a wall can still hold it
+    const pa = most(a, wa);
+    const pc = most(c, wc);
+    a.x -= nx * (rr - d) * pa;
+    a.y -= ny * (rr - d) * pa;
+    c.x += nx * (rr - d) * pc;
+    c.y += ny * (rr - d) * pc;
+    this.pressed(a);
+    this.pressed(c);
     const vn = (c.vx - a.vx) * nx + (c.vy - a.vy) * ny;
     if (vn >= 0) return;
     const j = -(1 + bounceOf(this.mats.ball, -vn)) * vn;
@@ -1023,7 +1120,7 @@ export class Physics {
   // ---- sensors, saucers, ramps --------------------------------------------
 
   sensors(b, h) {
-    const up = b.z - b.r; // a ball in mid-hop passes over switches and saucers
+    const up = b.z - b.r - this.gnd.z; // a ball in mid-hop passes over switches and saucers
     for (const r of this.rollovers) {
       const d = r.def;
       const dx = b.x - d.x;
@@ -1069,7 +1166,7 @@ export class Physics {
       }
     }
     for (const m of this.magnets) {
-      if (!m.on || m.held || m.cool > 0 || b.matter.iron < 0.3) continue;
+      if (!m.on || m.held || m.cool > 0 || up > 0.8 || b.matter.iron < 0.3) continue;
       const d = m.def;
       const mc = this.cfg.magnet;
       if (Math.hypot(d.x - b.x, d.y - b.y) < (d.core ?? mc.core) && Math.hypot(b.vx, b.vy) < (d.captureSpeed ?? mc.captureSpeed)) {
@@ -1193,7 +1290,7 @@ export class Physics {
       return;
     }
     b.z = b.r - 0.9 * Math.min(1, k.timer / 0.2); // the ball settles down into the saucer
-    if (wait >= k.def.hold) this.ejectKicker(k);
+    if (wait >= (k.def.hold ?? this.cfg.saucer.hold)) this.ejectKicker(k);
   }
 
   /** 1-D motion along a ramp / wire rail / tunnel: gravity from the real height profile, so a weak shot rolls back. */
@@ -1269,9 +1366,8 @@ export class Physics {
     b.y = p.y + rd.oy * f;
     const say = () => this.emit(R.kind === 'tunnel' ? 'tunnel' : 'ramp', { id: def.id, phase, kind: R.kind, ball: b, def, x: b.x, y: b.y });
     // the track goes on: straight into another ride, or wherever its diverter points
-    const sw = def.switch;
-    const flap = sw && phase === 'exit' && this.parts.get(sw.by);
-    const next = phase === 'exit' && ((flap?.on && sw.to) || def.next);
+    const flap = phase === 'exit' ? this.parts.get(def.switch?.by) : null;
+    const next = phase === 'exit' && ((flap?.on && def.switch.to) || def.next);
     flap?.el.passed?.(this, flap, b);
     if (next) {
       say();

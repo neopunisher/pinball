@@ -69,7 +69,6 @@ export default {
     const end = len + BEHIND;
     const deep = end - MOUTH;
     const { grp, at } = frame(view, it.def, angle);
-    const chrome = view.stock('rail', 'chrome');
     const steel = view.stock('rail');
     const sides = blockSides(0, 0, 1, 0, MOUTH, end, lane + WALL);
 
@@ -77,7 +76,7 @@ export default {
     view.still(plate(horseshoe(sides, lane, end - 0.35), 2.2, { round: 0.1, steps: 2 }), view.stock('wall'), at());
     for (const a of [MOUTH, end - 0.3]) for (const k of [1, -1]) {
       const z = k * (lane + WALL / 2);
-      view.still(turned([[0.36, 0], [0.36, 0.08, 0.04], [WALL / 2, 0.16, 0.03], [WALL / 2, HIGH - 0.2], [0.3, HIGH - 0.16, 0.02], [0.3, HIGH - 0.11], [0, HIGH - 0.11]], { round: 0, seg: 14, steps: 1 }), chrome, at([a, 0, z]));
+      view.still(turned([[0.36, 0], [0.36, 0.08, 0.04], [WALL / 2, 0.16, 0.03], [WALL / 2, HIGH - 0.2], [0.3, HIGH - 0.16, 0.02], [0.3, HIGH - 0.11], [0, HIGH - 0.11]], { round: 0, seg: 14, steps: 1 }), steel, at([a, 0, z]));
       view.fasten('screw', new THREE.Vector3().applyMatrix4(at([a, HIGH, z])), 0.24);
     }
 
@@ -124,7 +123,7 @@ export default {
     n.arm.position.x = it.p;
     n.lit.visible = it.n > 0;
     n.lit.geometry.setDrawRange(0, 6 * it.n); // the front ones come first
-    n.lit.material.opacity = it.rest < 0.5 ? 0.6 + 0.4 * Math.sin(time * 50) : 0.6;
+    n.lit.material.opacity = it.rest < 0.5 ? 0.6 + 0.4 * Math.sin(time * 18) : 0.6;
     n.face.emissiveIntensity = n.glow + (it.v > 0 ? 1.2 : 0);
   },
 };

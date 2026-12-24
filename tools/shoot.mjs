@@ -41,12 +41,14 @@ async function shoot(s, argv) {
   const parts = o.part ? JSON.stringify((await import(`./checks/elements/${o.part}.mjs?${Date.now()}`)).example) : o.parts;
   const lines = [];
   let bad = 0;
+  let own = 0; // one of the checks takes the graphics card away on purpose
   await s.size(width, height);
   await s.goto(id === 'arcade' ? '' : id, parts ? 'parts=' + encodeURIComponent(parts) : '');
   if (verify) {
-    const res = await s.eval('return await __pinball.verify()');
+    const res = await s.eval(id === 'arcade' ? "const { run } = await import('/src/dev/room.js'); return await run(__arcade)" : 'return await __pinball.verify()');
     for (const r of res) lines.push(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}  ${r.info}`);
     bad = res.filter((r) => !r.ok).length;
+    own = res.filter((r) => r.name.includes('graphics card is taken away')).length;
     lines.push(bad ? `\n${bad} FAILED` : `\nall ${res.length} passed`);
   } else {
     if (id === 'arcade') await s.eval('__arcade.advance(1); return 1');
@@ -75,23 +77,36 @@ async function shoot(s, argv) {
       const out = { calls: info.render.calls, tris: info.render.triangles }; info.reset(); info.autoReset = true; r.shadowMap.autoUpdate = shadow; let n = 0; v.tableRoot.traverse((o) => { if (o.isMesh) n++; }); return { ...out, n, textures: info.memory.textures }`);
     lines.push(`cost of this view, without shadows: ${c.calls} draw calls, ${c.tris} triangles; ${c.n} meshes on the table, ${c.textures} textures`);
   }
-  for (const e of s.errors()) { lines.push('page error: ' + e); bad++; }
+  for (const e of s.errors().filter((e) => !(verify && e.includes('broken-one')))) { lines.push('page error: ' + e); bad++; } // that one is broken on purpose: see src/dev/room.js
+  if ((await s.lost()) > own) { lines.push(LOST); bad++; }
   return { lines, bad };
+}
+
+const LOST = 'page error: the page lost the graphics card meanwhile';
+const SPOILED = /graphics card|WebGL context|context loss|navigated or closed/i; // the last: a page starts afresh when the card stays away
+/** The same, but when the graphics card fails under the browser `b.s`, which Chrome then shuts out, go on in a new one. */
+async function insist(b, argv) {
+  for (let left = argv.includes('--verify') ? 1 : 2; ; left--) {
+    const r = await shoot(b.s, argv).catch(async (e) => ({ lines: [String(e.message || e), ...((await b.s.lost().catch(() => 1)) ? [LOST] : [])], bad: 1 }));
+    if (!r.bad || !left || !r.lines.some((l) => !/^(PASS|FAIL)/.test(l) && SPOILED.test(l))) return r;
+    await b.s.close();
+    b.s = await open('classic');
+  }
 }
 
 /** Keep one browser open and take the pictures that other runs of this tool send to our door. */
 async function studio() {
-  const s = await open('classic');
+  const b = { s: await open('classic') };
   let queue = Promise.resolve();
   let idle;
-  const close = async () => { clearTimeout(idle); await rm(DOOR, { force: true }); await s.close(); process.exit(0); };
-  const rest = () => s.send('Page.navigate', { url: 'about:blank' }).catch(() => {}); // an open game would keep drawing for nobody
+  const close = async () => { clearTimeout(idle); await rm(DOOR, { force: true }); await b.s.close(); process.exit(0); };
+  const rest = () => b.s.send('Page.navigate', { url: 'about:blank' }).catch(() => {}); // an open game would keep drawing for nobody
   const wait = () => { clearTimeout(idle); idle = setTimeout(close, 20 * 60e3); };
   const server = createServer((req, res) => {
     let body = '';
     req.on('data', (d) => (body += d)).on('end', () => {
       wait();
-      queue = queue.then(() => shoot(s, JSON.parse(body))).catch((e) => ({ lines: [String(e.message || e)], bad: 1 })).then((r) => { res.end(JSON.stringify(r)); return rest(); });
+      queue = queue.then(() => insist(b, JSON.parse(body))).catch((e) => ({ lines: [String(e.message || e)], bad: 1 })).then((r) => { res.end(JSON.stringify(r)); return rest(); });
     });
   });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
@@ -110,8 +125,8 @@ else {
   const port = await readFile(DOOR, 'utf8').catch(() => null);
   let r = port && (await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(argv) }).then((x) => x.json(), () => null));
   if (!r) {
-    const s = await open(argv.includes('arcade') ? '' : 'classic');
-    try { r = await shoot(s, argv); } finally { await s.close(); }
+    const b = { s: await open(argv.includes('arcade') ? '' : 'classic') };
+    try { r = await insist(b, argv); } finally { await b.s.close(); }
   }
   console.log(r.lines.join('\n'));
   process.exit(r.bad ? 1 : 0);

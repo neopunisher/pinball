@@ -1,0 +1,265 @@
+{
+  "emblem": "flake",
+  "palette": {
+    "bg1": "#58b8ee",
+    "bg2": "#1d6fb8",
+    "line": "#ffffff",
+    "accent": "#ffd23f",
+    "accent2": "#ff7a66",
+    "text": "#ffffff",
+    "ui": "#ffd23f"
+  },
+  "playfield": {
+    "art": "art/playfield.svg",
+    "font": "\"Arial Rounded MT Bold\", \"Trebuchet MS\", sans-serif",
+    "glow": 0
+  },
+  "materials": {
+    "wall": {
+      "color": "#f4f8fc",
+      "roughness": 0.5
+    },
+    "rail": {
+      "color": "#e8f1f8",
+      "roughness": 0.2,
+      "metalness": 1
+    },
+    "plastic": {
+      "color": "#f2ead0",
+      "roughness": 0.35
+    },
+    "rubber": {
+      "color": "#ff7a66",
+      "roughness": 0.7
+    },
+    "post": {
+      "color": "#ffffff",
+      "roughness": 0.5
+    },
+    "bumperBody": {
+      "color": "#e9f4fd",
+      "roughness": 0.4,
+      "metalness": 0.1
+    },
+    "bumperCap": {
+      "color": "#ff8f7d",
+      "roughness": 0.45,
+      "emissive": "#ff8a70",
+      "emissiveIntensity": 0.3
+    },
+    "bumperRing": {
+      "color": "#ffffff"
+    },
+    "flipper": {
+      "color": "#ffd23f",
+      "roughness": 0.35
+    },
+    "flipperRubber": {
+      "color": "#ff7a66"
+    },
+    "sling": {
+      "color": "#ff7a66",
+      "roughness": 0.7
+    },
+    "target": {
+      "color": "#ff7a66",
+      "roughness": 0.4,
+      "emissive": "#ff5a3a"
+    },
+    "dropTarget": {
+      "color": "#ffd23f",
+      "roughness": 0.45
+    },
+    "cabinet": {
+      "color": "#3f9fdd",
+      "roughness": 0.4
+    },
+    "ramp": {
+      "color": "#dff3ff",
+      "roughness": 0.1,
+      "metalness": 0.1,
+      "opacity": 0.55
+    },
+    "ball": {
+      "color": "#c9ced6",
+      "roughness": 0.03,
+      "metalness": 1
+    },
+    "plunger": {
+      "color": "#c9ccd1",
+      "roughness": 0.3,
+      "metalness": 1
+    }
+  },
+  "finishes": {
+    "wall": "plastic",
+    "cabinet": "plastic",
+    "bumperBody": "plastic",
+    "bumperCap": "plastic"
+  },
+  "lighting": {
+    "background": [
+      "#9fd6f7",
+      "#e6f5ff"
+    ],
+    "exposure": 0.76,
+    "env": 0.45,
+    "ambient": {
+      "color": "#dff0ff",
+      "intensity": 0.42
+    },
+    "key": {
+      "color": "#fff1d0",
+      "intensity": 1,
+      "pos": [
+        -28,
+        90,
+        30
+      ]
+    },
+    "lights": [
+      {
+        "color": "#ffd9a0",
+        "intensity": 60,
+        "pos": [
+          10,
+          86,
+          16
+        ],
+        "distance": 60
+      },
+      {
+        "color": "#8fd4ff",
+        "intensity": 50,
+        "pos": [
+          26,
+          41,
+          14
+        ],
+        "distance": 50
+      },
+      {
+        "color": "#ffffff",
+        "intensity": 40,
+        "pos": [
+          26,
+          18,
+          16
+        ],
+        "distance": 55
+      }
+    ],
+    "bloom": {
+      "strength": 0.2,
+      "radius": 0.5,
+      "threshold": 0.97
+    }
+  },
+  "backbox": {
+    "title": "PENGUIN POND",
+    "art": "art/backglass.svg",
+    "bg": "#0f4c86",
+    "fg": "#ffd23f",
+    "font": "\"Arial Rounded MT Bold\", \"Trebuchet MS\", sans-serif",
+    "frame": "#ff7a66",
+    "display": {
+      "type": "alpha",
+      "color": "#ffd23f"
+    }
+  },
+  "sound": {
+    "style": "em",
+    "root": 65,
+    "scale": "major",
+    "bright": 1.2,
+    "reverb": 0.22,
+    "bumperPitch": 1.35,
+    "music": {
+      "bpm": 112,
+      "beats": 4,
+      "band": {
+        "lead": "bell",
+        "second": [
+          "whistle",
+          0.6
+        ],
+        "arp": [
+          "xylophone",
+          0.55
+        ],
+        "pad": [
+          "concertina",
+          0.5
+        ],
+        "bass": "horn",
+        "drums": "hands"
+      },
+      "parts": {
+        "wait": {
+          "chords": "I | IV | I | V",
+          "arp": "1 . 3 . 5 . 3 .",
+          "bass": "1 . 5, .",
+          "pad": ". o . o"
+        },
+        "walk": {
+          "chords": "I | I | IV | V | I | I | V | I",
+          "lead": "5 . 3 . 5 6 5 3 | 1 . 3 . 5 - - . | 6 . 4 . 6 7 6 4 | 5 . 2 . 5 - - . | 5 . 3 . 5 6 5 3 | 1' . 5 . 3 - - . | 4 4 3 2 5 . 7, . | 1 . 5 . 1 - . .",
+          "bass": "1 . 5, .",
+          "pad": ". o . o",
+          "drums": {
+            "kick": "x . . .",
+            "shake": ". x . x"
+          }
+        },
+        "skip": {
+          "chords": "IV | I | V | I | IV | I | ii V | I",
+          "lead": "6 - 5 4 6 . . . | 5 - 4 3 5 . . . | 4 - 3 2 4 . 7, . | 1 2 3 4 5 . . . | 6 - 5 4 6 . 1' . | 5 - 4 3 5 . 3 . | 4 . 6 . 5 . 7, . | 1 . . . 1' . . .",
+          "second": ". . . . | . 5 3 5 | . . . . | . 3 1 3 | . . . . | . 5 3 5 | . . . . | . . . .",
+          "bass": "1 . 5, . | 1 . 5, .",
+          "pad": ". o . o",
+          "drums": {
+            "kick": "x . x .",
+            "snare": ". x . x",
+            "shake": "o o o o o o o o"
+          }
+        },
+        "glide": {
+          "chords": "vi | IV | I | V | vi | IV | V | I",
+          "lead": "3 - - . | 1 - 2 - | 3 - 5 - | 2 - - . | 3 - - . | 6 - 5 4 | 5 - 4 2 | 1 - - .",
+          "arp": "1 3 5 3 8 5 3 5",
+          "bass": "1 - 5, -",
+          "drums": {
+            "shake": "o . o ."
+          }
+        },
+        "party": {
+          "chords": "I | IV | V | I | I | IV | V | I",
+          "lead": "1' 1' 5 5 6 6 5 . | 4 4 6 6 1' . 6 . | 5 5 7 7 2' . 7 . | 1' . 5 . 3 . 5 . | 1' 1' 5 5 6 6 5 . | 4 4 6 6 1' . 6 . | 5 6 5 4 3 . 2 . | 1 . 1' . 1' - . .",
+          "bass": "1 5, 1 5,",
+          "pad": ". o . o . o . o",
+          "drums": {
+            "kick": "x . x .",
+            "snare": ". x . x",
+            "hat": "x o x o x o x o"
+          }
+        },
+        "bye": {
+          "chords": "IV V | I",
+          "lead": "6 4 5 7, | 1 - - -",
+          "bass": "1 1 | 1 - - -",
+          "pad": "x - - -"
+        }
+      },
+      "fill": {
+        "snare": ". . . . x x X X"
+      },
+      "play": {
+        "wait": "wait",
+        "play": "walk skip walk glide",
+        "chapter": "skip walk",
+        "multi": "party",
+        "over": "bye"
+      }
+    }
+  }
+}

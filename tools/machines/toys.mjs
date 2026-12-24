@@ -72,7 +72,7 @@ export const ghost = (x, y) => neat({
     { shape: 'spring', size: [0.6, 0.09, 1.7, 5], at: [0, 0, 0.2], color: '#c8ccd4', metalness: 1, roughness: 0.25 },
   ],
   parts: [
-    { shape: 'turned', outline: [[0, 0.95], [1.3, 0.95], [1.5, 0.5], [1.6, 0.3, 0.05], [1.67, 0.6], [1.67, 1.5, 1], [1.6, 2.3, 1.5], [1.38, 3.2, 1.5], [1.2, 4, 1], [1.16, 4.6, 0.8], [0.98, 5.2, 0.6], [0.56, 5.65, 0.6], [0, 5.8]], grooves: { n: 11, deep: 0.13, from: 0.2, to: 3.9 }, wave: [5, 0.15], rough: 0.06, color: '#eafff2', fade: '#7fcfa0', emissive: '#7dffb0', glow: 0.35, roughness: 0.6 },
+    { shape: 'turned', outline: [[0, 0.95], [1.3, 0.95], [1.5, 0.5], [1.6, 0.3, 0.05], [1.67, 0.6], [1.67, 1.5, 1], [1.6, 2.3, 1.5], [1.38, 3.2, 1.5], [1.2, 4, 1], [1.16, 4.6, 0.8], [0.98, 5.2, 0.6], [0.56, 5.65, 0.6], [0, 5.8]], grooves: { n: 11, deep: 0.13, from: 0.2, to: 3.5 }, wave: [5, 0.15], rough: 0.06, color: '#eafff2', fade: '#7fcfa0', emissive: '#7dffb0', glow: 0.35, roughness: 0.6 },
     { shape: 'turned', outline: [[0, -0.8], [0.4, -0.8, 0.3], [0.5, -0.3, 0.6], [0.34, 0.5, 0.6], [0.28, 0.8, 0.26], [0, 0.86]], grooves: { n: 6, deep: 0.08, from: -0.7, to: 0.3 }, at: [1.45, -0.3, 3.75], rot: [0, 1, 0], mirror: true, color: '#eafff2', fade: '#c4f0d4', emissive: '#7dffb0', glow: 0.35, roughness: 0.6 },
     { shape: 'sphere', size: [0.24, 0.12, 0.36], at: [0.42, -0.98, 4.85], rot: [-0.45, 0, 0], mirror: true, color: '#0a0a12', roughness: 0.15 },
     { shape: 'sphere', size: [0.06], at: [0.5, -1.12, 5.02], mirror: true, color: '#ffffff', roughness: 0.15 },

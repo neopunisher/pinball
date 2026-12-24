@@ -14,13 +14,15 @@
 //   sense(ph, it, b, h) → true if it took the ball    after the contacts: switches, ph.grab(it, b)
 //   held(ph, it, b, h)                       every sub-step for a ball this part holds, until ph.letGo(b, vx, vy)
 //   ghost: true                              other balls go right through one that this part holds
+//   hear(ph, it, name, e)                    whatever is told about any part: to be spun, opened or moved on by a hit on another one
 //   lost(ph, it, b) → true if it takes it    a ball is about to go down the drain
 //   set(ph, it, on, opts)                    the rules switch it (ph.setPart); without this, it.on is set
 //   action(ph, it, pressed)                  the player's launch button, while a ball is in play
 //   fresh(ph, it)                            a new ball comes up (not one given back): be ready again
 //   passed(ph, it, b)                        a diverter: a ball has just gone through the ramp it switches
 //   keeps: true                              balls this part holds are out of play (a ball lock)
-//   cut(it) → { x, y, r }                    the renderer leaves the playfield open here, for a part that is sunk into it
+//   cut(it) → { x, y, r } or a list of them  the renderer leaves the playfield open here, for a part that is sunk into it; with
+//                                            w and d as well it is a rectangle, w wide and d long, around x, y
 //   score     { event: (e, game) => points | { points, bonus, say, source } }
 //   sound     { event: (e, play, pan) => ... }           play(voice, { gain, pan, rate }), pan(x)
 //   voices    { name: (audio, params) => ... }           new sounds, written like the ones in audio.js
@@ -52,6 +54,22 @@ import fires from './fires.js';
 import clocks from './clocks.js';
 import lurkers from './lurkers.js';
 import shields from './shields.js';
+import contraptions from './contraptions.js';
+// pockets that change
+import tulips from './tulips.js';
+import trapdoors from './trapdoors.js';
+import roulettes from './roulettes.js';
+// pictures in a half-silvered glass
+import phantoms from './phantoms.js';
+// what makes the heart beat
+import reels from './reels.js';
+import races from './races.js';
+import chimes from './chimes.js';
+// what turns, lifts and tips
+import mills from './mills.js';
+import lifts from './lifts.js';
+import tippers from './tippers.js';
+import nails from './nails.js';
 
-export const ELEMENTS = [captives, varis, popups, rotos, gallery, discs, zones, bowls, jumps, movers, kickbacks, diverters, cannons, locks, magnasaves, portals, morphs, wells, lasers, fires, clocks, lurkers, shields];
+export const ELEMENTS = [captives, varis, popups, rotos, gallery, discs, zones, bowls, jumps, movers, kickbacks, diverters, cannons, locks, magnasaves, portals, morphs, wells, lasers, fires, clocks, lurkers, shields, contraptions, phantoms, reels, races, chimes, mills, lifts, tippers, nails, tulips, trapdoors, roulettes];
 export const ELEMENT_LISTS = ELEMENTS.map((e) => e.list);

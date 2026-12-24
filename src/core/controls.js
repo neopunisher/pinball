@@ -65,36 +65,49 @@ export function bindControls({ game, view, audio, ui, prefs = {}, savePrefs = ()
 
   // ---- keys -----------------------------------------------------------------
   const LOOK = {
-    KeyQ: () => view.orbitBy(-0.15), KeyE: () => view.orbitBy(0.15),
+    BracketLeft: () => view.orbitBy(-0.15), BracketRight: () => view.orbitBy(0.15),
     Equal: () => view.zoomBy(0.9), NumpadAdd: () => view.zoomBy(0.9),
     Minus: () => view.zoomBy(1 / 0.9), NumpadSubtract: () => view.zoomBy(1 / 0.9),
     Digit0: () => view.resetOrbit(), Numpad0: () => view.resetOrbit(),
   };
   const enter = (e) => {
     if (ui.over) ui.goOn();
-    else if (game.entry) press(e, () => game.entryInput(0));
+    else if (game.entry && !ui.still) press(e, () => game.entryInput(0));
     else if (!skip()) startFor(1);
   };
   const KEYS = {
     Enter: enter, NumpadEnter: enter,
     KeyP: () => (ui.over ? ui.goOn() : ui.pause()),
+    KeyQ: () => ui.beside(-1, 'Q'), KeyE: () => ui.beside(1, 'E'), // the arrows are flippers
     KeyC: () => camera(), KeyB: () => camera('ball'), KeyF: () => camera('follow'),
     KeyM: () => ui.sound(), KeyH: () => ui.howTo(), Tab: () => ui.toggle(), Escape: () => ui.toggle(),
   };
   for (const n of [1, 2, 3, 4]) KEYS['Digit' + n] = KEYS['Numpad' + n] = () => startFor(n);
   for (const [code, way] of Object.entries(BUMPS)) KEYS[code] = (e) => bump(e, ...way);
 
+  // What counts is where a key is, because the flippers need two that are far apart. A letter that is elsewhere on this
+  // keyboard than on an English one (the Z on a German one) works there too, unless that place has a use of its own.
+  const uses = (code) => FLIPPERS[code] || PLUNGER.has(code) || LOOK[code] || KEYS[code];
+  const codeOf = (e) => (uses(e.code) ? e.code : `Key${e.key?.toUpperCase()}`);
+
   window.addEventListener('keydown', (e) => {
-    const { code } = e;
+    const code = codeOf(e);
     // With these it is a shortcut of the browser. A Mac never tells when a key goes up while Cmd is down, so let go of all.
     if (e.metaKey || e.ctrlKey || e.altKey) { letGo(e); return; }
     // The card and the menu have the keyboard to themselves. Esc closes both (the card does that on its own)
     if (ui.card) { if (!e.repeat && (code === 'KeyH' || e.key === '?')) ui.howTo(); return; }
     if (ui.menu) { if (!e.repeat && code === 'Escape') { e.preventDefault(); ui.toggle(); } return; }
+    // Initials can be typed. A Z picks a letter, as every flipper does
+    if (game.entry && !ui.still && !FLIPPERS[code] && /^[a-z]$/i.test(e.key)) {
+      e.preventDefault();
+      ui.using = 'keys';
+      if (!e.repeat) press(e, () => game.entryInput(0, e.key));
+      return;
+    }
     // ? is made of two flipper buttons, so it asks for help only when no ball is on the table
     const help = e.key === '?' && (idle() || ui.still);
     const side = FLIPPERS[code];
-    if (!help && !side && !PLUNGER.has(code) && !LOOK[code] && !KEYS[code]) return;
+    if (!help && !uses(code)) return;
     e.preventDefault();
     ui.using = 'keys';
     if (help) { if (!e.repeat) ui.howTo(); }
@@ -105,8 +118,9 @@ export function bindControls({ game, view, audio, ui, prefs = {}, savePrefs = ()
     else KEYS[code](e);
   });
   window.addEventListener('keyup', (e) => {
-    const what = PLUNGER.has(e.code) ? 'plunger' : FLIPPERS[e.code];
-    if (what) hold(e, what, e.code, false);
+    const code = codeOf(e);
+    const what = PLUNGER.has(code) ? 'plunger' : FLIPPERS[code];
+    if (what) hold(e, what, code, false);
   });
 
   // ---- fingers and the mouse on the table ---------------------------------
@@ -146,7 +160,7 @@ export function bindControls({ game, view, audio, ui, prefs = {}, savePrefs = ()
   const act = { touchstart: down, touchmove: move, touchend: up, touchcancel: (e, id) => up(e, id, false) };
   for (const n in act) {
     document.body.addEventListener(n, (e) => {
-      if (e.target.closest?.('button, dialog, #drawer')) return;
+      if (e.target.closest?.('button, a, dialog, #drawer')) return;
       e.preventDefault();
       ui.using = 'touch';
       for (const t of e.changedTouches) act[n](e, t.identifier, ...(n === 'touchend' ? [] : [t.clientX, t.clientY]));
@@ -219,11 +233,13 @@ export function bindControls({ game, view, audio, ui, prefs = {}, savePrefs = ()
     const side = PAD_FLIPPERS[i];
     if (side) { if (!on || !skip()) hold(e, side, by, on); }
     else if (!on) { if (i === 0) hold(e, 'plunger', by, false); }
-    else if (ui.over) { if (i === 0 || i === 9) ui.goOn(); }
+    else if (ui.over) { if (i === 0 || i === 9) ui.goOn(); else if (i === 8) ui.leave(); }
     else if (i === 0) launch(e, by, true);
     else if (i === 9) { if (idle() || game.entry) enter(e); else ui.pause(); }
-    else if (i === 8) startFor(1);
+    else if (i === 8) { if (idle()) ui.leave(); else startFor(1); }
+    else if (i === 2) ui.sound();
     else if (i === 1 || i === 3) camera();
+    else if (idle() && (i === 14 || i === 15)) ui.beside(i === 14 ? -1 : 1, 'The cross');
     else if (PAD_BUMPS[i]) bump(e, ...PAD_BUMPS[i]);
   }
   function padSticks(e, p, [x = 0, y = 0, , back = 0], dt) {
@@ -252,14 +268,16 @@ export function bindControls({ game, view, audio, ui, prefs = {}, savePrefs = ()
     if (locked) return;
     let list = [];
     try { list = [...(navigator.getGamepads?.() || [])].filter((g) => g?.connected); } catch { locked = true; } // the page that embeds the game does not allow it
-    if (list.length && !greeted && !ui.card) {
+    if (!list.length) greeted = false;
+    else if (!greeted && !ui.card) {
       greeted = true;
       ui.toast(list.some((g) => g.mapping === 'standard') ? 'Gamepad ready. The triggers are the flippers, A is the plunger' : 'The browser does not know which button is which on this gamepad', 4000);
     }
     list = list.filter((g) => g.mapping === 'standard');
     for (const [i, p] of pads) {
       if (list.some((g) => g.index === i)) continue;
-      pads.delete(i); // unplugged: it holds nothing any more
+      pads.delete(i); // unplugged, or its battery is empty: the table waits, and nothing is held any more
+      if (ui.using === 'pad') { ui.using = null; ui.pause(); ui.toast('The gamepad is gone'); }
       for (const what in held) for (const by of held[what]) if (String(by).startsWith(p.by)) hold(null, what, by, false);
     }
     for (const g of list) {

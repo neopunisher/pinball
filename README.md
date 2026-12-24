@@ -15,7 +15,7 @@ embed and change, but not to sell ([Licence](#licence)).
 ```bash
 npm install
 npm run dev          # http://localhost:5173  (the arcade room; ?machine=<id> goes straight to a table)
-npm run new -- my-machine "My Machine" "Your Name"   # start a machine from a working one
+npm run new -- my-machine "My Machine" "Your Name"   # a small table that works, to make your own from
 npm run verify       # headless checks: engine, rules, every part, every machine and its story, the zip format
 npm run playtest     # bots play whole games: how long a ball lasts, where it drains, which shots they make
 npm run shoot        # pictures of a machine from the game itself, or its in-browser checks (needs Chrome)
@@ -28,18 +28,51 @@ npm run build        # static site in dist/ (machines are zipped into dist/machi
 
 ## The arcade
 
-Open the page and you are standing in the arcade. `←` `→` `↑` `↓` (or WASD, or click a cabinet) to walk; step up to
-a machine and its card appears; `Enter` plays it. Each cabinet shows that machine's own playfield art and a live
-scoreboard with its high scores. The stand at the end of the row takes a `.pinball.zip` (pick a file or drop it on
-the page) and adds it to the row; it is kept in the browser (IndexedDB).
+Open the page and you are standing in the arcade, in front of the machine you played last. The machines stand in rows, one row
+behind the other, and are switched on one after the other, the nearest first: you can walk about and play while the others are
+still dark.
+
+| | Keys | Mouse | Fingers | Gamepad |
+| --- | --- | --- | --- | --- |
+| Along the row, and on into the next | `←` `→`, `A` `D` or `Q` `E` | click a machine, or turn the wheel | swipe, or tap a machine | left stick or cross |
+| To another row | `↑` `↓` or `W` `S` | ▲ ▼ on the right | swipe up or down | stick or cross, up and down |
+| Play the machine you stand at | `Enter` or `Space` | Play, or click it again | Play, or tap it again | A or Start |
+| Step back | `Esc` | click the room | tap the room | B |
+
+At a table the arrows are the flippers, so there `Q` and `E` go straight to the machine before and after it. While a game is
+on you are asked first.
+
+Each cabinet shows that machine's own playfield art, a small copy of everything that stands on it, and a live scoreboard with
+its high scores. Its card tells you what it is about, who made it, the best three scores and what is special on the table, such
+as "2 planets" or "shooting gallery". The stand at the end of the last row takes a `.pinball.zip`, or a zip of a machine's
+folder (pick a file or drop it on the page) and adds it to the arcade; it is kept in the browser (IndexedDB), and you can take
+it out again. A zip that is damaged, no machine, made for a newer version or named like a machine that is already there is
+turned away, and the card says what to do about it. If one machine is broken, the others still stand in their places.
 
 | Machine | For | What is on it |
 | --- | --- | --- |
-| **Silver Ball** | the house table | three bumpers, ramp, a saucer that locks balls for multiball, a drop-target bank, four skins |
-| **Beacon Point** | grown-ups, moody | three flippers, ramp that hands over to a wire rail, cave scoop with a tunnel, kraken magnet, 5 chapters + storm finale, amber 14-segment display |
-| **Hollow Manor** | scary | Beacon's layout mirrored, a ghost you can hit, poltergeist magnet, crypt tunnel, dot-matrix display |
-| **Moon Bunnies** | kids | gentle slope, five balls, long ball save, four big bumpers, rabbit hole that pops you out at the top, blue LED display |
-| **Rocket Diner** | fun, fast | jukebox saucer, burger to bash, mixer magnet, wire-rail ramp, score reels |
+| **Silver Ball** | the house table | three bumpers, ramp, a saucer that locks balls for multiball, a drop-target bank, a captive ball to ring, four skins |
+| **Beacon Point** | grown-ups, moody | three flippers, ramp that hands over to a wire rail, cave scoop with a tunnel, kraken magnet, a buoy that comes up out of the sea, 5 chapters + storm finale, amber 14-segment display |
+| **Hollow Manor** | scary | Beacon's layout mirrored, a ghost that wanders and can be hit, poltergeist magnet, crypt tunnel, dot-matrix display |
+| **Moon Bunnies** | kids | gentle slope, five balls, long ball save, four big bumpers, carrots that pop up, rabbit hole that pops you out at the top, blue LED display |
+| **Rocket Diner** | fun, fast | jukebox saucer, burger to bash, a mixer that spins the ball about, wire-rail ramp, score reels |
+| **County Fair** | a dusk in 1964 | five balls, bells, score reels and an organ waltz, no ramps: ducks to shoot in front of a turning carousel, a high striker, a wheel of fortune, ring tosses and moles that pop up |
+| **Night Train** | a film-noir heist | two ramps that cross above a locomotive; knock out the couplings, and the points turn before your eyes and send the next ball into a mail car that keeps three of them |
+| **Clockwork City** | brass and steam | three gears in the floor that turn against each other, a pendulum across the street, and a tower whose hands show the time you have left, until it strikes thirteen |
+| **Caldera** | nerves | a crater the ball circles in, a lava tube, and a cannon that shoots it straight back up. Every hit raises the pressure: let it off for points, before she blows and floods the road |
+| **Penguin Pond** | small children, tired grown-ups | five balls, slippery ice, a ski jump over a row of chicks into a fishing hole, an igloo, a snowman that grows, and a penguin whose family does too |
+| **Lucky Tulip** | half pachinko | brass nails, three tulips that open one another, a bowl with three holes, a Ferris wheel, a bamboo tipper, and reels: three alike open the trapdoor for the Tulip Rush |
+
+The last six could not be built, or only with a trick. The first five of them stand in rooms of their own, which play along:
+
+| Machine | For | What is on it |
+| --- | --- | --- |
+| **Gravity's Day Off** | playing on the ceiling | a switch that turns gravity over, a second pair of flippers that hangs from the upper end, portals, and balls as heavy as a star or small enough for a mouse hole |
+| **Dragon's Anvil** | fire | the ball is the work piece: heat it until it glows, and a hammer that nothing holds beats it into iron, gold, glass, and at last a star. A dragon guards the hoard |
+| **Prism Palace** | light | five lasers and the mirrors that turn them to their crystals, walls of light, a ball of glass that bends the beams and splits them into colours, and a harp whose strings you win |
+| **The Runaway Orrery** | travellers | planets that catch the ball in orbit, a sun that sends it round the room to worlds where it weighs more or next to nothing, and a pinball table inside a keyhole for a ball the size of a pea |
+| **What's Under the Quilt?** | bedtime | something friendly crawls about under the patchwork: stroke it awake, and it carries the ball to the moon. Balls like oranges and like soap bubbles, and a pillow fight |
+| **Ghost Pepper** | spicy, spooky | a monitor hangs upside down over tilted glass, and its picture lands on the playfield: see-through peppers that the ball really hits. Some are only reflections. 5 chapters + the Scoville Showdown |
 
 ## A machine is a zip
 
@@ -58,6 +91,21 @@ beacon-point.pinball.zip
 Bundled machines live unpacked in `machines/<id>/`; the dev server zips them on request and the game always loads
 the zip, so what you edit is what ships. `npm run pack beacon-point` writes the zip to hand to someone else.
 A zip can contain plugin code that runs in the page, so only add machines from people you trust.
+
+`npm run new -- my-machine "My Machine" "Your Name"` makes a small table that is ready to play: a playfield on graph paper
+with a line every 10 cm, numbered like the coordinates in `table.json`, three bumpers, a captive ball, drop targets, a ramp
+with a wire rail home, a spinner, two chapters and a finale, a song, and a short plugin. It passes the scan and every check,
+so whatever fails later is something you changed. Add `--from moon-bunnies` to start from a copy of another table.
+
+When something is wrong with it, the page, the packer, the build and the scan all say the same thing: which file, which line,
+and what to do.
+
+```
+table.json, line 45: a comma is missing after "flipL"
+table.json, line 426: flippers "flipL": "x" must be a number, without quotes
+physics.json, line 8: "flipper.upSped" is not a setting. Did you mean "upSpeed"?
+rules.json, line 75: chapter "lamp": goals: there is no shot "rampp". Did you mean "ramp"?
+```
 
 ### Hosting it on a site
 
@@ -78,14 +126,21 @@ npm run scan                        # everything in machines/
 
 Nothing in the machine is run. Plugin code is parsed and held to an allowlist: no page, network or saved
 data, no turning text into code, no imports, no property names worked out at run time (write `list[+i]` for
-an index, use a `Map` for a lookup), no `var`, no obvious endless loops, no minified source. Pictures must
-be what their name says, SVGs may not contain scripts or outside links, JSON may not contain web addresses,
-`__proto__` or absurd numbers, and links or unexpected files are refused. Changes outside `machines/` are
-listed separately because the scan cannot judge them.
+an index, use a `Map` for a lookup), no `var`, no obvious endless loops, no minified source, and after a dot only
+names that JavaScript, three.js, the game or the machine itself defines. Pictures must be what their name says, SVGs
+may not contain scripts, outside links or styles that fetch something, a colour has to be a colour (`url(…)` and
+`var(…)` could call another server), JSON may not contain web addresses, `__proto__` or absurd numbers, and links or
+unexpected files are refused. Last, the scan says whatever the game itself would say to the machine. Changes outside
+`machines/` are listed separately because the scan cannot judge them.
+
+Every built page also carries a policy (Content-Security-Policy, set in `vite.config.js`) that lets it load its own files
+only, so even a machine that got past the scan could not fetch from another server. The one exception: a copy built without
+`VITE_HOSTED=1` may load scripts from `https:` addresses, because people can add plugins by address there. The dev server
+has no such policy.
 
 `.github/workflows/scan.yml` runs the same scan on every pull request. A pull request can edit that file, so
 trust the run from your own copy. The scan is a tripwire, not a sandbox: it catches known tricks, and a merged
-plugin has the run of the page, so read plugin code too (the bundled ones are 23 to 45 lines).
+plugin has the run of the page, so read plugin code too.
 
 **`physics.json`** is merged over `src/core/physics-config.js`. Everything is optional:
 
@@ -114,61 +169,78 @@ Two quick bumps are fine on Beacon Point, five on Moon Bunnies.
 | holes | `{ "id": "scoop", "x": 42.25, "y": 62, "r": 2.3, "to": "tunnel" }` (without `to` it kicks the ball back out) |
 | magnets | `{ "id": "magnet", "x": 26, "y": 49, "r": 9, "core": 1.5 }` (off until a rule or plugin switches it on) |
 | toys | `{ "id": "ghost", "x": 28.5, "y": 74.5, "r": 1.7, "points": 1500, "parts": [{ "shape": "sphere", "size": [1.7,1.6,2.3], "at": [0,0,3.6], "color": "#eafff2" }] }` (with `r` it can be hit) |
-| also | posts, bumpers, slings, standups, drops, rollovers (`w`: width of the lane they cover), spinners, kickers (saucers), gates, lamps, flashers, labels |
+| also | posts, bumpers, slings, standups, drops, rollovers (`w`: width of the lane they cover), spinners, kickers (saucers), gates, lamps, flashers, labels. `points` says what a hit on one pays: without it 5,000 for a ramp, 20 for each turn of a spinner |
 
 A ball on a ramp, rail or tunnel is simulated along the path with real gravity from its height profile, so a weak
 shot runs out of speed and rolls back out of the mouth. Loose balls do not collide with the ramp itself, so keep them away
 from its low parts: end it 3.2 cm or more above the playfield (the ball falls the rest), and close the back and the side of a
 low mouth with a wall that leads balls around it. `npm run verify` counts the balls that roll through.
 
-Fifteen more kinds of parts have a list of their own in `table.json`. Each is one file in `src/core/elements/`, which begins
+Many more kinds of parts have a list of their own in `table.json`. Each is one file in `src/core/elements/`, which begins
 with all its options and events, one model in `src/render/elements/` and one check:
 
 | Part | Example | What it does |
 | --- | --- | --- |
-| `discs` | `{ "id": "disc", "x": 26, "y": 60, "r": 7, "speed": 26 }` | a turntable in the playfield: carries slow balls round and flings them off |
+| `discs` | `{ "id": "disc", "x": 26, "y": 60, "r": 7, "speed": 26 }` | a turntable in the playfield: carries slow balls round and flings them off. A plugin can change its `pace`, also to turn it the other way |
 | `captives` | `{ "id": "cap", "x": 40, "y": 70, "angleDeg": 90, "len": 7 }` | a captive ball: knock it up its track, all the way for the target |
 | `varis` | `{ "id": "vari", "x": 12, "y": 70, "notches": [200, 500, 1000, 2500] }` | a sprung target that pays by how far you push it |
 | `rotos` | `{ "id": "wheel", "x": 26, "y": 88, "faces": [100, 500, 200, 1000] }` | a wheel of numbers: a hit pays the one that shows, and spins it |
 | `popups` | `{ "id": "post", "x": 26, "y": 8, "kind": "post" }` | a post or a target that comes up when the rules ask for it |
-| `gallery` | `{ "id": "ducks", "a": [14, 80], "b": [40, 80], "count": 4, "figure": "duck" }` | a shooting gallery: figures travel along a slot and fall over |
-| `movers` | `{ "id": "bob", "x": 26, "y": 90, "len": 12, "swingDeg": 40, "secs": 3 }` | something that swings like a pendulum or goes to and fro along a path |
+| `gallery` | `{ "id": "ducks", "a": [14, 80], "b": [40, 80], "count": 4, "figure": "duck" }` | a shooting gallery: figures (`duck`, `chick`, `fish`, `bottle` or `target`) travel along a slot and fall over |
+| `movers` | `{ "id": "bob", "x": 26, "y": 90, "len": 12, "swingDeg": 40, "secs": 3 }` | something that swings like a pendulum or goes to and fro along a path. With `parts` it is a figure, whose `gait` is to `walk` or to `drift` |
 | `kickbacks` | `{ "id": "kickL", "x": 3.2, "y": 12 }` | a coil in an outlane that shoots the ball back, while it is lit |
 | `magnasaves` | `{ "id": "saveR", "x": 45, "y": 24, "r": 8 }` | a magnet the player switches on with the launch button to save a ball |
 | `cannons` | `{ "id": "gun", "x": 26, "y": 60, "fromDeg": 55, "toDeg": 125 }` | takes the ball, swings, and fires it when the player says so |
 | `locks` | `{ "id": "lock", "x": 40, "y": 84, "path": [[44, 78], [44, 68]], "size": 3 }` | keeps balls in plain sight until the rules let them all go |
 | `diverters` | `{ "id": "flap", "x": 30, "y": 86, "a0Deg": 60, "a1Deg": 120 }` | a flap that sends the ball one way or the other, also at a fork of a ramp |
 | `jumps` | `{ "id": "jump", "x": 26, "y": 50, "h": 2.2, "basket": { "x": 26, "y": 82 } }` | a ski jump, with a basket to land in |
-| `bowls` | `{ "id": "bowl", "x": 26, "y": 80, "r": 8, "depth": 4, "to": "tunnel" }` | a dish the ball circles in until it drops through the hole |
-| `zones` | `{ "id": "ice", "kind": "ice", "x": 26, "y": 60, "r": 9 }` | ice, mud, a conveyor belt, wind, or a hill |
+| `bowls` | `{ "id": "bowl", "x": 26, "y": 80, "r": 8, "depth": 4, "to": "tunnel" }` | a dish the ball circles in until it drops through the hole; with `holes`, into one of 2 to 5, each with its own points and way out |
+| `tulips` | `{ "id": "lucky", "x": 18, "y": 66, "opens": ["other"], "text": "LUCKY" }` | a cup with two petals: closed only a lucky ball gets in, which opens them, and then they lead the next one in |
+| `trapdoors` | `{ "id": "door", "x": 26, "y": 60, "w": 10, "sec": 12, "count": 10, "out": { "x": 40, "y": 60 } }` | a wide door that the rules open: it swallows ball after ball, counts them and gives them back at once |
+| `roulettes` | `{ "id": "wheel", "x": 26, "y": 80, "r": 10, "slots": [{ "points": 500 }, { "points": 5000, "text": "STAR" }, ...] }` | a bowl with a turning wheel, 6 to 12 notches: the ball jumps over the frets and rests in one of them |
+| `zones` | `{ "id": "ice", "kind": "ice", "x": 26, "y": 60, "r": 9 }` | ice, mud, a conveyor belt (in `colors` of your own), wind, or a hill |
+| `mills` | `{ "id": "mill", "x": 26, "y": 60, "blades": 4, "len": 3.6 }` | a paddle wheel on a pin: the ball turns it and it turns the ball. With a `motor` it turns by itself |
+| `lifts` | `{ "id": "wheel", "x": 14, "y": 60, "angleDeg": 90, "style": "ferris" }` | a Ferris wheel (or water wheel, `mill`) that takes balls over the top in its gondolas, down a chute or onto a ramp (`to`) |
+| `tippers` | `{ "id": "pipe", "x": 26, "y": 66, "count": 3, "style": "bamboo" }` | a trough that keeps balls until their weight tips it over: a multiball. Also a coal `skip` |
+| `nails` | `{ "id": "field", "x": 26, "y": 84, "w": 36, "h": 14, "gap": 3.9 }` | a field of brass nails that a ball trickles through, or a fence of single ones (`pts`) |
+| `phantoms` | `{ "id": "ghost", "x": 26, "y": 62, "r": 3, "roam": 10, "gait": "drift", "hits": 1 }` | a see-through figure mirrored in a glass over the table, from a monitor that hangs upside down (Pepper's ghost). A ball that rolls through it hits it; with `fake` it is only a reflection |
+| `reels` | `{ "id": "reels", "x": 26, "y": 74, "spunBy": ["target"], "win": 0.12 }` | three drums of pictures behind a window: a hit spins them, two alike keep everybody waiting, three alike win. `"lie": true` sinks them into the playfield |
+| `races` | `{ "id": "derby", "x": 26, "y": 80, "runners": [{ "name": "Clover", "figure": "horse", "by": ["rampL"] }, { "name": "Rusty", "figure": "snail", "pace": 6 }] }` | a derby: every hit on a shot of theirs moves a figure one step on towards the flag, and a rival trots along by itself |
+| `chimes` | `{ "id": "bells", "style": "bells", "a": [14, 74], "b": [30, 78], "notes": ["C5", "E5", "G5"], "tune": [[0, 1, 2]] }` | bars, bells or the strings of a harp that play a note when a ball strikes them, and a tune to play on them |
 
 Any part may have numbers of its own that differ from the defaults, and `physics.json` can set them for all of a kind
-(`"discs": { "grip": 0.6 }`). `{ "part": "disc", "on": false }` in the rules switches one.
+(`"discs": { "grip": 0.6 }`). `{ "part": "disc", "on": false }` in the rules switches one. To add a kind to the game itself, write
+those three files and list the first two in the `index.js` beside them. The arcade wants a word for its card (`SPECIAL` in
+`src/arcade.js`) and a few plain shapes for the small copy on the cabinet (`src/render/miniature.js`); the checks tell you if you
+forget.
 
-**Parts that nobody can build.** Eight more kinds, made the same way, are for tables that need not obey the laws of nature:
+**Parts that nobody can build.** Nine more kinds, made the same way, are for tables that need not obey the laws of nature:
 
 | Part | Example | What it does |
 | --- | --- | --- |
 | `portals` | `{ "id": "doorL", "x": 4, "y": 60, "r": 3, "faceDeg": -90, "to": "doorR" }` | two rings that are one hole: a ball leaves the other as fast as it came. `to` may be a list that takes turns |
 | `morphs` | `{ "id": "gate", "x": 26, "y": 60, "w": 6, "size": 1.5, "of": "rubber", "sec": 8 }` | a gate that makes the ball bigger, smaller, or of something else |
 | `wells` | `{ "id": "planet", "x": 26, "y": 70, "r": 16, "force": 6000 }` | a planet that bends shots and holds slow balls in orbit; below 0 it pushes them away |
-| `lasers` | `{ "id": "beam", "x": 2, "y": 70, "angleDeg": 0, "aims": [{ "id": "ruby", "x": 40, "y": 82 }] }` | a beam that balls and walls of mat `mirror` throw back; crystals pay when it finds them |
+| `lasers` | `{ "id": "beam", "x": 2, "y": 70, "angleDeg": 0, "aims": [{ "id": "ruby", "x": 40, "y": 82 }] }` | a beam that balls and walls of mat `mirror` throw back, and that a ball of glass, ice or soap bends like a lens; crystals pay when it finds them. Rules turn it with `angle`, `turn` or `to` |
 | `fires` | `{ "id": "forge", "x": 26, "y": 50, "hot": 0.35, "burn": 10 }` | a flame that heats balls until they glow, and then burn |
 | `clocks` | `{ "id": "clock", "x": 26, "y": 42, "back": 2.5 }` | while it is lit, a lost ball goes back in time to where it was still in play |
 | `lurkers` | `{ "id": "lump", "x": 26, "y": 60, "roam": 14, "r": 7, "h": 1.3 }` | something that crawls about under the floor, and lifts and pushes whatever rolls there |
 | `shields` | `{ "id": "field", "a": [8, 4], "b": [44, 4], "floor": true }` | a force field; with `floor` it closes the drain by itself while gravity is upside down |
+| `contraptions` | `{ "id": "clock", "x": 80, "y": 70, "z": 24, "nodes": [...], "poses": { ... } }` | a mechanism that hangs in the air: gears that mesh, chains, eyes, hands, a swarm of tiles that writes. `tools/machines/wonders.mjs` has six whole ones, a dragon among them |
 
-Cues in the rules bend the rest, for a while: `{ "ball": { "size": 0.55, "of": "bubble" } }` (0.5 to 2.2 times as big, made of `steel`,
-`star`, `gold`, `rubber`, `glass`, `ice`, `bubble` or `molten`, each with a weight, bounce and grip of its own in
-`physics-config.js`), `{ "gravity": { "pull": -1, "turn": 30, "weight": 0.3 }, "sec": 1 }`, `{ "slow": 0.4, "sec": 2 }`,
-`{ "quake": 1, "sec": 2 }`, `{ "room": { "color": "#ff5a2a", "sweep": 1 } }` for the light around the machine, and
-`{ "smoke": 1, "at": "forge" }`. Flippers with `"over": true` hang from the upper end, for when everything falls that way, and
-ramps with `"float": true` carry a ball anywhere, also out of the machine and back. Everything is as usual again with the next
-ball, after a tilt, and when a plugin or a chapter puts it right (`{ "gravity": null }`).
+Cues in the rules bend the rest, for a while: `{ "ball": { "size": 0.55, "of": "bubble" } }` (0.5 to 2.2 times as big, made of
+`steel`, `star`, `gold`, `rubber`, `glass`, `ice`, `bubble` or `molten`, each with a weight, bounce and grip of its own in
+`physics-config.js`), `{ "gravity": { "pull": -1, "turn": 30, "weight": 0.3 }, "sec": 1 }`, `{ "slow": 0.4, "sec": 2 }`, `{
+"quake": 1, "sec": 2 }`, `{ "room": { "color": "#ff5a2a", "sweep": 0.2 }, "sec": 4 }` for the light around the machine, `{
+"room": { "haze": 0.5, "lasers": { "form": "tunnel", "n": 20 } }, "sec": 6 }` for a light show in it, and `{ "smoke": 1, "at":
+"forge" }`. Flippers with `"over": true` hang from the upper end, for when everything falls that way, and ramps with `"float":
+true` carry a ball anywhere, also out of the machine and back. Everything is as usual again with the next ball, after a tilt,
+and when a plugin or a chapter puts it right (`{ "gravity": null }`).
 
 A toy's `parts` (which sway or spin) and `base` (which stand still) are simple pieces: `box`, `cyl`, `cone`, `sphere`, `torus`,
-`turned`, `plate`, `rod`, `spring` and `rock`, with rounded edges, grooves, a finish such as stone or brass, and emblems or
-letters raised on them or cut into them. The top of `src/render/parts/toys.js` lists it all.
+`turned`, `plate`, `rod`, `spring`, `rock`, `screw` and `flame` (a torch, a candle, a jet, steam), with rounded edges, grooves,
+a finish such as stone or brass, and emblems or letters raised on them or cut into them. The top of `src/render/parts/toys.js`
+lists it all.
 
 **`rules.json`** names the shots, then tells the story with them:
 
@@ -203,13 +275,18 @@ Lose the ball, and the chapter goes on with your next one. Once all chapters are
 each chapter you finished makes its jackpots 20% bigger. A shot that has paid a jackpot goes dark until another one pays, so a
 finale is played all over the table.
 
-`"howTo"` is four short lines for the card on the apron, and `"game"` sets the frame:
+`"howTo"` is four short lines for the card on the apron. They also open "This table" on the help card, which writes the rest
+from your rules (how a chapter is lit and started, the finale, multiball, the skill shot, the replay score, what each plugin
+adds), so give every shot a `name`. The launch button is free while a ball is in play: a plugin hears it as `action`, and
+`"action": "makes a planet let go of the ball"` says on the card what it does. `"game"` sets the frame:
 `{ "balls": 3, "extraBalls": 3, "replay": 450000, "laneChange": true, "skill": { "top1": 5000, "top2": 25000 } }` is balls in a
 game, extra balls a player can win, the score that wins one, whether the flipper buttons move the lit top lanes, and what the
 skill shot pays for each of them.
 
 **Scoreboards** are chosen in `skin.json`: `"backbox": { "art": "art/backglass.svg", "display": { "type": "alpha", "color": "#ff9a2e" } }`
-with `alpha` (14-segment), `led` (7-segment), `dmd` (dot matrix, shows chapter pictures as dots), `reels` or `plain`.
+with `alpha` (14 segments, slanted), `led` (the same, upright), `dmd` (dots, with the chapter's picture), `reels` (a drum for every
+digit of every player) or `plain` (painted in the skin's font). A message breaks into large lines by itself; two spaces, or a number
+at its end, start a new line (`"JACKPOT  50,000"`), and what is too long runs through the display.
 Each machine keeps its own five-row high-score table; a qualifying score asks for initials (flippers change the
 letter, launch sets it).
 
@@ -218,19 +295,27 @@ letter, launch sets it).
 
 ## Play
 
-| Key | Action |
-| --- | --- |
-| `Enter` / `Space` | start |
-| `Z` `←` / `/` `→` | left / right flipper (touch: left/right half of the screen) |
-| `Space` `↓` | hold to pull the plunger, release to launch (a soft pull falls back; a full pull goes round the top) |
-| `A` `D` `W` | bump the table left / right / up (too much = DANGER, then TILT; each machine has its own tolerance) |
-| `C` | cycle camera (player, top, low, ball, chase, follow, cinema) |
-| `B` | ball camera: down on the playfield just behind the ball. Harder, and it looks great |
-| `F` | follow camera: rides behind the ball and turns to face the way it is heading |
-| Drag the table, `Q` / `E` | turn the camera around the table (dragging up and down tilts it) |
-| Mouse wheel, trackpad pinch, `-` / `=` | zoom out / in |
-| `0` | put the camera back. Your angle works in every camera mode and is remembered; picking another camera resets it |
-| `M` / `Tab` | mute / Customize drawer (machine list, back to the arcade, plugins, graphics) |
+Press `Enter`, click or tap, and play. `H` opens a card with the controls for what you have in your hands and with what to do
+at this machine. It opens by itself on your first visit.
+
+| | Keys | Mouse | Fingers | Gamepad |
+| --- | --- | --- | --- | --- |
+| Start | `Enter` or `Space` | click the table | tap the table | Start |
+| Flippers | `Z` `←` left `Shift`, and `/` `.` `→` right `Shift` | left and right half of the table; the right button is always the right flipper | left and right half of the screen | triggers or shoulder buttons |
+| Plunger: hold, let go | `Space` `↓` | LAUNCH | LAUNCH | A, or pull the right stick as far as you like and let it snap back |
+| Bump the table | `A` `D` `W` | a flick with the right button down | a quick swipe | left stick or cross |
+| 2 to 4 players | `2` to `4` to start; `Enter` or `1` during ball 1 to join | + player | + player | Back, during ball 1 |
+| Pause, go on | `P` | Pause, then click the table | Pause, then tap the table | Start |
+| Camera | `C` next, `B` behind the ball, `F` follow it | menu | menu | B or Y |
+| Turn, zoom, put back | `[` `]`, `-` `=`, `0` | drag, wheel, menu | | |
+| The machine before, after | `Q`, `E` (twice while a game is on) | menu | menu | cross left, right, between games |
+| Sound, menu, help | `M`, `Tab` or `Esc`, `H` | buttons, menu | buttons, menu | |
+
+* A soft pull of the plunger falls back, a full one goes round the top.
+* Bump the table too often and it warns you, then it is a TILT. Each machine has its own tolerance. A swipe can bring a warning, never the tilt.
+* The game also waits while the menu or the card is open, and when you go to another window or tab. Going on never shoots a ball by itself.
+* The menu has new games for one to four, sound and music, the camera, the other machines, the look, plugins and graphics, and one switch for rumble and vibration.
+* Sound starts **off**. `M` or the Sound button turns it on, and it is remembered.
 
 Lose a ball and the last moments replay in slow motion from a camera down at the drain (any flipper skips it;
 switch it off under Animations → Drain replay).
@@ -241,10 +326,18 @@ overrides via `skin.finishes`, `render: { pbr: false }` to opt out like the 8-bi
 so a screw and a side rail are made of the same metal. Detail comes in three layers (`src/render/detail.js`): edges are rounded
 in the geometry; screws' slots, seams, emblems and lettering are painted as heights, from which a normal, a colour and a
 roughness map are made; and where it is big enough to see from the side (rock, carved wood, embossing) the same heights move
-the surface itself. Drawer: PBR on/off, glass shine on/off, texture detail 512-2048.
-White and polished parts are held just under clipping, and a skin's `bloom.strength` is halved, so lights glow without
-washing out the art.
-Sound starts **off**; toggle it in the drawer or with M (remembered).
+the surface itself. The menu has surface detail and glass shine on or off, and texture detail from 512 to 2048.
+An `exposure` of 1 is normal. White parts are held just below the brightness from which light spreads (`GLOW` in
+`src/render/view.js`), so only what shines by itself glows, however bright a skin is. A skin's `bloom.strength` is halved.
+An outer wall whose finish is stone, brick, planks, shingle, bark or crater is really built that way; quilt and tread are only
+drawn. A material's `grain` makes its pattern coarser. An inner wall with `"outer": true` becomes thick displaced rock behind its
+line; the ball rolls on the right of the way it is drawn.
+
+The playfield is a sheet of painted plywood; its grain shows only close up. Openings are sawn out per pixel: a part that is
+sunk into the table says where with `cut(it)`, which returns `[{ x, y, r }]`, with `w` and `d` for a rectangle. Rollover wires
+put themselves in the lane before or behind the rollover's lamp, where all of a kind have room, and a ball presses them down.
+`lit()` and `shine()` in `src/render/parts/lamps.js` draw many copies of one shape in one go, each with a light of its own; 1
+is as bright as white paper on every skin.
 
 The ball is polished steel: it reflects the actual table through a live cube camera that follows it (plus
 studio softboxes only the reflection sees), with micro-scratches so you can see it spin.
@@ -252,6 +345,26 @@ studio softboxes only the reflection sees), with micro-scratches so you can see 
 Silver Ball: three pop bumpers, slingshots, a drop-target bank (lights LOCK), a saucer (lock, or a mystery award), a spinner
 lane (an inlane lights it for nine seconds), a ramp, three top lanes (bonus multiplier), standups, in and out lanes, a skill
 shot. The first lock is lit from the start, and two locked balls start multiball.
+
+### Sound and music
+
+* Every themed machine has a soundtrack of its own: a jig in a storm on Beacon Point, a tiptoe swing in Hollow Manor, a hopping chip tune on Moon Bunnies, twelve bars of rock and roll in the Rocket Diner. The Neon, Deep Space and 8-Bit Pixel skins have one too. Arcade Classic has none: machines of that age had chimes.
+* The music follows the game. It waits quietly while the ball lies on the plunger, plays while the ball does, grows in a chapter, gives everything in multiball, runs faster and ticks in the last ten seconds of a chapter, is silent for the bonus count and ends properly when the game is over. It changes on the beat, with a fill.
+* It stays below the machine and steps back for fanfares. **Music** in the menu sets how loud it is; at 0 it is off.
+* A knock on the wood of the cabinet means an extra ball, a free game or a high score. After the last ball the digits of the match tick past, slower and slower.
+* You hear each flipper, what was hit, how hard and where on the table, what the ball rolls on, the spring of the plunger, a ball that comes and one that is lost, also on the small speakers of a laptop or a phone. The replay of a drain sounds as slow as it looks.
+
+### The picture
+
+* The backglass has a real display, of the kind the machine is made with: turning score reels, glowing segments, a 128 x 32 dot matrix or painted letters. It shows every player's score and whose turn it is, the ball, extra balls (SHOOT AGAIN), the bonus as it counts down, combos, the chapter with its picture and the time left, DANGER and TILT, and after the game the match, whose numbers run and stop. Between games it goes through the high scores, the last game and the score that wins an extra ball.
+* Whoever makes the high-score table gets a close look at the display while entering initials. The camera goes up there by itself.
+* The cameras that move with the ball (`ball`, `chase`, `follow`) no longer lose it, on a phone neither. `cinema` goes to and fro in front of the machine.
+* The machine stands in a dark room, or in one of its own: a forge, a palace of crystal, an observatory, a study, a child's bedroom or a laboratory. Those take part in the game: they shake, change their light, fill with smoke and laser beams, and what lies about in them falls when gravity turns over.
+* White is white, and only lamps and flashes glow. The ball stays bright steel on the dark tables too.
+* Sparks, rings and score numbers are drawn around the ball, never over it, and numbers do not lie on top of each other.
+* If your system asks for less motion, nothing shakes, flashes are weak, and lamps fade instead of blinking.
+* On a slow computer the picture gets a little coarser instead of jerky. A resolution you pick in the menu stays.
+* When a phone takes the graphics card away for a moment, the game waits, and the table comes back as it was. If it never comes back, the page starts afresh.
 
 ## How the physics works (`src/core/physics.js`)
 
@@ -266,7 +379,7 @@ shot. The first lock is lit from the start, and two locked balls start multiball
   Slow hits are inelastic so the ball settles instead of jittering.
 * Flippers are tapered capsules driven by a coil (finite acceleration, 20 to 45 ms for the stroke). Ball and bat share the
   impulse by their masses, so a heavy hit slows the bat, and a ball that lies on it is pushed, not struck: the later you flip,
-  the further out the shot goes.
+  the further out the shot goes. A bat that comes up just as the ball arrives gives way with it and catches it dead.
 * Mechanical parts: a hinged swing gate on a spring at the top of the plunger lane (opens for the shot, blocks
   a return), a kickout saucer where the ball sinks into the hole and a solenoid piston fires it, targets that
   rock on their springs, drop targets that knock down and pop back up, and sling blades that are driven in.
@@ -275,17 +388,69 @@ shot. The first lock is lit from the start, and two locked balls start multiball
 * A bump shoves the whole cabinet, which springs back and drags the ball along, and swings the tilt bob.
 * The same seed plays the same game, which is how the bots of `npm run playtest` compare two versions of a table.
 
-## How the sound works (`src/core/audio.js`)
+## How the sound works (`src/core/audio.js`, `sfx.js`, `music.js`)
 
-No samples. Every voice is a small Web Audio synth (`(a, p) => ...`). Impact loudness, brightness and
-material (wood thud, metal ping, rubber thump, plastic tick) come from the impact speed the physics reports;
-rolling is band-passed noise whose level and pitch follow ball speed (and gets a metallic ring on the ramp);
-flippers are a solenoid punch + coil buzz; the plunger ratchets and "boings". The skin chooses the chime
-style (electro-mechanical bells, synth plucks, chip squares), scale, root note, brightness and reverb.
+No samples. Every voice is a small Web Audio synth, `(a, p) => …`. How loud and bright it is and where it comes from follows
+from the physics: how fast the ball was, what it hit and where. A rolling ball is a loop of noise that runs as fast as the
+ball, with a sound of its own on wood, ramps, wire rails and in tunnels. `sfx.js` says which event makes which sound, and gives
+the drain replay its sound. `music.js` plays the soundtrack: it plans a quarter of a second ahead on the audio clock, so a late
+picture is not heard, and makes its instruments once, in small slices between the pictures. Laptops and phones play next to
+nothing below 250 Hz, so what a player steers by lies above that; the in-browser checks measure every voice that way.
+
+### The sound of a machine
+
+`sound` in `skin.json`, all of it optional:
+
+| Key | What it is |
+| --- | --- |
+| `style` | `em` bells and coils, `synth` a synthesizer, `chip` a games console |
+| `root`, `scale` | the key of every chime, fanfare and song: a MIDI note from 24 to 96 (60 is middle C), and `major`, `minor`, `pent` or `chroma` |
+| `bright`, `reverb`, `bumperPitch` | 0 to 3, 0 to 1, 0.25 to 4 |
+| `music` | the soundtrack |
+
+A song is text you write by hand; nothing in it is code. Notes are steps of the machine's scale, so they always fit its chimes:
+
+```json
+"sound": {
+  "style": "em", "root": 62, "scale": "minor",
+  "music": {
+    "bpm": 104,
+    "echo": 0.75,
+    "band": { "lead": "whistle", "arp": "harp", "pad": "strings", "bass": "contrabass", "drums": "drums" },
+    "parts": {
+      "vamp": { "chords": "i | VII", "arp": "1 3 5 8 5 3 5 3", "pad": "x - - -" },
+      "verse": {
+        "chords": "i | VII | VI | V | i | VII | iv V | i",
+        "lead": "5 - 3 5 | 4 - 2 . | 3 4 5 6 | 5 - - . | 8 - 5 8 | 7 - 4 . | 6 4 2 5 | 1 - - .",
+        "bass": "1 . 5 .",
+        "drums": { "kick": "x . . .", "snare": ". . x .", "hat": "x o x o x o x o" }
+      },
+      "end": { "chords": "iv V | i", "lead": "6 4 2 5 | 1 - - -", "pad": "x - - -", "bass": "1 - 1 - | 1 - - -" }
+    },
+    "fill": { "snare": ". . . . x x X X" },
+    "play": { "wait": "vamp", "play": "verse verse vamp", "over": "end" }
+  }
+}
+```
+
+* `|` ends a bar, and the signs of a bar share it evenly: four are quarters, eight are eighths. `.` is a rest, `-` holds the note. A line that is shorter than its part starts again.
+* `lead` and `second` are melodies: `1` to `9` are steps of the scale, `5'` is an octave higher, `5,` lower, `#5` and `b5` are the notes between. `arp` and `bass` count from the root of the chord, so `1 3 5` fits every chord. `pad` holds the whole chord. Drums are `x`, hard `X` and soft `o`.
+* `chords` are numerals, `I` major and `i` minor, and say how long the part is.
+* `play` lists the parts that go round while the ball waits (`wait`), is in play (`play`), in a chapter (`chapter`), with several balls (`multi`), and once at the end (`over`). The last seconds of a chapter play faster, and slow motion drags the music with it.
+* Players: whistle, concertina, strings, fiddle, choir, harp, guitar, piano, contrabass, horn, organ, theremin, vibes, xylophone, musicbox, glass, bell, lead, pluck, synthpad, synthbass, square, pulse, triangle. Drum kits: drums, hands, machine, chip.
+
+The rest is at the top of `src/core/music.js`, and `tools/machines/songs.mjs` has four whole songs to learn from. A mistake
+never stops a game: it is left out, and the package check says where it is, for example `skin.json, line 135: verse "lead", bar
+2: "h" means nothing here`.
+
+A plugin's own voices, `api.audio.define(name, (a, p) => …)`, can ask for notes that fit: `a.note(n, oct)` is the n-th step of
+the scale, `a.chord(n, oct, t)` the n-th note of the chord the music plays `t` seconds from now, and `a.step(i, gap)` the
+moment for the i-th note of a run, in step with the music. The music steps back for a voice of your own that lasts longer than
+0.6 s.
 
 ## Skins
 
-Put a file in `src/skins/` that default-exports a skin and it appears in the Customize drawer
+Put a file in `src/skins/` that default-exports a skin and it appears in the menu
 (files starting with `_` are ignored). A skin owns *everything* visual and aural:
 
 ```js
@@ -298,8 +463,11 @@ export default {
                flipperRubber, sling, target, dropTarget, cabinet, ramp, ball, plunger },
   lighting: { background: [top, bottom], exposure, env, ambient, key, lights: [], bloom: {strength,radius,threshold} },
   render: { pixelScale: 0.4, bloom: false, shadows: false },  // optional
+  room: { kind: 'forge'|'hall'|'observatory'|'parlour'|'bedroom'|'laboratory',
+          floor, walls, light, accent, level: 1, haze: 0.3 },   // optional: a real room around the machine, see src/render/room.js
   backbox: { title, bg, fg, font, frame },
   sound: { style: 'em'|'synth'|'chip', root: 60, scale: 'major'|'minor'|'pent', bright, reverb, bumperPitch,
+           music: { bpm, band, parts, play },                // a soundtrack, see "The sound of a machine"
            voices: { bumper: (a, p) => {} } },                // override any voice
   decorate({ THREE, world, view }) {},                        // optional extra 3D scenery
 };
@@ -310,8 +478,8 @@ Four are included: Arcade Classic, Neon Synthwave, Deep Space, 8-Bit Pixel.
 ## Plugins
 
 Put a file in `src/plugins/` that default-exports a plugin and it is loaded automatically, listed in the
-drawer with an on/off switch and generated settings controls (see `src/plugins/_template.js`). You can also
-load one at runtime from a URL or a local `.js` file in the drawer. Everything registered through `api` is
+menu with an on/off switch and generated settings controls (see `src/plugins/_template.js`). You can also
+load one at runtime from a URL or a local `.js` file in the menu. Everything registered through `api` is
 removed when the plugin is switched off.
 
 ```js
@@ -324,17 +492,25 @@ export default {
 
 `api` highlights: `on(event, fn)`, `onFrame(fn)`, `after(sec, fn)`, `state` (shared game state),
 `score.add / score.bonus`, `hud.message`, `lamps.set / blink / pulse / flash`, `audio.define / play`,
-`fx.burst / ring / popup / shake / flash`, `addObject(three.js object)` + `pos(x, y, z)`,
+`audio.scene(name)` (another scene of the soundtrack while a ball is played, such as `'multi'`; `null`: the one that fits the game),
+`fx.burst / ring / popup / shake / flash`, `fx.toy(id, (piece) => { piece.rotation.y = … })` (moves the pieces of a toy),
+`addObject(three.js object)` + `pos(x, y, z)`,
 `ball.spawn / serve / remove`, `table.addForce(fn)` (magnets, wind…), `camera.addMode(name, fn)`,
 `store` (persistent), `settings` (live values), `part(id).on / off` (any part of the table), `own(() => ({ … }))` (what the
 plugin remembers for the player at the table; in a game for several each has their own), `THREE`. `ball.serve(n)` sends n more
 balls to the plunger, where the machine shoots them out one by one, and `ball.extra()` gives an extra ball.
 
-Events: `bumper sling standup drop rollover spinner kicker eject ramp hole tunnel magnet bash drain flipper plunger impact
-nudge bob` and those of the new parts (from physics), `chapter jackpot` (from the story) and `score score:before before:drain
-ball:ready ball:launch ball:saved ball:lost ball:end bonus extra replay match player player:joined game:start game:over
-bank:complete lanes:complete tilt:warning tilt search frame` (from the game; the top of `src/core/game.js` says what each
-carries). Handlers on `before:drain` and `score:before` may modify the event (`ev.saved = true`, `ev.points *= 2`).
+Events: `bumper sling standup drop rollover spinner kicker eject ramp hole tunnel magnet bash drain flipper plunger action
+impact nudge bob` and those of the new parts (from physics), `chapter jackpot` (from the story) and `score score:before
+before:drain ball:ready ball:launch ball:saved ball:lost ball:end bonus extra replay match player player:joined game:start
+game:over pause bank:complete lanes:complete tilt:warning tilt search frame` (from the game; the top of `src/core/game.js` says
+what each carries). Handlers on `before:drain` and `score:before` may modify the event (`ev.saved = true`, `ev.points *= 2`).
+The whole table waits after `pause { on: true }`, so use `api.after` and `api.onFrame`, which wait as well, not `setTimeout`.
+After `skin` the table has been built again, for another look or because the graphics card was away: paint the pictures on
+canvases of your own again. A camera of your own (`camera.addMode(name, (view, dt) => …)`) says where it wants to be in
+`view.camTarget`, `view.camLookTarget` and `view.camSmooth`; when it asks `view.watched()` for the ball to go with, that one
+never leaves the picture. `fx.popup(x, y, text, { key })` takes the place of the last number with that `key`, and `fx.flash()`
+lights the whole table, at most three times a second.
 
 Included **special features**: Ball Save, Multiball (two or three locked balls, jackpots on the ramp), Bonus Multiplier,
 Mystery Awards, Skill Shot, Combos (two big shots within five seconds, and every further one pays more), Lit Spinner. Included
@@ -360,7 +536,8 @@ Change it and both the physics and the 3D model follow.
   which shots are made, how each chapter fares and which parts are never hit, and marks what is out of range. `--try "<js>"`
   plays the table a second time with a change made in memory, to compare.
 * `npm run shoot -- beacon-point --at 26,49,30`: a picture from the real game, from any distance and side;
-  `npm run shoot -- beacon-point --verify` runs the in-browser checks below without anybody at the screen.
+  `npm run shoot -- beacon-point --verify` runs the in-browser checks below without anybody at the screen, and
+  `npm run shoot -- arcade --verify` walks through the arcade with keys, wheel, mouse, fingers and a gamepad.
 * With the dev server running, open a machine (`?machine=beacon-point`) and run `await __pinball.verify()` in the
   console: drives the real game with real key events (launch, bumpers, ramps, holes, magnets, every flipper, ball
   save, drain, drain replay and skipping it, ball camera, turning and zooming the camera, follow camera, glass switch, bump and tilt, skins, plugin unload/reload, story start,
@@ -374,16 +551,18 @@ Change it and both the physics and the 3D model follow.
 site, or show one table in a page:
 
 ```html
-<iframe src="/pinball/index.html?machine=beacon-point" width="800" height="900" title="Beacon Point pinball"></iframe>
+<iframe src="/pinball/index.html?machine=beacon-point" width="800" height="900" allow="fullscreen; gamepad" title="Beacon Point pinball"></iframe>
 ```
 
 Or embed the live copy, with no files of your own:
 
 ```html
-<iframe src="https://cartercole.net/pinball/app?machine=beacon-point" width="800" height="900" title="Beacon Point pinball"></iframe>
+<iframe src="https://cartercole.net/pinball/app?machine=beacon-point" width="800" height="900" allow="fullscreen; gamepad" title="Beacon Point pinball"></iframe>
 ```
 
-That is allowed for anyone, businesses included, as long as playing is free and the credits stay visible.
+Without `allow`, full screen and gamepads do not work inside the page. One click into it starts a game.
+
+Embedding is allowed for anyone, businesses included, as long as playing is free and the credits stay visible.
 
 ## Licence
 

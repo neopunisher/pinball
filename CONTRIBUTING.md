@@ -7,13 +7,13 @@ touching the game's code.
 ## Make it
 
 1. Fork this repository, clone your fork, and run `npm install`. You need Node 22 or newer.
-2. Start from a machine that works. Your name goes first in its credits:
+2. Start from a small table that works and passes every check, so whatever fails later is something you changed:
 
    ```bash
    npm run new -- my-machine "My Machine" "Your Name"
    ```
 
-   Add `--from moon-bunnies` to start from another table.
+   Add `--from moon-bunnies` to start from a copy of that table instead. Its makers stay in the credits, after you.
 3. Run `npm run dev` and open `http://localhost:5173/?machine=my-machine`. Edit a file, reload, and the change is there.
 
 | File | What to change first |
@@ -23,7 +23,7 @@ touching the game's code.
 | `table.json` | where everything is, in centimetres, with y going up the table |
 | `skin.json` | colours, materials, lights and the type of scoreboard |
 | `rules.json` | the shots, and the story: chapters, goals, timers and the finale |
-| `art/` | playfield, backglass and chapter pictures: SVG, PNG, JPG or WebP |
+| `art/` | playfield, backglass and chapter pictures: SVG, PNG, JPG or WebP. The display covers the lower half of the backglass |
 | `plugins/` | optional: a small script for anything the rules cannot say. Start from `src/plugins/_template.js` |
 
 The [README](README.md#a-machine-is-a-zip) describes each file in full.
@@ -59,8 +59,9 @@ npm run verify    # plays it: every ramp, hole and magnet, 30 balls, and the who
 npm run scan      # the safety check your pull request has to pass
 ```
 
-If you use `plugins/`, the scan is strict: no web page, network or saved data, no imports, no code hidden in text, and
-nothing minified. It names the file and line of anything it refuses.
+If you use `plugins/`, the scan is strict: no web page, network or saved data, no imports, no code hidden in text,
+nothing minified, and after a dot only names that JavaScript, three.js, the game or your machine defines. It tells the
+file and line of anything it refuses, and also what the game itself would say to your data files.
 
 ## Send it
 

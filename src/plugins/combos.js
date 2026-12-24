@@ -17,7 +17,6 @@ export default {
       if (n < 2) return;
       const pts = api.score.add(1500 * Math.min(n - 1, 8), 'combo', { x: e.x, y: e.y });
       api.hud.message(`COMBO x${n}  ${pts.toLocaleString()}`, 1600, 2);
-      api.audio.play('arp', { steps: Math.min(n + 2, 8) });
       api.fx.ring(e.x, e.y, { color: '#ffe14a', radius: 8 + n * 2 });
       api.emit('combo', { n, points: pts, x: e.x, y: e.y });
     };

@@ -83,6 +83,7 @@ export default {
   voices: {
     lurker: (a) => {
       a.tone({ type: 'sawtooth', f: 62, f2: 44, dur: 0.5, a: 0.06, gain: 0.14 });
+      a.tone({ type: 'sawtooth', f: 311, f2: 208, dur: 0.45, a: 0.06, gain: 0.07 });
       a.noise({ f: 260, f2: 120, q: 1.2, dur: 0.45, a: 0.08, gain: 0.2 });
     },
   },

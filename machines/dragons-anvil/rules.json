@@ -1,0 +1,466 @@
+{
+  "howTo": [
+    "Two fires make the ball glow.",
+    "Glowing? Shoot it onto the anvil.",
+    "Every new metal has its own shot.",
+    "Forge all five, then forge a star."
+  ],
+  "game": {
+    "balls": 3,
+    "extraBalls": 1,
+    "replay": 1200000,
+    "skill": {
+      "top1": 5000,
+      "top2": 15000,
+      "top3": 10000
+    }
+  },
+  "shots": {
+    "glow": {
+      "on": "glow",
+      "name": "GLOWING"
+    },
+    "anvil": {
+      "on": "kicker",
+      "id": "anvil",
+      "lamp": "shotAnvil",
+      "name": "THE ANVIL"
+    },
+    "fireL": {
+      "on": "fire",
+      "id": "fireL",
+      "phase": "touch",
+      "lamp": "shotFireL",
+      "name": "LEFT FIRE"
+    },
+    "fireR": {
+      "on": "fire",
+      "id": "fireR",
+      "phase": "touch",
+      "lamp": "shotFireR",
+      "name": "RIGHT FIRE"
+    },
+    "hoard": {
+      "on": "vari",
+      "id": "hoard",
+      "lamp": "shotHoard",
+      "name": "THE HOARD"
+    },
+    "bellows": {
+      "on": "standup",
+      "id": "pedal",
+      "lamp": "shotBellows",
+      "name": "BELLOWS"
+    },
+    "brazL": {
+      "on": "standup",
+      "id": "brazL",
+      "lamp": "brazL",
+      "name": "BRAZIER"
+    },
+    "brazR": {
+      "on": "standup",
+      "id": "brazR",
+      "lamp": "brazR",
+      "name": "BRAZIER"
+    },
+    "nest": {
+      "on": "kicker",
+      "id": "nest",
+      "lamp": "shotNest",
+      "name": "THE NEST"
+    },
+    "wind": {
+      "on": "ramp",
+      "id": "draught",
+      "phase": "exit",
+      "lamp": "shotBellows",
+      "name": "ON THE WIND"
+    },
+    "bumper": {
+      "on": "bumper",
+      "name": "KETTLES"
+    }
+  },
+  "story": {
+    "name": "Five Metals",
+    "description": "Two passes through the fires make the ball glow. On the anvil the hammer forges it into the next metal, and every metal has a shot of its own. After all five a star is forged.",
+    "start": "anvil",
+    "qualify": {
+      "shot": "glow",
+      "count": 1,
+      "say": "IT GLOWS  TO THE ANVIL"
+    },
+    "chapters": [
+      {
+        "id": "light",
+        "name": "LIGHT THE FORGE",
+        "lamp": "ch1",
+        "image": "art/chapters/light.svg",
+        "intro": [
+          "A MOLTEN BALL",
+          "LIGHT THE BRAZIERS"
+        ],
+        "time": 50,
+        "shotScore": 5000,
+        "award": 45000,
+        "goals": [
+          {
+            "shot": [
+              "brazL",
+              "brazR"
+            ],
+            "count": 3,
+            "say": "LIGHT THE BRAZIERS"
+          }
+        ],
+        "onStart": [
+          {
+            "ball": {
+              "of": "molten"
+            },
+            "sec": 1
+          },
+          {
+            "gi": 0.8,
+            "color": "#ffa468"
+          }
+        ],
+        "onEnd": [
+          {
+            "gi": 1
+          }
+        ]
+      },
+      {
+        "id": "bellows",
+        "name": "BELLOWS",
+        "lamp": "ch2",
+        "image": "art/chapters/bellows.svg",
+        "intro": [
+          "THE MOUNTAIN BREATHES",
+          "PUMP THE BELLOWS"
+        ],
+        "time": 60,
+        "shotScore": 5000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": "bellows",
+            "count": 2,
+            "say": "PUMP THE BELLOWS"
+          },
+          {
+            "shot": [
+              "fireL",
+              "fireR"
+            ],
+            "count": 1,
+            "say": "NOW THROUGH THE FIRES"
+          }
+        ],
+        "onStart": [
+          {
+            "smoke": 0.7,
+            "at": [
+              44,
+              47
+            ],
+            "r": 3,
+            "z": 0.5,
+            "color": "#c9d8f0",
+            "sec": 3
+          },
+          {
+            "room": {
+              "color": "#8fb0ff",
+              "level": 0.7,
+              "haze": 0.6
+            }
+          }
+        ],
+        "onShot": {
+          "bellows": [
+            {
+              "smoke": 0.6,
+              "at": "all",
+              "color": "#c9d8f0",
+              "sec": 1.5
+            }
+          ]
+        },
+        "every": {
+          "sec": 6,
+          "do": [
+            [
+              {
+                "gravity": {
+                  "turn": 14
+                },
+                "sec": 1.4
+              },
+              {
+                "sound": "bellows"
+              }
+            ],
+            [
+              {
+                "gravity": {
+                  "turn": -14
+                },
+                "sec": 1.4
+              },
+              {
+                "sound": "bellows"
+              }
+            ]
+          ]
+        },
+        "onEnd": [
+          {
+            "gravity": null
+          },
+          {
+            "room": null
+          }
+        ]
+      },
+      {
+        "id": "gold",
+        "name": "GOLD FOR THE DRAGON",
+        "lamp": "ch3",
+        "image": "art/chapters/gold.svg",
+        "intro": [
+          "GOLD PAYS DOUBLE",
+          "PUSH INTO THE HOARD"
+        ],
+        "time": 70,
+        "shotScore": 8000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": "hoard",
+            "count": 1,
+            "say": "PUSH INTO THE HOARD"
+          }
+        ],
+        "onStart": [
+          {
+            "ball": {
+              "of": "gold"
+            },
+            "sec": 1
+          },
+          {
+            "gi": 0.85,
+            "color": "#ffd68a"
+          }
+        ],
+        "onEnd": [
+          {
+            "gi": 1
+          }
+        ]
+      },
+      {
+        "id": "glass",
+        "name": "GLASS HEART",
+        "lamp": "ch4",
+        "image": "art/chapters/glass.svg",
+        "intro": [
+          "LIGHT AS A BREATH",
+          "RIDE THE WIND"
+        ],
+        "time": 50,
+        "shotScore": 8000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": "wind",
+            "count": 1,
+            "say": "SHOOT AT THE BELLOWS"
+          },
+          {
+            "shot": [
+              "brazL",
+              "brazR",
+              "anvil"
+            ],
+            "count": 1,
+            "say": "NOW A TOUCH OF FIRE"
+          }
+        ],
+        "onStart": [
+          {
+            "ball": {
+              "of": "glass",
+              "size": 0.9
+            },
+            "sec": 1
+          },
+          {
+            "gi": 0.8,
+            "color": "#a8e6ff"
+          }
+        ],
+        "onEnd": [
+          {
+            "gi": 1
+          }
+        ]
+      },
+      {
+        "id": "egg",
+        "name": "THE EGG",
+        "lamp": "ch5",
+        "image": "art/chapters/egg.svg",
+        "intro": [
+          "THE EGG IS GETTING COLD",
+          "BRING IT WARMTH"
+        ],
+        "time": 60,
+        "shotScore": 5000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": [
+              "fireL",
+              "fireR"
+            ],
+            "count": 3,
+            "say": "CARRY FIRE UPSTAIRS"
+          },
+          {
+            "shot": [
+              "nest",
+              "bumper"
+            ],
+            "count": 3,
+            "say": "WARM THE NEST"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.8,
+            "color": "#9affd0"
+          },
+          {
+            "part": "dragon",
+            "to": "nest"
+          }
+        ],
+        "onEnd": [
+          {
+            "gi": 1
+          },
+          {
+            "part": "dragon",
+            "to": ""
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "star",
+      "name": "A STAR IS FORGED",
+      "lamp": "finale",
+      "image": "art/chapters/star.svg",
+      "intro": [
+        "A STAR IS FORGED",
+        "LIT SHOTS ARE JACKPOTS"
+      ],
+      "time": 60,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "anvil",
+          "hoard",
+          "bellows",
+          "brazL",
+          "brazR"
+        ],
+        "value": 10000,
+        "step": 500
+      },
+      "onStart": [
+        {
+          "ball": {
+            "of": "star",
+            "size": 1.2
+          },
+          "sec": 1.2
+        },
+        {
+          "quake": 1,
+          "sec": 2
+        },
+        {
+          "ballSave": 8
+        },
+        {
+          "gi": 0.65,
+          "color": "#ffe0b0"
+        },
+        {
+          "room": {
+            "color": "#ffc870",
+            "level": 0.7,
+            "haze": 0.6,
+            "lasers": {
+              "n": 16,
+              "form": "fan"
+            }
+          }
+        },
+        {
+          "part": "dragon",
+          "pose": "hunt"
+        }
+      ],
+      "every": {
+        "sec": 7,
+        "do": [
+          [
+            {
+              "ball": {
+                "of": "star",
+                "size": 1.6
+              },
+              "sec": 1
+            }
+          ],
+          [
+            {
+              "ball": {
+                "of": "star",
+                "size": 1.85
+              },
+              "sec": 1
+            }
+          ],
+          [
+            {
+              "ball": {
+                "of": "star",
+                "size": 1.2
+              },
+              "sec": 1
+            }
+          ]
+        ]
+      },
+      "onEnd": [
+        {
+          "gi": 1
+        },
+        {
+          "room": null
+        },
+        {
+          "part": "dragon",
+          "pose": "rest"
+        }
+      ]
+    }
+  }
+}

@@ -45,13 +45,16 @@ export default {
     if (!was) ph.tell(it, 'fire', { phase: 'light', ball: b, x: b.x, y: b.y });
     return false;
   },
+  cut: (it) => ({ x: it.cfg.x, y: it.cfg.y, r: it.cfg.r + 0.25 }), // the wood is open there
   hum: (it) => 0.25 * it.k,
   score: { fire: (e) => (e.phase === 'touch' ? e.def.points ?? 100 : e.phase === 'light' ? 10 * (e.def.points ?? 100) : 0) },
   sound: { fire: (e, play, pan) => play('fire', { phase: e.phase, pan: pan(e.x) }) },
   voices: {
     fire: (a, p) => {
-      if (p.phase === 'out') a.noise({ f: 5000, f2: 900, q: 0.8, dur: 0.5, gain: 0.08 });
-      else a.noise({ f: 300, f2: p.phase === 'light' ? 1800 : 700, q: 0.7, dur: p.phase === 'light' ? 0.7 : 0.25, a: 0.03, gain: p.phase === 'light' ? 0.25 : 0.12 });
+      if (p.phase === 'out') { a.noise({ f: 5000, f2: 900, q: 0.8, dur: 0.5, gain: 0.16 }); return; }
+      const k = p.phase === 'light' ? 1 : 0.5; // it catches fire, or was only singed
+      a.noise({ f: 400, f2: 700 + 1300 * k, q: 0.7, dur: 0.75 * k, a: 0.03, gain: 0.3 + 0.3 * k });
+      for (let i = 0; i < 4; i++) a.noise({ f: 2500 + 700 * (i % 3), q: 3, dur: 0.012, gain: 0.4 * k, t: 0.04 + 0.12 * i * k });
     },
   },
 };

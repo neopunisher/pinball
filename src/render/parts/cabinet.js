@@ -132,7 +132,7 @@ function door(view, R, put, steel) {
   });
   on(frame([[0, 0], [0, 0.55, 0.2], [-0.7, 0.8, 0.2], [-1.6, 0.45, 0.1], [-1.6, 0]], w + 3, h + 3, 1.8, { n: 6 }), steel, 0, 0);
   on(seenFrom(slab(w, h, 0.35, 0.5)).rotateX(UP), view.mat({ color: drawn ? '#ffffff' : '#34363c', roughness: 0.7 }, { relief: drawn }), 0, 0);
-  const price = view.relief('price', { w: 2.4, deep: 0.1, soft: 0.03, hollow: 0.5, px: 48, colour(c) { c.fillStyle = '#fff'; c.fillRect(-2, -2, 4, 4); c.fillStyle = '#5a0d06'; label(c, '25¢', 0, 0, 1.2, { font: 'Arial, sans-serif' }); } }, () => {});
+  const price = view.relief('price', { w: 2.4, deep: 0.1, soft: 0.03, hollow: 0.5, px: 48, colour(c) { c.fillStyle = '#fff'; c.fillRect(-2, -2, 4, 4); c.fillStyle = '#5a0d06'; label(c, '25¢', 0, 0, 0.9, { font: 'Arial, sans-serif', fit: 1.8 }); } }, () => {});
   const lit = view.mat({ color: '#ff5a36', roughness: 0.3, emissive: '#ff4a22', emissiveIntensity: 0.45 }, { relief: price });
   for (const x of [-4.6, 4.6]) {
     on(frame([[0, 0], [0, 0.45, 0.15], [-0.45, 0.45, 0.15], [-0.45, 0]], 4, 6.4, 0.5, { n: 2 }), chrome, x, 3.1, 0.3);
@@ -284,7 +284,7 @@ export function buildWorld(view) {
   shade.rotation.x = -UP;
   shade.position.y = GROUND;
   shade.receiveShadow = true;
-  w.add(floor, shade);
+  if (!view.skin.room) w.add(floor, shade); // or it has a floor of its own
   view.skin.decorate?.({ THREE, world: w, view });
 }
 

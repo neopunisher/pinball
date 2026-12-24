@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "under-the-quilt",
+  "name": "What's Under the Quilt?",
+  "version": "1.0.0",
+  "order": 150,
+  "theme": "future",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "A bed after lights out. Something friendly lives under the patchwork: stroke it awake, and it carries the ball to the moon.",
+  "plugins": [
+    "plugins/lump.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

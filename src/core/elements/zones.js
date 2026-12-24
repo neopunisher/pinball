@@ -1,17 +1,19 @@
 // Zone: a patch of the playfield where something else pulls, pushes or slides the ball.
 //   { id, kind, x, y, r } round, or { id, kind, pts: [[x, y], ...] } any convex shape, going anticlockwise
 //     kind 'ice'   no grip: shots keep their speed and a spinning ball does not bite   { mu: 0.01 }   (wood has 0.16)
-//     kind 'belt'  a conveyor: its ribs bring the ball to the belt's own speed          { angleDeg, speed: 60 }
+//     kind 'belt'  a conveyor: its ribs bring the ball to the belt's own speed          { angleDeg, speed: 60, colors: ['#333', '#fc3'] }
+//                    colors: of the band and of the arrows on it, else black and the machine's own
 //     kind 'wind'  a fan that blows along a line of arrows                              { angleDeg, force: 260, gust: 0 }
 //                    force: cm/s² (the slope pulls with 120). gust: 0 steady, 1 it dies away to nothing between blows.
 //                    The fan is sunk into the wood where the air comes from, with its rim up to 5.8 cm wide: no lamps there
 //     kind 'mud'   slows the ball down                                                  { drag: 2.5 }
 //     kind 'hill'  a round bump (h above 0) or dip (below 0), round zones only          { h: 1 }
-//                    a dip has to be so shallow that the ball still rolls out of it: about 0.07 × r
+//                    a dip has to be so shallow that the ball still rolls out of it: about 0.07 × r. Above two hills that
+//                    run into each other a ball would come to rest: keep them clear of each other
 //     on: true     with every new ball it is again as the table says
 // A belt or a wind that has pushed at balls for some 4 s takes a short rest, or one that blows uphill could keep a ball for good.
 // Events: 'zone' { phase: 'enter' | 'leave', kind, ball }
-import { least, most, points, rests, within } from './bowls.js';
+import { inBowl, least, most, points, rests, solid, within } from './bowls.js';
 
 const KINDS = ['ice', 'belt', 'wind', 'mud', 'hill'];
 const RIBS = 3; // 1/s: how fast the ribs of a belt bring the ball to its speed
@@ -48,6 +50,7 @@ function visit(ph, it, b, phase) {
 export default {
   list: 'zones',
   defaults: { mu: 0.01, speed: 60, force: 260, gust: 0, drag: 2.5, h: 1, on: true },
+  types: { list: 'colors' },
   check(d, L) {
     const err = within({ ...this.defaults, ...d }, { mu: [0, 1], speed: [0, 300], force: [0, 1000], gust: [0, 1], drag: [0, 20] });
     const num = Number.isFinite;
@@ -62,6 +65,9 @@ export default {
       return !((x1 - x) * (y2 - y1) - (y1 - y) * (x2 - x1) > 0);
     })) err.push('its pts must go round anticlockwise and never turn right: a convex shape');
     if ((d.kind === 'belt' || d.kind === 'wind') && !num(d.angle)) err.push('needs angleDeg, the way it pushes');
+    const all = round ? [solid([d.x, d.y], undefined, d.r)] : d.pts.flatMap((p) => d.pts.map((q) => solid(p, q)));
+    const f = d.kind === 'wind' && fan({ ...this.build(null, { cfg: d }), cfg: d }); // a wind blows over a bowl, but its fan needs wood around it
+    err.push(...inBowl(L, f ? [solid([f.x, f.y], undefined, f.r)] : all));
     if (d.kind === 'hill') {
       if (!round) return [...err, 'a hill is round: it needs x, y and r'];
       const h = d.h ?? 1;
@@ -70,6 +76,8 @@ export default {
       const slope = Math.tan((L.tiltDeg * Math.PI) / 180);
       if (!(steep <= 0.6)) err.push(`too steep: at most h = ${most((1.2 * d.r) / Math.PI)} for this r`);
       if (-steep > 0.9 * slope) err.push(`a ball would come to rest in a dip this deep: at least h = ${least((-1.8 * d.r * slope) / Math.PI, 2)} for this r`);
+      const next = L.zones?.find((z) => z !== d && z.kind === 'hill' && Math.hypot(z.x - d.x, z.y - d.y) < z.r + d.r - 0.001);
+      if (next) err.push(`a ball would come to rest above it and "${next.id}": keep their middles at least ${least(next.r + d.r)} cm apart`);
       if (err.length) return err;
       const start = [];
       for (let q = d.r / 6; q < d.r; q += d.r / 6) for (let a = 0.1; a < 6.2; a += 0.4) start.push([d.x + q * Math.cos(a), d.y + q * Math.sin(a)]);
@@ -132,9 +140,9 @@ export default {
       const q = Math.hypot(off, dy);
       const a = (Math.PI * q) / r;
       const s = (-k * h * Math.PI * Math.sin(a)) / (2 * r * q);
-      g.z = (k * h * (1 + Math.cos(a))) / 2;
-      g.sx = s * off;
-      g.sy = s * dy;
+      g.z += (k * h * (1 + Math.cos(a))) / 2; // something else may lift the wood here as well
+      g.sx += s * off;
+      g.sy += s * dy;
     }
     const up = b.z - b.r - g.z;
     if (was ? deep < -SLACK || !it.on : it.on && deep > 0 && up < (kind === 'wind' ? HIGH : 0.3)) visit(ph, it, b, was ? 'leave' : 'enter');
@@ -150,7 +158,7 @@ export default {
         g.ax += RIBS * k * g.vx;
         g.ay += RIBS * k * g.vy;
       }
-    } else if (kind === 'wind' && up < HIGH) {
+    } else if (kind === 'wind' && up < HIGH && b.z > 0) { // in a bowl it is out of the wind
       const f = force * it.blow * k * Math.min(1, deep / SOFT);
       g.ax += it.tx * f;
       g.ay += it.ty * f;
@@ -183,8 +191,9 @@ export default {
     // hollow wood
     zoneHill: (a, p) => {
       const k = p.out ? 0.6 : 1;
-      a.tone({ f: 118, f2: 84, dur: 0.13, gain: 0.26 * k, body: 0.9 });
-      a.noise({ type: 'lowpass', f: 500, dur: 0.05, gain: 0.16 * k });
+      a.tone({ f: 118, f2: 84, dur: 0.13, gain: 0.1 * k, body: 0.6 });
+      a.tone({ type: 'triangle', f: 290, f2: 230, dur: 0.1, gain: 0.22 * k, body: 0.7 });
+      a.noise({ f: 700, q: 0.8, dur: 0.05, gain: 0.25 * k });
     },
   },
 };

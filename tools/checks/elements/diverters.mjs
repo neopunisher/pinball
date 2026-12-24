@@ -129,6 +129,10 @@ export default async function diverters(check, { bench, run }) {
     run(w.ph, 0.3);
     run(v.ph, 0.3);
     check('up there it does not touch a ball on the playfield', b.x === c.x && b.y === c.y && b.y < 60);
+    const back = bench(fork());
+    const slow = back.ph.spawnBall(26, 39.5, 0, 80);
+    fine(back, 3, () => !back.log.some((e) => e.phase === 'fail'));
+    check('a ball too slow for the ramp rolls back out of it and leaves the flap alone', back.log.some((e) => e.phase === 'fail') && !back.count('diverter') && slow.y < 41);
   }
 
   // what a table may not ask of it

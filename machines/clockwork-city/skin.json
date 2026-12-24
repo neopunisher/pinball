@@ -1,0 +1,288 @@
+{
+  "emblem": "gear",
+  "palette": {
+    "bg1": "#3a2415",
+    "bg2": "#170d08",
+    "line": "#e8c27a",
+    "accent": "#e0a040",
+    "accent2": "#4fae94",
+    "text": "#fff0d0",
+    "ui": "#e8b04a"
+  },
+  "playfield": {
+    "art": "art/playfield.svg",
+    "font": "Georgia, serif",
+    "glow": 0
+  },
+  "materials": {
+    "wall": {
+      "color": "#4a2a17",
+      "roughness": 0.5
+    },
+    "rail": {
+      "color": "#e0a95a",
+      "roughness": 0.22,
+      "metalness": 1
+    },
+    "plastic": {
+      "color": "#e9dcc0",
+      "roughness": 0.35
+    },
+    "rubber": {
+      "color": "#1b1613",
+      "roughness": 0.85
+    },
+    "post": {
+      "color": "#d08a4c",
+      "roughness": 0.3,
+      "metalness": 1
+    },
+    "bumperBody": {
+      "color": "#7a4a2a",
+      "roughness": 0.3,
+      "metalness": 0.9
+    },
+    "bumperCap": {
+      "color": "#e2b45c",
+      "roughness": 0.25,
+      "emissive": "#ff8a1f"
+    },
+    "bumperRing": {
+      "color": "#4fae94"
+    },
+    "flipper": {
+      "color": "#f3e6c8",
+      "roughness": 0.35
+    },
+    "flipperRubber": {
+      "color": "#b5482a"
+    },
+    "sling": {
+      "color": "#3f8f7a",
+      "roughness": 0.6
+    },
+    "target": {
+      "color": "#4fae94",
+      "roughness": 0.4,
+      "emissive": "#1f8f72"
+    },
+    "dropTarget": {
+      "color": "#c8622e",
+      "roughness": 0.45
+    },
+    "cabinet": {
+      "color": "#2f1a10",
+      "roughness": 0.45
+    },
+    "ramp": {
+      "color": "#ffdca0",
+      "roughness": 0.07,
+      "metalness": 0.2,
+      "opacity": 0.45
+    },
+    "ball": {
+      "color": "#c9ced6",
+      "roughness": 0.03,
+      "metalness": 1
+    },
+    "plunger": {
+      "color": "#e0a95a",
+      "roughness": 0.25,
+      "metalness": 1
+    }
+  },
+  "lighting": {
+    "background": [
+      "#0b0705",
+      "#23140b"
+    ],
+    "exposure": 0.95,
+    "env": 0.45,
+    "ambient": {
+      "color": "#ffe3bd",
+      "intensity": 0.34
+    },
+    "key": {
+      "color": "#fff0d8",
+      "intensity": 1.15,
+      "pos": [
+        -22,
+        92,
+        34
+      ]
+    },
+    "lights": [
+      {
+        "color": "#ff9a3c",
+        "intensity": 95,
+        "pos": [
+          26,
+          80,
+          16
+        ],
+        "distance": 65
+      },
+      {
+        "color": "#4fd0b0",
+        "intensity": 55,
+        "pos": [
+          44,
+          56,
+          14
+        ],
+        "distance": 45
+      },
+      {
+        "color": "#ffb866",
+        "intensity": 60,
+        "pos": [
+          26,
+          24,
+          16
+        ],
+        "distance": 60
+      }
+    ],
+    "bloom": {
+      "strength": 0.3,
+      "radius": 0.55,
+      "threshold": 0.94
+    }
+  },
+  "backbox": {
+    "title": "CLOCKWORK CITY",
+    "art": "art/backglass.svg",
+    "bg": "#170d08",
+    "fg": "#ffcf6a",
+    "font": "Georgia, serif",
+    "frame": "#b07a34",
+    "panel": "rgba(30,16,9,0.9)",
+    "display": {
+      "type": "reels"
+    }
+  },
+  "sound": {
+    "style": "em",
+    "root": 55,
+    "scale": "minor",
+    "bright": 1,
+    "reverb": 0.26,
+    "bumperPitch": 0.95,
+    "music": {
+      "bpm": 108,
+      "echo": 0.75,
+      "band": {
+        "lead": "musicbox",
+        "second": [
+          "vibes",
+          0.6
+        ],
+        "arp": [
+          "pluck",
+          0.6
+        ],
+        "pad": [
+          "strings",
+          0.5
+        ],
+        "bass": "contrabass",
+        "drums": "hands"
+      },
+      "parts": {
+        "idle": {
+          "chords": "i | i | VI | V",
+          "arp": "1 . . . 5 . . . 3 . . . 5 . . .",
+          "lead": "5 - - - 3 - - - | 1 - - - - - . . | 6 - - - 3 - - - | #7, - - - - - . .",
+          "drums": {
+            "tick": "x . o . x . o . x . o . x . o ."
+          }
+        },
+        "walk": {
+          "chords": "i | i | iv | i | VI | iv | V | i",
+          "lead": "1 . 3 . 5 . 3 5 | 8 . 7 . 5 - - . | 4 . 6 . 1' . 6 4 | 5 . 3 . 1 - - . | 6 . 5 6 1' . 6 3 | 4 . 3 4 6 . 4 1 | 5 . #7 . 2' . #7 5 | 1' - - . 5 1' . .",
+          "bass": "1 . 5 . 1 . 5 .",
+          "arp": ". . 3 5 . . 3 5 . . 3 5 . . 3 5",
+          "drums": {
+            "tick": "x . o . x . o . x . o . x . o .",
+            "kick": "x . . . x . . .",
+            "snare": ". . o . . . o ."
+          }
+        },
+        "town": {
+          "chords": "III | VII | VI | iv | III | VII | iv V | i",
+          "lead": "3 - 5 3 7 - 5 - | 2 - 4 2 7 - 4 - | 1 - 3 1 6 - 3 - | 4 - 3 4 6 - - . | 3' - 2' 1' 7 - 5 - | 2' - 1' 7 4 - - . | 6 - 4 6 5 - #7 2' | 1' - - - . . . .",
+          "second": "5 - - - - - - - | 4 - - - - - - - | 3 - - - - - - - | 6, - - - 1 - - - | 5 - - - - - - - | 4 - - - - - - - | 4 - - - 2 - - - | 3 - - - 1 - - -",
+          "bass": "1 . 1 5 1 . 5 .",
+          "pad": "x - - -",
+          "arp": "1 3 5 8 5 3 1 3 5 8 5 3 5 3 1 3",
+          "drums": {
+            "tick": "x . o . x . o . x . o . x . o .",
+            "kick": "x . . x x . . .",
+            "snare": ". . x . . . x o"
+          },
+          "band": {
+            "lead": [
+              "xylophone",
+              0.9
+            ]
+          }
+        },
+        "rush": {
+          "chords": "i | iv | i | V | i | VI | iv V | i",
+          "lead": "1 3 5 3 1 3 5 8 | 4 6 1' 6 4 6 1' 4' | 5 3 1 3 5 8 5 3 | 2 5 #7 5 2' #7 5 2 | 1' - 7 5 3 - 5 7 | 1' - 6 3 1 - 3 6 | 4 6 1' 6 5 #7 2' 4' | 3' - 1' - 1' - . .",
+          "bass": "1 1 5 1 1 1 5 5",
+          "arp": "1 5 8 5 3 5 8 5 1 5 8 5 3 5 8 5",
+          "pad": "x . . x . . x .",
+          "drums": {
+            "hat": "x o x o x o x o x o x o x o x o",
+            "kick": "x . x . x . x .",
+            "snare": ". . x . . . x x"
+          }
+        },
+        "thirteen": {
+          "chords": "i | V | iv | VI | i | iv | V | i",
+          "lead": "1' . 5 1' - - . 5 | #7 2' . #7 . 5 - . | 1 4 6 . 4 3 . 4 | 3 6 . 1' 6 5 . 6 | . 1 - - . 3 . 5 | 4 6 1' . 6 . 4 . | 5 - - 5 . 7 . 8 | 5 3 . 5 . 3 . 1",
+          "second": "1' - 7 - 5 - 3 - | 2' - #7 - 5 - 2 - | 1' - 6 - 4 - 1 - | 6 - 5 - 3 - 1 - | 1' - 7 - 5 - 3 - | 1' - 6 - 4 - 1 - | 2' - #7 - 5 - 2 - | 1' - 5 - 3 - 1 -",
+          "bass": "5 1 1 1 5 1 1 1",
+          "arp": "8 5 3 1 8 5 3 1 8 5 3 1 8 5 3 1",
+          "pad": "x - - -",
+          "drums": {
+            "hat": "x x o x x x o x x x o x x x o x",
+            "kick": "X . x . X . x .",
+            "snare": ". x . X . x . X",
+            "crash": "x . . . | . | . | ."
+          },
+          "band": {
+            "second": [
+              "bell",
+              0.5
+            ],
+            "pad": [
+              "choir",
+              0.7
+            ]
+          }
+        },
+        "end": {
+          "chords": "iv V | i",
+          "lead": "6 - 4 6 5 - #7 2' | 1' - - - - - - -",
+          "pad": "x - - -",
+          "bass": "1 - - - 1 - - - | 1 - - - - - - -",
+          "drums": {
+            "hat": "x . o . x . o . | x . . . . . . ."
+          }
+        }
+      },
+      "fill": {
+        "snare": ". . . . x x X X"
+      },
+      "play": {
+        "wait": "idle",
+        "play": "walk walk town walk",
+        "chapter": "rush town",
+        "multi": "thirteen",
+        "over": "end"
+      }
+    }
+  }
+}

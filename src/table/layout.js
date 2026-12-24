@@ -61,7 +61,7 @@ right.rollovers[1].x = 50.4;
 export const layout = {
   name: 'Silver Ball',
   howTo: ['Shoot the saucer to lock a ball.', 'The drop targets light the next lock.', 'Two locked balls start multiball:', 'then every ramp is a jackpot.'], // printed on a card beside the drain
-  game: { replay: 500000 },
+  game: { replay: 550000, skill: { top1: 5000, top2: 25000, top3: 25000 } },
   width: W,
   length: L,
   ballRadius: 1.35,
@@ -113,6 +113,9 @@ export const layout = {
     { id: 'st2', a: [51.2, 45.8], b: [51.2, 50], mat: 'plastic', points: 500 },
   ],
 
+  // a ball on a track of its own: hit it hard enough and it rings the target at the end
+  captives: [{ id: 'captive', x: 15, y: 55.5, angleDeg: 98, len: 6, points: 500, target: 3000 }],
+
   // drop-target bank (hinged on the left wall, faces point +x)
   drops: [
     { id: 'd1', bank: 'A', a: [1, 46], b: [1, 49.4], points: 250 },
@@ -130,12 +133,12 @@ export const layout = {
 
   spinners: [{ id: 'spin1', x: 48.6, y: 64, w: 5.4, h: 2.2, lamp: 'spinLamp' }],
 
-  kickers: [{ id: 'saucer', x: 26, y: 47, r: 2.5, hold: 0.9, eject: { angle: Math.PI / 2, speed: 250, spread: 0.08 } }],
+  kickers: [{ id: 'saucer', x: 26, y: 47, r: 2.5, captureSpeed: 450, hold: 0.9, eject: { angle: Math.PI / 2, speed: 250, spread: 0.08 } }],
 
   ramps: [
     {
       id: 'ramp1',
-      entry: { x: 3.4, y: 66, r: 2.6 },
+      entry: { x: 3.4, y: 66, r: 2.6, minSpeed: 8 },
       exit: { maxSpeed: 95, spread: 6 },
       width: 4.2,
       // 3D centre-line (x, y, height above playfield)
@@ -184,6 +187,7 @@ export const layout = {
     { text: 'SPIN', x: 48.6, y: 55.5, size: 1.5, color: 'text' },
     { text: 'RAMP', x: 6.2, y: 58.4, size: 1.3, color: 'text', rot: Math.PI / 2 },
     { text: 'LOCK', x: 26, y: 57.4, size: 1.6, color: 'accent2' },
+    { text: 'RING IT', x: 15.6, y: 51.2, size: 1.3, color: 'accent2' },
     { text: 'MYSTERY', x: 26, y: 39.5, size: 1.5, color: 'accent' },
     { text: 'BONUS', x: 26, y: 33.2, size: 1.3, color: 'text' },
     { text: 'IN', x: 5.2, y: 25.6, size: 1.1, color: 'text' },

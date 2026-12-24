@@ -1,0 +1,301 @@
+{
+  "emblem": "flame",
+  "palette": {
+    "bg1": "#1a2030",
+    "bg2": "#0a0d16",
+    "line": "#ffb45a",
+    "accent": "#ff8a2a",
+    "accent2": "#35d6a4",
+    "text": "#ffeed2",
+    "ui": "#ffb45a"
+  },
+  "playfield": {
+    "art": "art/playfield.svg",
+    "font": "Copperplate, \"Copperplate Gothic Light\", Georgia, serif",
+    "glow": 0
+  },
+  "finishes": {
+    "wall": "crater",
+    "cabinet": "hammered",
+    "bumperCap": "hammered"
+  },
+  "materials": {
+    "wall": {
+      "color": "#4a526b",
+      "roughness": 0.94
+    },
+    "rail": {
+      "color": "#b9835a",
+      "roughness": 0.26,
+      "metalness": 1
+    },
+    "plastic": {
+      "color": "#2a3040",
+      "roughness": 0.4
+    },
+    "rubber": {
+      "color": "#15161c",
+      "roughness": 0.85
+    },
+    "post": {
+      "color": "#c9853c",
+      "roughness": 0.4
+    },
+    "bumperBody": {
+      "color": "#2b303e",
+      "roughness": 0.4,
+      "metalness": 0.8
+    },
+    "bumperCap": {
+      "color": "#a8502a",
+      "roughness": 0.35,
+      "metalness": 0.5,
+      "emissive": "#ff6a1a"
+    },
+    "bumperRing": {
+      "color": "#e0a85a"
+    },
+    "flipper": {
+      "color": "#262b39",
+      "roughness": 0.35
+    },
+    "flipperRubber": {
+      "color": "#ff8a2a"
+    },
+    "sling": {
+      "color": "#b8441a",
+      "roughness": 0.6
+    },
+    "target": {
+      "color": "#e0902e",
+      "roughness": 0.4,
+      "emissive": "#ff7a1a"
+    },
+    "dropTarget": {
+      "color": "#ff5a4d",
+      "roughness": 0.45
+    },
+    "cabinet": {
+      "color": "#232836",
+      "roughness": 0.6,
+      "metalness": 0.4
+    },
+    "ramp": {
+      "color": "#c8e7ff",
+      "roughness": 0.08,
+      "metalness": 0.2,
+      "opacity": 0.5
+    },
+    "ball": {
+      "color": "#c9ced6",
+      "roughness": 0.03,
+      "metalness": 1
+    },
+    "plunger": {
+      "color": "#c9ccd1",
+      "roughness": 0.3,
+      "metalness": 1
+    },
+    "moltenBall": {
+      "color": "#ffd27a"
+    },
+    "glassBall": {
+      "color": "#7df0ff"
+    }
+  },
+  "lighting": {
+    "background": [
+      "#06080f",
+      "#1c1410"
+    ],
+    "exposure": 1.14,
+    "env": 0.58,
+    "ambient": {
+      "color": "#cfd8ff",
+      "intensity": 0.42
+    },
+    "key": {
+      "color": "#fff0dc",
+      "intensity": 1.35,
+      "pos": [
+        -24,
+        92,
+        30
+      ]
+    },
+    "lights": [
+      {
+        "color": "#ff7a2a",
+        "intensity": 70,
+        "pos": [
+          26,
+          62,
+          15
+        ],
+        "distance": 55
+      },
+      {
+        "color": "#5a8cff",
+        "intensity": 45,
+        "pos": [
+          26,
+          24,
+          16
+        ],
+        "distance": 55
+      },
+      {
+        "color": "#35d6a4",
+        "intensity": 50,
+        "pos": [
+          14,
+          92,
+          15
+        ],
+        "distance": 45
+      }
+    ],
+    "bloom": {
+      "strength": 0.4,
+      "radius": 0.55,
+      "threshold": 1.1
+    }
+  },
+  "room": {
+    "kind": "forge",
+    "level": 0.6,
+    "haze": 0.3,
+    "accent": "#c4481a"
+  },
+  "backbox": {
+    "title": "DRAGON'S ANVIL",
+    "art": "art/backglass.svg",
+    "bg": "#0a0d16",
+    "fg": "#ffb45a",
+    "font": "Copperplate, \"Copperplate Gothic Light\", Georgia, serif",
+    "frame": "#3b4150",
+    "display": {
+      "type": "dmd",
+      "color": "#ff9a3a"
+    }
+  },
+  "sound": {
+    "style": "em",
+    "root": 45,
+    "scale": "minor",
+    "bright": 0.8,
+    "reverb": 0.4,
+    "bumperPitch": 0.5,
+    "music": {
+      "bpm": 88,
+      "beats": 4,
+      "echo": 0.75,
+      "band": {
+        "lead": "horn",
+        "second": [
+          "strings",
+          0.7
+        ],
+        "arp": [
+          "harp",
+          0.55
+        ],
+        "pad": [
+          "strings",
+          0.55
+        ],
+        "bass": "contrabass",
+        "drums": "hands"
+      },
+      "parts": {
+        "coals": {
+          "chords": "i | i | VI | v",
+          "pad": "o - - -",
+          "bass": "1 - - - - - 5 -",
+          "drums": {
+            "surf": "x . . . . . . .",
+            "snare": ". . . . o . . ."
+          }
+        },
+        "shift": {
+          "chords": "i | i | VI | VII | i | i | iv | v",
+          "lead": "1 - . 1 3 - 2 . | 1 - 5, - . . . . | 6, - . 1 3 - 4 . | 2 - - - . . . . | 5 - . 5 4 - 3 . | 1 - 3 - . . 2 1 | 4 - . 3 1 - 6, . | 7, - - . . . . .",
+          "bass": "1 . 1 1 . 1 5 .",
+          "drums": {
+            "kick": "x . . x . . x .",
+            "snare": "X . x x . . X .",
+            "low": "x . . . o . . ."
+          }
+        },
+        "gold": {
+          "chords": "VI | VII | i | i | VI | VII | V | V",
+          "lead": "6 - - 5 3 - 1 . | 7 - - 6 4 - 2 . | 1' - - 7 5 - 3 . | 5 - - - . . . . | 6 - 1' - 3' - 1' . | 2' - 7 - 4 - 2 . | 5 - - #7 2' - #7 . | 5 - - . . . . .",
+          "second": "1 - - - 3 - - - | 2 - - - 4 - - - | 3 - - - 5 - - - | 1 - - - - - - -",
+          "arp": "1 3 5 8 5 3 5 3",
+          "bass": "1 . . 5 . . 1 .",
+          "drums": {
+            "kick": "x . . . x . . .",
+            "snare": ". . x . . . x .",
+            "shake": "o . o . o . o ."
+          }
+        },
+        "heat": {
+          "chords": "i | i | bII | i | iv | iv | v | V",
+          "lead": "1 . 1 . 3 2 1 . | 5 . 5 . 4 3 1 . | b2 . b2 . 4 3 b2 . | 1 - - - . . . . | 4 . 4 . 6 5 4 . | 1' . 7 . 6 5 4 . | 5 . 5 . 7 6 5 . | #7 - - - 5 - . .",
+          "bass": "1 1 . 1 1 . 5 .",
+          "pad": "x . . x . . x .",
+          "drums": {
+            "kick": "X . x . X . x .",
+            "snare": "x . x X . x X .",
+            "low": "x o o x o o x o",
+            "shake": "x x x x x x x x"
+          }
+        },
+        "starfire": {
+          "chords": "i | VI | III | VII | i | VI | iv | V",
+          "lead": "1' - 5 . 1' - 2' . | 3' - 1' . 6 - 5 . | 5 - 3 . 5 - 7 . | 2' - 7 . 4 - . . | 1' - 5 . 1' - 3' . | 5' - 3' . 1' - 6 . | 4' - 1' . 6 - 4 . | 5 - #7 - 2' - #7 -",
+          "second": "1 - - - - - - - | 6 - - - - - - - | 5 - - - - - - - | 4 - - - 2 - - -",
+          "arp": "1 5 8 5 3 5 8 5",
+          "bass": "1 . 1 1 5 . 1 1",
+          "pad": "x . . x . . x .",
+          "drums": {
+            "kick": "X . x . X . x x",
+            "snare": "x . X . x . X X",
+            "low": "x x . x x . x x",
+            "shake": "x x x x x x x x"
+          },
+          "band": {
+            "second": [
+              "choir",
+              0.7
+            ],
+            "pad": [
+              "strings",
+              0.6
+            ]
+          }
+        },
+        "embers": {
+          "chords": "VI | VII | i | i",
+          "lead": "6 - 5 - 3 - 1 - | 7 - 6 - 4 - 2 - | 1 - - - 5, - - - | 1 - - - - - . .",
+          "pad": "o - - -",
+          "bass": "1 - - - 5 - - -",
+          "drums": {
+            "surf": "x . . . . . . ."
+          }
+        }
+      },
+      "fill": {
+        "snare": "x . x x X . X X",
+        "low": "x . . x . . X X"
+      },
+      "play": {
+        "wait": "coals",
+        "play": "shift gold shift shift gold",
+        "chapter": "heat",
+        "multi": "starfire",
+        "over": "embers"
+      }
+    }
+  }
+}

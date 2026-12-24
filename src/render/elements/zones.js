@@ -135,24 +135,14 @@ const KINDS = {
       return [x + nx * w, y + ny * w, nx, ny];
     });
     const on = (a, q = 1) => [q * far * Math.cos(a), q * far * Math.sin(a)];
-    const ruts = [ // balls have been through it before, and one got stuck
-      [on(-2.2), [...on(-2.7, 0.5), ...on(0.6, 0.3), ...on(1.35)]],
-      [on(-0.3), [...on(-1.1, 0.6), ...on(2, 0.55), ...on(2.6)]],
-      [on(0.6), [...on(0.7, 0.8), ...on(0.2, 0.7), ...on(0.1, 0.45)]],
+    const ruts = [ // one ball has been through it before, and one got stuck
+      [on(-2.75), on(-1.9, 0.5), on(1.9, 0.55), on(1)],
+      [on(-0.75), on(-0.9, 0.5), on(0.1, 0.35), on(0.3, 0.42)],
     ];
+    const strokes = Array.from({ length: 5 }, () => ruts.map((r) => r.map(([x, y]) => [x + roll(-0.25, 0.25), y + roll(-0.25, 0.25)]))); // each a little beside the last, or it would be a road
     const lumps = Array.from({ length: Math.min(1800, 20 * far * far) }, (_, i) => [roll(-far, far), roll(-far, far), i % 20 ? 0.07 + 0.26 * roll() ** 2 : roll(0.6, 1.3), roll(0, 3.1), i % 3]);
-    const cracks = []; // its rim has dried
-    for (let i = 0, last; i < edge.length; i += Math.round(roll(1.5, 5))) {
-      const [x, y, nx, ny] = edge[i];
-      const l = roll(0.6, 2.2);
-      const at = (q, by) => [x - nx * l * q + roll(-by, by), y - ny * l * q + roll(-by, by)];
-      const [mid, end] = [at(0.5, 0.25), at(1, 0.4)];
-      cracks.push([[x, y], mid, end], ...(last && roll() < 0.7 ? [[last, mid]] : []));
-      last = end;
-    }
-    const draw = (g, w, color) => { g.lineWidth = w; g.strokeStyle = color; g.beginPath(); for (const [from, to] of ruts) { g.moveTo(...from); g.bezierCurveTo(...to); } g.stroke(); };
+    const track = (g, widths, color) => { g.strokeStyle = color; widths.forEach((w, i) => { g.lineWidth = w; g.beginPath(); for (const [from, a, b, to] of strokes[i]) { g.moveTo(...from); g.bezierCurveTo(...a, ...b, ...to); } g.stroke(); }); };
     const clods = (g, light, dark) => { for (const [x, y, r, a, k] of lumps) { g.fillStyle = k ? light : dark; g.beginPath(); g.ellipse(x, y, r, 0.65 * r, a, 0, TAU); g.fill(); } };
-    const split = (g, w, color) => { g.lineWidth = w; g.strokeStyle = color; for (const pts of cracks) { g.beginPath(); for (const p of pts) g.lineTo(...p); g.stroke(); } };
     const mat = film(view, it, 'mud', { roughness: 0.5, clearcoat: 0.15 }, { deep: 0.24, soft: 0.05, level: 0.45, hollow: 0.75, worn: 1, finish: null }, (g) => {
       const wet = g.createRadialGradient(0, 0, 0.3 * far, 0, 0, far);
       wet.addColorStop(0, '#46331f');
@@ -160,16 +150,14 @@ const KINDS = {
       g.fillStyle = wet;
       g.fillRect(-far, -far, 2 * far, 2 * far);
       trace(g, edge);
-      for (let w = 4.4; w > 0; w -= 0.4) { g.lineWidth = w; g.strokeStyle = 'rgba(178,150,104,0.1)'; g.stroke(); }
+      for (let w = 4.4; w > 0; w -= 0.4) { g.lineWidth = w; g.strokeStyle = 'rgba(178,150,104,0.1)'; g.stroke(); } // its rim has begun to dry
       clods(g, 'rgba(160,126,82,0.16)', 'rgba(24,15,7,0.3)');
-      split(g, 0.09, '#2b1e11');
-      for (const w of [2.3, 2, 1.7]) draw(g, w, 'rgba(146,116,76,0.18)');
-      for (const w of [1.4, 1.2, 1, 0.8, 0.6]) draw(g, w, 'rgba(34,23,12,0.24)');
+      track(g, [2.3, 2.1, 1.9, 1.8, 1.7], 'rgba(156,124,82,0.14)');
+      track(g, [1.4, 1.2, 1.1, 0.9, 0.7], 'rgba(30,20,10,0.26)');
     }, (g) => {
       clods(g, 'rgba(255,255,255,0.3)', 'rgba(0,0,0,0.35)');
-      split(g, 0.12, '#000');
-      draw(g, 2, 'rgba(255,255,255,0.5)');
-      draw(g, 1.2, 'rgba(0,0,0,0.75)');
+      track(g, [2.2, 2, 1.8, 1.7, 1.6], 'rgba(255,255,255,0.2)');
+      track(g, [1.3, 1.2, 1.1, 1, 0.8], 'rgba(0,0,0,0.35)');
     });
     root.add(slab(view, it, edge, [[0, 0], [0.12, 0.09], [0.3, 0.12], [0.8, 0.04]], mat));
     return () => { mat.opacity = 0.1 + 0.9 * it.level; };
@@ -177,7 +165,7 @@ const KINDS = {
 
   belt(view, it, root) {
     const LONG = 4.5; // cm from one arrow to the next, three slats
-    const { accent } = view.skin.palette;
+    const [band = '#3a3d45', arrows = view.skin.palette.accent] = it.cfg.colors || [];
     const pts = rim(it, 0.5);
     const wide = 2 * Math.max(...pts.map(([x, y]) => Math.abs(x * it.ty - y * it.tx)));
     const tile = wide / Math.max(1, Math.round(wide / 9));
@@ -190,10 +178,10 @@ const KINDS = {
       }
     };
     const slats = (g, w, fn) => { for (let i = -2; i <= 2; i++) fn(-tile / 2, (i * LONG) / 3 - w / 2, tile, w); };
-    const mat = printed(view, { roughness: 0.55, clearcoat: 0 }, `belt:${accent}:${tile.toFixed(2)}`, { w: tile, h: LONG, deep: 0.16, soft: 0.035, level: 0.55, hollow: 0.8, worn: 0.35, finish: 'rubber', tiled: true }, (g) => {
-      g.fillStyle = '#3a3d45';
+    const mat = printed(view, { roughness: 0.55, clearcoat: 0 }, `belt:${band}:${arrows}:${tile.toFixed(2)}`, { w: tile, h: LONG, deep: 0.16, soft: 0.035, level: 0.55, hollow: 0.8, worn: 0.35, finish: 'rubber', tiled: true }, (g) => {
+      g.fillStyle = band;
       g.fillRect(-tile / 2, -LONG / 2, tile, LONG);
-      g.fillStyle = accent;
+      g.fillStyle = arrows;
       chevron(g);
       g.fillStyle = '#0b0c0f'; // the gaps between the slats
       slats(g, 0.09, (...r) => g.fillRect(...r));

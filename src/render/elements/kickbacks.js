@@ -156,6 +156,6 @@ export default {
   },
   update(view, it, { head, lamp }, dt, t) {
     head.position.set(it.s, (it.up - 1) * SINK, 0);
-    shine(lamp, 0, WHITE, it.until ? (Math.sin(t * 40) > 0 ? 1.4 : 0) : it.on ? 0.75 : 0); // it blinks for as long as it is live after the shot
+    shine(lamp, 0, WHITE, it.until ? (Math.sin(t * 18) > 0 ? 1.4 : 0) : it.on ? 0.75 : 0); // it blinks for as long as it is live after the shot
   },
 };

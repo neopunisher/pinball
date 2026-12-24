@@ -7,6 +7,9 @@ const TAU = Math.PI * 2;
 const BACK = 0.2; // the bat stands back this far behind the outside of its rubber
 const FACE = 2.24; // height of the sunk face
 const RIM = 0.44; // from the bat's edge to where the face begins
+/** A slim tip has no room for all that: then rubber, edge and rim are thinner, too. */
+const slim = ({ rBase, rTip }) => Math.min(1, rTip / 0.72, rBase / 0.72);
+const thin = (profile, k) => profile.map(([across, up, ...round]) => [across * k, up, ...round]);
 // cross-sections, from the inside out: [across, up, rounding?], 0 across is where the ball bounces
 const RUBBER = [[-0.4, 0.6, 0], [-0.08, 0.6], [-0.08, 0.9], [0, 0.97], [0, 1.08], [-0.08, 1.15], [-0.08, 1.5], [0, 1.57], [0, 1.68], [-0.08, 1.75], [-0.08, 2.05], [-0.4, 2.05, 0]];
 const LOW = 0.28; // of the bat's underside
@@ -23,7 +26,7 @@ function around({ len, rBase, rTip }, inside = 0) {
 function face(view, d, w, h) {
   const ink = view.skin.materials.flipperRubber?.color || view.skin.palette.accent2;
   const mid = (d.len + d.rTip - d.rBase) / 2; // of the drawing, from the shaft
-  const room = (x) => d.rBase - ((d.rBase - d.rTip) * x) / d.len - BACK - RIM; // half the width of the face there
+  const room = (x) => d.rBase - ((d.rBase - d.rTip) * x) / d.len - (BACK + RIM) * slim(d); // half the width of the face there
   const at = d.len * 0.34;
   const marks = (c) => {
     c.translate(-mid, 0);
@@ -61,13 +64,14 @@ export default {
     for (const f of view.physics.flippers) {
       const d = f.def;
       const at = view.P(d.x, d.y, 0);
+      const k = slim(d);
       const grp = new THREE.Group();
       grp.position.copy(at);
-      const floor = new THREE.ShapeGeometry(new THREE.Shape(around(d, BACK + RIM + 0.02).map((p) => new THREE.Vector2(p.x, -p.z)))); // what the ring leaves open
-      const [w, h] = [d.len + d.rBase + d.rTip - 2 * BACK, 2 * (d.rBase - BACK)];
+      const floor = new THREE.ShapeGeometry(new THREE.Shape(around(d, (BACK + RIM + 0.02) * k).map((p) => new THREE.Vector2(p.x, -p.z)))); // what the ring leaves open
+      const [w, h] = [d.len + d.rBase + d.rTip - 2 * BACK * k, 2 * (d.rBase - BACK * k)];
       // the right bat is the left one in a mirror, so that both emblems stand upright
-      const bat = seenFrom(merge([[sweep(BAT, around(d), { closed: true, steps: 1 })], [floor.clone(), place([0, FACE, 0], [-Math.PI / 2, 0, 0])], [floor, place([0, LOW, 0], [Math.PI / 2, 0, 0])]]), 'top', [w, h * d.dir]);
-      const rubber = new THREE.Mesh(sweep(RUBBER, around(d), { closed: true, steps: 1 }), rubberMat);
+      const bat = seenFrom(merge([[sweep(thin(BAT, k), around(d), { closed: true, steps: 1 })], [floor.clone(), place([0, FACE, 0], [-Math.PI / 2, 0, 0])], [floor, place([0, LOW, 0], [Math.PI / 2, 0, 0])]]), 'top', [w, h * d.dir]);
+      const rubber = new THREE.Mesh(sweep(thin(RUBBER, k), around(d), { closed: true, steps: 1 }), rubberMat);
       const body = new THREE.Mesh(bat, view.mat(M.flipper, { relief: face(view, d, w, h) }, 'flipper'));
       const cap = new THREE.Mesh(seenFrom(turned([[0.62, FACE - 0.05], [0.62, FACE + 0.16], [0.5, FACE + 0.28], [0, FACE + 0.3]], { round: 0.05, seg: 24, steps: 1 })), shaftMat);
       for (const o of [rubber, body, cap]) o.castShadow = o.receiveShadow = true;

@@ -272,14 +272,18 @@ export function rod(points, r, { seg = 10, bend = r * 3, smooth = false, per = 3
 /**
  * A cross-section drawn along a path: walls, ramps, trims, mouldings. `profile` is a closed outline [[across, up, rounding?], ...]
  * as seen by someone who walks along the path (across: to the right); `points` are THREE.Vector3. Corners in the path are
- * mitred, so the thickness stays the same; the cross-section stays upright on a slope. The finish runs along the path.
+ * mitred, so the thickness stays the same, except where the path turns back on itself: there it ends and begins anew.
+ * The cross-section stays upright on a slope. The finish runs along the path.
  */
-export function sweep(profile, points, { round = 0.05, steps = 3, closed = false } = {}) {
+export function sweep(profile, path, { round = 0.05, steps = 3, closed = false } = {}) {
+  const points = path.filter((p, i) => (!i && !closed) || p.distanceTo(path.at(i - 1)) > 1e-3); // two in one place have no direction between them
+  const n = points.length;
+  const seg = Array.from({ length: closed ? n : n - 1 }, (_, i) => points[(i + 1) % n].clone().sub(points[i]));
+  const turn = closed ? -1 : seg.findIndex((d, i) => i && d.dot(seg[i - 1]) < -0.5 * d.length() * seg[i - 1].length());
+  if (turn > 0) return merge([points.slice(0, turn + 1), points.slice(turn)].map((way) => [sweep(profile, way, { round, steps }), null]));
   const P = profile.map(([x, y, f]) => ({ x, y, f: f ?? round }));
   if (THREE.ShapeUtils.area(P) < 0) P.reverse();
   const ring = soften(P, steps, true);
-  const n = points.length;
-  const seg = Array.from({ length: closed ? n : n - 1 }, (_, i) => points[(i + 1) % n].clone().sub(points[i]));
   const along = [0];
   for (const d of seg) along.push(along[along.length - 1] + d.length());
   const right = seg.map((d) => new THREE.Vector3(-d.z, 0, d.x).normalize()); // to the right of the way
@@ -302,12 +306,19 @@ export function sweep(profile, points, { round = 0.05, steps = 3, closed = false
   };
   const joints = Array.from({ length: n + (closed ? 1 : 0) }, (_, i) => joint(i));
   const at = (i, [x, y]) => points[i % n].clone().addScaledVector(joints[i].side, x * joints[i].long).add(new THREE.Vector3(0, y, 0));
-  const cap = Math.min(round, ...seg.map((d) => d.length() * 0.3));
-  const small = ring.map(([x, y, nx, ny], j) => { // the outline of an end face: smaller by the rounding
+  const inwards = ring.map(([x, y, nx, ny], j) => { // how a point of the outline moves when the outline shrinks by 1
     const twin = [ring[(j + 1) % ring.length], ring.at(j - 1)].find((q) => Math.hypot(q[0] - x, q[1] - y) < 1e-6) || [x, y, nx, ny];
-    const k = cap / Math.max(0.2, 1 + nx * twin[2] + ny * twin[3]);
-    return [x - (nx + twin[2]) * k, y - (ny + twin[3]) * k];
+    const k = -1 / Math.max(0.2, 1 + nx * twin[2] + ny * twin[3]);
+    return [(nx + twin[2]) * k, (ny + twin[3]) * k];
   });
+  let cap = Math.min(round, ...seg.map((d) => d.length() * 0.3));
+  ring.forEach((p, j) => { // it may only shrink until its smallest corner has become a point
+    const i = (j + 1) % ring.length;
+    const long = girth[j + 1] - girth[j];
+    const less = -((inwards[i][0] - inwards[j][0]) * (ring[i][0] - p[0]) + (inwards[i][1] - inwards[j][1]) * (ring[i][1] - p[1])) / long;
+    if (long > 1e-6 && less > 1e-6 && long / less < cap * 0.999) cap = long / less;
+  });
+  const small = ring.map(([x, y], j) => [x + inwards[j][0] * cap, y + inwards[j][1] * cap]); // the outline of an end face
   seg.forEach((d, i) => {
     const dir = d.clone().normalize();
     const ends = [0, 1].map((e) => {
@@ -561,14 +572,19 @@ export function relief(key, { w, h = w, deep = 0.12, soft = 0.04, level = 0.5, h
 
 // ---- hardware ----------------------------------------------------------------
 
-const hexagon = (r) => outline(Array.from({ length: 6 }, (_, i) => [r * Math.cos((i * TAU) / 6), r * Math.sin((i * TAU) / 6)]), r * 0.15);
+/** A hexagon nut on a washer. */
+const onWasher = () => [
+  [turned([[0, 0], [1.3, 0, 0], [1.3, 0.14, 0.05], [0, 0.14]], { seg: 16, steps: 1 })],
+  [plate(outline(Array.from({ length: 6 }, (_, i) => [Math.cos((i * TAU) / 6), Math.sin((i * TAU) / 6)])), 0.75, { round: 0.12, steps: 1 }), place([0, 0.12, 0])],
+];
 /**
  * The little things that hold a table together, one cm in radius, standing on height 0. Put them down with
- * view.fasten(kind, position, radius): all of a kind are drawn at once, so use as many as a real machine would.
+ * view.fasten(kind, position, radius): all of a kind are drawn at once, so use as many as a real machine would. There are
+ * over a hundred on a table and each is a few pixels wide, so they are cut no finer than that needs.
  */
 export const HARDWARE = {
   screw: { // pan head, cross recess
-    shape: () => seenFrom(turned([[0, 0], [1, 0, 0.02], [1, 0.22, 0.3], [0.5, 0.58, 0.5], [0, 0.6]], { seg: 24 })),
+    shape: () => seenFrom(turned([[0, 0], [1, 0, 0], [1, 0.22, 0.3], [0.5, 0.58, 0.5], [0, 0.6]], { seg: 16, steps: 2 })),
     relief: ['screw', { w: 2, deep: 0.5, soft: 0.05, level: 0.8, hollow: 0.95, finish: null, px: 48 }, (c) => {
       c.strokeStyle = '#000';
       c.lineWidth = 0.24;
@@ -577,7 +593,7 @@ export const HARDWARE = {
       c.stroke();
     }],
   },
-  acorn: { shape: () => merge([[disc(1.3, 0.14, 0.05, 1.3, { seg: 24 })], [plate(hexagon(1), 0.75, { round: 0.12, seg: 2 }), place([0, 0.12, 0])], [turned([[0, 0.8], [0.78, 0.8], [0.74, 1.35, 0.7], [0, 1.72]], { seg: 20 })]]) },
-  nut: { shape: () => merge([[disc(1.3, 0.14, 0.05, 1.3, { seg: 24 })], [plate(hexagon(1), 0.75, { round: 0.12, seg: 2 }), place([0, 0.12, 0])], [disc(0.55, 1.35, 0.12, 0.55, { seg: 16 })]]) },
-  rivet: { shape: () => turned([[0, 0], [1, 0, 0.02], [0.92, 0.3, 0.35], [0, 0.46]], { seg: 20 }) },
+  acorn: { shape: () => merge([...onWasher(), [turned([[0, 0.8], [0.78, 0.8, 0], [0.74, 1.35, 0.7], [0, 1.72]], { seg: 12, steps: 3 })]]) },
+  nut: { shape: () => merge([...onWasher(), [turned([[0, 0.8], [0.55, 0.8, 0], [0.55, 1.35, 0.12], [0, 1.35]], { seg: 10, steps: 1 })]]) },
+  rivet: { shape: () => turned([[0, 0], [1, 0, 0], [0.92, 0.3, 0.35], [0, 0.46]], { seg: 12, steps: 2 }) },
 };

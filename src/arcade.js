@@ -1,27 +1,38 @@
-// The arcade room: every machine stands in a row. Walk along it, step up to one, press Enter to play.
+// The arcade room: the machines stand in rows, one row behind the other. Walk along one, go on to the next, step up to a
+// machine, press Enter to play.
 // Cabinets are dressed with the machine's own playfield and backglass art, straight from its zip.
 //
-// A dozen of them may stand here. What all cabinets have in common (steel, coin door, buttons, glass) is made once and drawn
-// once for the whole row; a machine's own are only its painted wood, its playfield and its backglass. The number of lamps
-// that shine does not grow either: the ones that belong to a machine come along with you.
+// The room opens with all of them in the dark. Then they are switched on one after the other, the nearest one first, in steps
+// short enough for the picture to keep moving. Twenty may stand here as well as five: what cabinets have in common (steel, coin
+// door, buttons, glass) is made once and drawn at once for the ones you can see, and three lamps come along with you.
 // Sizes are in cm: x to the right, y up from the floor, z from the machines towards you.
 import * as THREE from 'three';
 import { recall } from './core/store.js';
 import { catalog, loadMachine } from './machine/load.js';
+import { layout as house } from './table/layout.js';
 import { paintPlayfield } from './skins/_paint.js';
-import { drawBackbox } from './render/scoreboard.js';
+import { drawBackbox, page } from './render/scoreboard.js';
 import { box, merge, outline, place, plate, relief, rod, sweep, turned } from './render/detail.js';
 import { band, disk, emblem, label, rays } from './render/draw.js';
+import { whenLost } from './render/lost.js';
+import { furniture } from './render/miniature.js';
 import { TILE, pbrSet, texture } from './render/pbr.js';
 import { addMachineFile, CAN_ADD, credit, machineUrl, TRUST_NOTE } from './ui.js';
 import { byline } from './machine/machine.js';
+import { goes } from './way.js';
 
 const SPACING = 128; // between machines
 const EYE = 162;
-const WALL = -140; // the wall behind the machines
-const DEPTH = 760; // from there to the wall behind you
+const WALL = -140; // the wall behind the last row, and as far behind each of the others a low one
+const DEPTH = 760; // from there to the wall behind you, if there is one row
+const AISLE = 5 * SPACING; // from one row to the next
+const SIX = 6; // so many machines in a row, or nearly
+const LOW_WALL = 92; // you look over it to the rows behind
 const HIGH = 340; // the ceiling
 const LAMPS = -106; // the first row of ceiling lamps hangs here, one over each machine; the others follow every SPACING
+const NEAR = 222; // where you stand to play, from the middle of the row
+const FAR = 400; // and to look at the whole row
+const OVER = 78; // so much higher you go on your way over a row to the next one
 
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
@@ -235,15 +246,12 @@ const ironwork = () => relief('arcade:iron', {
 
 // ---- the cabinet: a machine's own ----------------------------------------------
 
-/** The paint on the wood, in the machine's colours: its emblem, its name and stripes that run all around. */
-function artwork(m) {
+/** The paint on the wood, in the machine's colours: its emblem, its name and stripes that run all around. In cm, on the sheet's canvas. */
+function artwork(c, m) {
   const { palette: P, materials = {}, emblem: mark, backbox = {} } = m.skins[0];
   const wood = materials.cabinet?.color || '#3b2413';
   const font = backbox.font || 'Georgia, serif';
   const name = (m.manifest?.name || m.id).toUpperCase();
-  const cv = el('canvas', { width: 1024, height: 1024 });
-  const c = cv.getContext('2d');
-  c.scale(1024 / SHEET, 1024 / SHEET);
   c.fillStyle = wood;
   c.fillRect(0, 0, SHEET, SHEET);
   const on = ([x, y, w, h], paint) => {
@@ -310,13 +318,14 @@ function artwork(m) {
     label(c, name, 0, 0, 5, { font, fit: 38 });
   });
   on(BLACK, (w, h) => { c.fillStyle = '#0b0b10'; c.fillRect(-w / 2, -h / 2, w, h); });
-  return picture(cv);
 }
 
+/** A canvas as a texture. It lets go of its pixels as soon as the graphics card has them. */
 function picture(canvas) {
   const t = new THREE.CanvasTexture(canvas);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
+  t.onUpdate = () => { canvas.width = 0; };
   return t;
 }
 
@@ -329,54 +338,6 @@ function onTable(L) {
 /** A shape that most machines have in common is made once, and copied for the others. */
 const common = new Map();
 const again = (key, make) => { if (!common.has(key)) common.set(key, make()); return common.get(key).clone(); };
-
-/** What stands on a playfield, in simple shapes and the machine's colours: solid and clear pieces for tinted(). And where the bumper caps go. */
-function furniture({ layout: L, skins: [{ materials = {}, palette: P }] }) {
-  const table = onTable(L);
-  const solid = [];
-  const clear = [];
-  const tone = (color) => new THREE.Color(color).multiplyScalar(0.55); // the lamps shine on it from close by
-  const put = (g, name, at = place([0, 0, 0]), list = solid) => list.push([g, table.clone().multiply(at), tone(materials[name]?.color || P.line || '#ffffff')]);
-  const simple = { round: 0.1, steps: 1, seg: 5 };
-  const P3 = (x, y, h) => vec(x, h, -y);
-  for (const w of L.walls) {
-    if (w.mat === 'metal') put(rod(w.pts.map(([x, y]) => P3(x, y, 1.4)), 0.22, { seg: 5, bend: 0.6 }), 'rail');
-    else if (!w.outer || w.pts.length > 2) put(sweep([[-0.3, 0], [0.3, 0], [0.3, 2.6], [-0.3, 2.6]], w.pts.filter((_, i, l) => i % 3 === 0 || i === l.length - 1).map(([x, y]) => P3(x, y, 0)), { round: 0.12, steps: 1 }), w.mat === 'plastic' ? 'plastic' : 'wall');
-  }
-  for (const s of L.slings) {
-    put(plate(outline(s.tri, 0.8), 1, simple), 'rubber', place([0, 0.8, 0]));
-    put(plate(outline(s.tri, 1), 0.3, simple), 'sling', place([0, 2.3, 0]));
-  }
-  for (const [list, name] of [[L.standups, 'target'], [L.drops, 'dropTarget']]) for (const { a, b } of list) {
-    const wide = (Math.hypot(b[0] - a[0], b[1] - a[1]) - 0.3).toFixed(1);
-    put(again(`target ${wide}`, () => box(+wide, 2.4, 0.5, 0.15, 1)), name, place([(a[0] + b[0]) / 2, 1.2, -(a[1] + b[1]) / 2], [0, Math.atan2(b[1] - a[1], b[0] - a[0]), 0]));
-  }
-  for (const r of L.ramps) {
-    if (r.kind === 'tunnel') continue;
-    const line = new THREE.CatmullRomCurve3(r.path.map(([x, y, h]) => P3(x, y, h)), false, 'centripetal');
-    const w = (r.width || 4) / 2;
-    put(sweep([[-w, 0], [w, 0], [w, 1.5], [w - 0.25, 1.5], [w - 0.25, 0.3], [0.25 - w, 0.3], [0.25 - w, 1.5], [-w, 1.5]], line.getSpacedPoints(24), { round: 0, steps: 1 }), 'ramp', undefined, clear);
-  }
-  for (const { len, rBase, rTip, x, y, dir, rest } of L.flippers) {
-    const bat = (inset, high, round) => again(`bat ${[len, rBase, rTip, inset]}`, () => { // the hull of two circles
-      const a = Math.acos((rBase - rTip) / len);
-      const s = new THREE.Shape();
-      s.absarc(len, 0, rTip - inset, -a, a, false);
-      s.absarc(0, 0, rBase - inset, a, 2 * Math.PI - a, false);
-      return plate(s, high, { ...simple, round });
-    });
-    const at = (h) => place([x, h, -y], [0, dir > 0 ? rest : Math.PI - rest, 0]);
-    put(bat(0, 1.2, 0.1), 'flipperRubber', at(0.5));
-    put(bat(0.25, 2, 0.2), 'flipper', at(0.2));
-  }
-  const caps = [];
-  for (const { x, y, r } of L.bumpers) {
-    put(again(`skirt ${r}`, () => turned([[r * 1.25, 0], [r * 1.25, 0.3], [r * 0.8, 0.45], [r * 0.75, 2]], { round: 0.1, seg: 18, steps: 1 })), 'bumperBody', place([x, 0, -y]));
-    put(again(`ring ${r}`, () => turned([[r * 0.75, 2], [r * 1.05, 2.1], [r * 1.05, 2.6], [r * 0.7, 2.7]], { round: 0.1, seg: 18, steps: 1 })), 'bumperRing', place([x, 0, -y]));
-    caps.push(table.clone().multiply(place([x, 2.65, -y], null, r)));
-  }
-  return { solid, clear, caps };
-}
 
 /** A playfield and the apron over its drain, which shows the same picture seen from above. */
 function playfield(L) {
@@ -494,14 +455,24 @@ function spot() {
   return picture(cv);
 }
 
-// the sign on the wall, as glass tubes: how wide a letter is, then its strokes as [bend, points], all for a height of 1
+// the signs over the rows, as glass tubes: how wide a letter is, then its strokes as [bend, points], all for a height of 1
 const LETTERS = {
   A: [0.78, [0.06, [[0, 0], [0.39, 1], [0.78, 0]]], [0, [[0.15, 0.34], [0.63, 0.34]]]],
   R: [0.72, [0, [[0, 0], [0, 1]]], [0.27, [[0, 1], [0.7, 1], [0.7, 0.46], [0, 0.46]]], [0, [[0.34, 0.46], [0.72, 0]]]],
   C: [0.74, [0.34, [[0.74, 0.7], [0.74, 1], [0, 1], [0, 0], [0.74, 0], [0.74, 0.3]]]],
   D: [0.74, [0, [[0, 0], [0, 1]]], [0.4, [[0, 1], [0.74, 1], [0.74, 0], [0, 0]]]],
   E: [0.62, [0.05, [[0.62, 1], [0, 1], [0, 0], [0.62, 0]]], [0, [[0, 0.52], [0.5, 0.52]]]],
+  P: [0.7, [0, [[0, 0], [0, 1]]], [0.27, [[0, 1], [0.7, 1], [0.7, 0.46], [0, 0.46]]]],
+  I: [0.06, [0, [[0.03, 0], [0.03, 1]]]],
+  N: [0.72, [0.05, [[0, 0], [0, 1], [0.72, 0], [0.72, 1]]]],
+  B: [0.7, [0, [[0, 0], [0, 1]]], [0.23, [[0, 1], [0.62, 1], [0.62, 0.54], [0, 0.54]]], [0.26, [[0, 0.54], [0.7, 0.54], [0.7, 0], [0, 0]]]],
+  L: [0.56, [0.05, [[0, 1], [0, 0], [0.56, 0]]]],
+  J: [0.58, [0.28, [[0.58, 1], [0.58, 0], [0, 0], [0, 0.3]]]],
+  K: [0.68, [0, [[0, 0], [0, 1]]], [0, [[0.64, 1], [0.03, 0.42]]], [0, [[0.2, 0.58], [0.68, 0]]]],
+  O: [0.8, [0.38, [[0, 0.5], [0, 1], [0.8, 1], [0.8, 0], [0, 0], [0, 0.5]]]],
+  T: [0.7, [0, [[0, 1], [0.7, 1]]], [0, [[0.35, 1], [0.35, 0]]]],
 };
+const SIGNS = [['ARCADE', '#ff3d9a'], ['PINBALL', '#2ee6d6'], ['JACKPOT', '#ffc53d']]; // over the rows, from the door on
 /** A word in neon, its middle at 0, 0, `size` cm high → { tubes: pieces for tinted(), halo: a picture w × h of the light around them } */
 function neon(word, size, color, w, h) {
   const gap = 0.3;
@@ -584,9 +555,11 @@ function board() {
   return picture(c);
 }
 
-/** Floor, walls, ceiling and their lamps, `width` cm from side to side, around a row of machines that begins at x0. */
-function room(scene, M, width, x0) {
-  const middle = WALL + DEPTH / 2;
+/** Floor, walls, ceiling and their lamps, `width` cm from side to side, around the rows of machines, each { z, x0, x1 }. */
+function room(scene, M, width, x0, rows) {
+  const depth = DEPTH + (rows.length - 1) * AISLE;
+  const middle = WALL + depth / 2;
+  const low = rows.filter((r) => r.z); // the last row stands at the wall of the room
   const sheet = (w, h, m, unit = TILE) => {
     const g = new THREE.PlaneGeometry(w, h);
     const uv = g.attributes.uv;
@@ -614,14 +587,15 @@ function room(scene, M, width, x0) {
     return [0.05 + k, 0.04 + 0.86 * k, 0.12 + 0.68 * k];
   });
   const under = (x, _y, z) => [(x - x0) / SPACING + 0.5, (z - LAMPS) / SPACING + 0.5];
-  const floor = lay(merge([sheet(width, DEPTH, place([0, 0, middle], [-Math.PI / 2, 0, 0]))]), under);
+  const floor = lay(merge([sheet(width, depth, place([0, 0, middle], [-Math.PI / 2, 0, 0]))]), under);
   const ground = new THREE.Mesh(floor, new THREE.MeshLambertMaterial({ color: new THREE.Color(1.8, 1.8, 1.8), map: carpet(), normalMap: pbrSet('rubber', 256, 8, 3).normalMap, lightMap: pools, lightMapIntensity: 3 }));
 
   // brick walls, washed by the lamps and by the two neon tubes that run around them
   const bricks = lay(merge([
     sheet(width, HIGH, place([0, HIGH / 2, WALL])),
-    ...[-1, 1].map((s) => sheet(DEPTH, HIGH, place([(s * width) / 2, HIGH / 2, middle], [0, (-s * Math.PI) / 2, 0]))),
-  ]), (x, y, z, i) => [(i < 4 ? x - x0 : z - LAMPS) / SPACING + 0.5, y / HIGH]);
+    ...low.map((r) => sheet(r.x1 - r.x0 + SPACING, LOW_WALL, place([(r.x0 + r.x1) / 2, LOW_WALL / 2, r.z + WALL]))),
+    ...[-1, 1].map((s) => sheet(depth, HIGH, place([(s * width) / 2, HIGH / 2, middle], [0, (-s * Math.PI) / 2, 0]))),
+  ]), (x, y, z, i) => [(i < 4 * (1 + low.length) ? x - x0 : z - LAMPS) / SPACING + 0.5, y / HIGH]);
   const TUBES = [[262, '#ff3d9a'], [249, '#2ee6d6']].map(([y, c]) => [y, new THREE.Color(c)]);
   const wash = light(64, 256, (u, v) => {
     const y = v * HIGH;
@@ -635,10 +609,11 @@ function room(scene, M, width, x0) {
   const { map, normalMap } = pbrSet('brick', 512, 8, 15);
   const wall = new THREE.Mesh(bricks, new THREE.MeshLambertMaterial({ color: '#75679f', map, normalMap, lightMap: wash, lightMapIntensity: 7 }));
   ground.receiveShadow = wall.receiveShadow = true;
+  ground.renderOrder = wall.renderOrder = 1; // after the cabinets, which hide much of them
 
   // the ceiling: tiles in a grid, with a round lamp in every other one that shines on it a little
   const tile = SPACING / 2;
-  const top = lay(merge([sheet(width, DEPTH, place([0, HIGH, middle], [Math.PI / 2, 0, 0]), tile)]), under);
+  const top = lay(merge([sheet(width, depth, place([0, HIGH, middle], [Math.PI / 2, 0, 0]), tile)]), under);
   const p = top.attributes.position;
   for (let i = 0; i < p.count; i++) top.attributes.uv.setXY(i, (p.getX(i) - x0) / tile + 0.5, (p.getZ(i) - LAMPS) / tile + 0.5);
   const tiles = relief('arcade:ceiling', { w: tile, px: 4, deep: 1.4, soft: 0.5, level: 0.45, finish: null, tiled: true, colour(c) { c.fillStyle = '#4a4660'; c.fillRect(-tile / 2, -tile / 2, tile, tile); } }, (c) => {
@@ -650,7 +625,7 @@ function room(scene, M, width, x0) {
     for (const s of [-1, 1]) { c.fillRect(-tile / 2, (s * tile) / 2 - 1.3, tile, 2.6); c.fillRect((s * tile) / 2 - 1.3, -tile / 2, 2.6, tile); }
   });
   const lamps = [];
-  for (let x = x0 - SPACING * Math.floor((width / 2 + x0) / SPACING); x < width / 2; x += SPACING) for (let z = LAMPS; z < WALL + DEPTH; z += SPACING) lamps.push(new THREE.Matrix4().makeRotationX(Math.PI).setPosition(x, HIGH, z));
+  for (let x = x0 - SPACING * Math.floor((width / 2 + x0) / SPACING); x < width / 2; x += SPACING) for (let z = LAMPS; z < WALL + depth; z += SPACING) lamps.push(new THREE.Matrix4().makeRotationX(Math.PI).setPosition(x, HIGH, z));
   const bulb = tinted([[new THREE.CircleGeometry(12.8, 20).rotateX(-Math.PI / 2).translate(0, 0.7, 0), null, '#ffb978']]);
   bulb.attributes.color.setXYZ(0, 2.6, 2, 1.3); // brightest in the middle, where the filament is
   scene.add(
@@ -661,7 +636,7 @@ function room(scene, M, width, x0) {
   );
 
   // along the walls: a skirting board, and the tubes in their clips
-  const around = (y, off = 0) => [vec(off - width / 2, y, WALL + DEPTH), vec(off - width / 2, y, WALL + off), vec(width / 2 - off, y, WALL + off), vec(width / 2 - off, y, WALL + DEPTH)];
+  const around = (y, off = 0) => [vec(off - width / 2, y, WALL + depth), vec(off - width / 2, y, WALL + off), vec(width / 2 - off, y, WALL + off), vec(width / 2 - off, y, WALL + depth)];
   const solid = [
     [sweep([[0, 0], [2.4, 0], [2.4, 11], [1.2, 13, 0.6], [0, 13.5]], around(0), { round: 0.4, steps: 2 }), null, '#120e22'],
   ];
@@ -670,57 +645,132 @@ function room(scene, M, width, x0) {
     lit.push([rod(around(y, 4), 1.25, { seg: 8, bend: 14 }), null, color.clone().multiplyScalar(1.6)]);
     for (let x = 48 - width / 2; x < width / 2; x += 96) solid.push([box(1.6, 4.4, 3.4, 0.5, 1), place([x, y, WALL + 3.6]), '#0c0a14']);
   }
+  // the low walls: a skirting board, a post at either end, and a rounded top with a tube along it
+  low.forEach(({ z, x0: a, x1: b }, i) => {
+    const [mid, wide] = [(a + b) / 2, b - a + SPACING];
+    solid.push(
+      [box(wide, 11, 2.4, 0.5, 1), place([mid, 5.5, z + WALL + 1.2]), '#120e22'],
+      [box(wide + 22, 7, 17, 2, 3), place([mid, LOW_WALL + 3, z + WALL - 3]), '#2a2140'],
+      ...[-1, 1].map((s) => [box(12, LOW_WALL, 15, 2, 3), place([mid + (s * wide) / 2, LOW_WALL / 2, z + WALL - 3]), '#2a2140']),
+    );
+    const [, color] = TUBES[(i + 1) % 2];
+    lit.push([rod([vec(mid - wide / 2, LOW_WALL + 9.5, z + WALL - 3), vec(mid + wide / 2, LOW_WALL + 9.5, z + WALL - 3)], 1.25, { seg: 8 }), null, color.clone().multiplyScalar(1.6)]);
+    for (let x = mid - wide / 2 + 32; x < mid + wide / 2; x += 64) solid.push([box(1.6, 4, 4.4, 0.5, 1), place([x, LOW_WALL + 8, z + WALL - 3]), '#0c0a14']);
+  });
   return { solid, lit };
 }
 
-/** A machine's own things in the room: its painted wood, its playfield and its backglass. */
-function dressUp(m, shape) {
-  const skin = m.skins[0];
-  const { width: w, length: l } = m.layout;
-  const { normalMap, roughnessMap } = pbrSet('wood', 512, 8, (2 * TILE) / SHEET); // its grain shows through the paint
-  const wood = lot(shape.wood, new THREE.MeshStandardMaterial({ map: artwork(m), normalMap, roughnessMap, roughness: 0.75 }));
-  const PX = 12; // for each cm of the real table
-  const pc = el('canvas', { width: w * PX, height: l * PX });
-  const c = pc.getContext('2d');
-  paintPlayfield(c, skin, m.layout, PX);
-  const { g, edge } = playfield(m.layout);
-  c.setTransform(PX, 0, 0, PX, 0, l * PX);
-  paintApron(c, m, edge);
-  // unlit: the art is the light source here, like a lit playfield in a dark room
-  const field = lot(g, new THREE.MeshBasicMaterial({ map: picture(pc) }));
-  wood.castShadow = field.castShadow = true;
-  const bc = el('canvas', { width: 1024, height: 660 });
-  const bt = picture(bc);
-  const screen = lot(new THREE.PlaneGeometry(...GLASS), new THREE.MeshBasicMaterial({ map: bt }), [place([0, SHELF + 40, shape.face - 1.5])]);
-  const group = new THREE.Group();
-  group.add(wood, field, screen);
+// What is special on a table, in a player's words, the rarest first. A | marks where the s goes when there are several of them
+const SPECIAL = {
+  reels: 'set| of lucky reels', races: 'derby', chimes: { bars: 'glockenspiel', bells: 'set| of bells', strings: 'harp' },
+  lifts: { ferris: 'Ferris wheel', mill: 'water wheel' }, tippers: { bamboo: 'bamboo tipper', skip: 'coal skip' },
+  contraptions: 'contraption', phantoms: 'ghost| in the glass', lurkers: 'monster| under the floor', clocks: 'time machine', portals: 'portal', wells: 'planet', lasers: 'laser', fires: 'fire',
+  morphs: 'ring| of light', shields: 'force field', cannons: 'cannon', locks: 'ball lock', bowls: 'bowl', roulettes: 'roulette wheel', trapdoors: 'trapdoor', tulips: 'tulip', jumps: 'ski jump', gallery: 'shooting gallery', rotos: 'number wheel',
+  mills: 'windmill', nails: 'field| of brass nails',
+  varis: 'sprung target', diverters: 'diverter', discs: 'spinning disc', zones: { ice: 'sheet| of ice', belt: 'conveyor belt', wind: 'fan' }, captives: 'captive ball', movers: 'moving target',
+  popups: { post: 'pop-up post', target: 'pop-up target' }, magnasaves: 'saving magnet', magnets: 'magnet', kickbacks: 'kickback', ramps: { ramp: 'ramp', tunnel: 'tunnel' },
+  holes: 'hole', kickers: 'saucer', drops: 'drop target', spinners: 'spinner',
+};
+export function special(layout) {
+  const n = new Map();
+  for (const [list, words] of Object.entries(SPECIAL)) for (const { kind, style, float } of layout[list] || []) {
+    const word = typeof words === 'string' ? words : words[kind ?? style] || Object.values(words)[0];
+    if (!float) n.set(word, (n.get(word) || 0) + 1); // a ramp in the air that nobody can see
+  }
+  return [...n].map(([w, k]) => (k < 2 ? w.replace('|', '') : `${k} ${w.includes('|') ? w.replace('|', 's') : w.replace(/y$/, 'ie') + 's'}`));
+}
 
+const easel = el('canvas');
+/** Paint a picture w × h and give it to the graphics card. All are painted on one canvas, one after the other. */
+function print(renderer, w, h, paint, t = picture(easel)) {
+  easel.width = w; // this wipes it, too
+  easel.height = h;
+  const c = easel.getContext('2d');
+  c.imageSmoothingQuality = 'high';
+  paint(c);
+  t.needsUpdate = true;
+  renderer.initTexture(t);
+  return t;
+}
+
+/** Another shape for something that is there already. */
+function reshape(mesh, g) {
+  mesh.geometry = g;
+  mesh.boundingSphere = null;
+}
+
+/**
+ * Put a machine into its cabinet: the paint on the wood, the playfield and what stands on it, the backglass. That takes a
+ * moment, so it comes in steps. fine: how sharp the pictures have to be on this screen, 1 at most.
+ */
+function* dressUp(s, m, renderer, fine) {
+  const { own } = s;
+  const { layout: L, skins: [skin] } = m;
+  const N = Math.round(1024 * fine);
+  const wood = print(renderer, N, N, (c) => { c.scale(N / SHEET, N / SHEET); artwork(c, m); });
+  yield;
+  const table = playfield(L);
+  const px = Math.round(12 * fine * L.width) / L.width; // for each cm of the real table
+  const field = print(renderer, L.width * px, Math.round(L.length * px), (c) => {
+    paintPlayfield(c, skin, L, px);
+    c.setTransform(px, 0, 0, px, 0, L.length * px);
+    paintApron(c, m, table.edge);
+  });
+  yield;
   const scores = scoresFor(m.id);
-  const game = { t: 0, state: { score: 0, ball: 0, balls: m.rules?.game?.balls || 3, mode: 'attract', bonusMult: 1, high: scores[0]?.score || 0 }, display: { current: () => '' }, story: null, entry: null, scores };
-  const phase = Math.random() * 10;
-  const repaint = (t) => {
-    game.t = t + phase;
-    drawBackbox(bc.getContext('2d'), 1024, 660, { skin, game, t: t + phase, getImage: m.image });
-    bt.needsUpdate = true;
+  const game = { state: { score: 0, ball: 0, balls: m.rules?.game?.balls || 3, mode: 'attract', bonusMult: 1, high: scores[0]?.score || 0 }, scores };
+  /** Paint the backglass anew, if it has something else to say than before. */
+  s.repaint = (t, calm) => {
+    const say = page(game, t + s.phase, { calm });
+    const key = JSON.stringify(say);
+    if (key === s.said) return;
+    s.said = key;
+    s.skin ||= { ...skin }; // the scoreboard keeps what never changes on a glass for as long as this object lives: see show()
+    const k = 0.7 * fine; // it hangs further away than the rest
+    s.glass = print(renderer, Math.round(1024 * k), Math.round(660 * k), (c) => { c.scale(k, k); drawBackbox(c, 1024, 660, { skin: s.skin, t: t + s.phase, getImage: m.image, say }); }, s.glass);
   };
-  repaint(0);
-  return { group, phase, repaint, best: scores[0], glow: field.material.color };
+  s.repaint(0, true);
+  yield;
+  const { solid, clear, caps } = furniture(m, onTable(L));
+  reshape(own.solid, tinted(solid));
+  if (clear.length) reshape(own.clear, tinted(clear));
+  yield;
+  s.panes = clear.length > 0;
+  reshape(own.field, table.g);
+  own.wood.material.map = wood;
+  own.field.material.map = field;
+  own.screen.material.map = s.glass;
+  s.accent.set(skin.palette.accent);
+  s.trim.copy(s.accent).multiplyScalar(0.6);
+  const { bumperCap: cap = {} } = skin.materials || {};
+  s.lamp = [new THREE.Color(cap.color || '#ffffff').multiplyScalar(0.55), new THREE.Color(cap.emissive || s.accent).multiplyScalar(1.5)]; // a bumper cap: off, on
+  s.caps = caps.map((at) => ({ at: at.premultiply(s.at), on: 0 }));
 }
 
 /** The stand for a machine of your own: pieces for tinted(), and its board. */
-function kiosk(x) {
-  const at = (...p) => place([x + p[0], p[1], p[2] - 40]);
+function kiosk({ x, z }) {
+  const at = (...p) => place([x + p[0], p[1], z + p[2] - 40]);
   const pieces = [
     [turned([[0, 0], [24, 0], [24, 1.4], [6, 3.6], [3.4, 6], [3.4, 112], [0, 112]], { round: 0.8, seg: 32, steps: 2 }), at(0, 0, 0), '#1a1a2a'],
     [box(75, 75, 5, 2, 3), at(0, 140, 2.6), '#101020'],
-    [sweep([[-1.2, 0], [1.2, 0], [0.9, 1], [-0.9, 1]], path(outline(block(-36, -36, 36, 36), 2.5)), { round: 0.45, steps: 2, closed: true }), facing(x, 140, -35), '#1c9187'],
+    [sweep([[-1.2, 0], [1.2, 0], [0.9, 1], [-0.9, 1]], path(outline(block(-36, -36, 36, 36), 2.5)), { round: 0.45, steps: 2, closed: true }), facing(x, 140, z - 35), '#1c9187'],
   ];
-  const sign = lot(new THREE.PlaneGeometry(70, 70), new THREE.MeshBasicMaterial({ map: board() }), [place([x, 140, -34.7])]);
+  const sign = lot(new THREE.PlaneGeometry(70, 70), new THREE.MeshBasicMaterial({ map: board() }), [place([x, 140, z - 34.7])]);
   return { pieces, sign };
 }
 
 // ---- walking around it -----------------------------------------------------------
 
+/** What the screen says, by what the player has in hand. */
+const HANDS = {
+  keys: { hint: 'Walk along the row &nbsp; <kbd>←</kbd> <kbd>→</kbd> &nbsp; or click a machine', rows: '<kbd>↑</kbd> <kbd>↓</kbd> &nbsp; another row', play: 'Play  (Enter)', add: 'Choose a zip…  (Enter)' },
+  touch: { hint: 'Tap a machine, or swipe along the row', rows: 'swipe up or down for another row', play: 'Play', add: 'Choose a zip…' },
+  pad: { hint: 'Walk along the row with the left stick', rows: 'up and down to another row', play: 'Play  (A)', add: 'Choose a zip…' },
+};
+const WAYS = { ArrowLeft: -1, KeyA: -1, KeyQ: -1, ArrowRight: 1, KeyD: 1, KeyE: 1 }; // Q and E are for those who come from a table, where the arrows belong to the flippers
+const FINE = [2, 1.5, 1, 0.75]; // pixels drawn for one of the page: see keepPace()
+
+/** The room, and you in it. Done when every machine is switched on; you can walk about and play long before that. */
 export async function startArcade() {
   document.body.classList.add('arcade');
   document.title = 'The Arcade · Pinball 3D';
@@ -729,226 +779,503 @@ export async function startArcade() {
   const status = el('div', { className: 'arcade-status', textContent: 'Switching the machines on…' });
   uiEl.append(status);
 
-  const broken = [];
-  /** One machine that is broken does not keep the others from standing here: it is named on the card. */
-  const trouble = (info, e) => {
-    console.error(`[arcade] ${info.id} would not load`, e);
-    broken.push([info.name || info.id, e]);
-    return null;
-  };
-  const loaded = (await Promise.all((await catalog()).map((info) => loadMachine(info.id).then((m) => ({ info, m })).catch((e) => trouble(info, e))))).filter(Boolean);
+  // m: the machine, once it is loaded. on: 0 to 1, how far it is switched on. wrong: why it will not
+  const machines = (await catalog()).map((info) => ({ id: info.id, info, m: null, on: 0, wrong: '', accent: new THREE.Color(), trim: new THREE.Color('#0d0b14'), caps: [], phase: Math.random() * 10 }));
+  const stand = { id: '+', info: { name: 'Add a machine', description: 'Load a .pinball.zip: a whole table (layout, physics, art, rules, plugins) in one file.', theme: 'yours' }, on: 1, wrong: '', accent: new THREE.Color('#2ee6d6'), add: true };
+  const spots = [...machines, ...(CAN_ADD ? [stand] : [])];
+  const last = spots.length - 1;
+  // The first row is the one at the door. from, to: the places of its first and last machine; x0, x1: where they stand
+  const many = Math.max(1, Math.round(spots.length / SIX));
+  const most = Math.ceil(spots.length / many);
+  const roomW = Math.max(900, most * SPACING + 360);
+  const x0 = (-(most - 1) * SPACING) / 2; // the places in all rows are in line, seen from the door
+  const lanes = Array.from({ length: many }, (_, n) => {
+    const [from, end] = [n, n + 1].map((k) => Math.ceil((k * spots.length) / many));
+    const left = x0 + Math.floor((most - end + from) / 2) * SPACING;
+    return { n, from, to: end - 1, z: (many - 1 - n) * AISLE, x0: left, x1: left + (end - 1 - from) * SPACING };
+  });
+  for (const lane of lanes) for (let i = lane.from; i <= lane.to; i++) {
+    const s = spots[i];
+    Object.assign(s, { lane, x: lane.x0 + (i - lane.from) * SPACING, z: lane.z });
+    s.at = new THREE.Matrix4().makeTranslation(s.x, 0, s.z);
+  }
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, FINE[0]));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.autoUpdate = false; // nobody moves but you: shadows are drawn once
-  renderer.shadowMap.needsUpdate = true;
+  renderer.shadowMap.autoUpdate = false; // nobody moves but you
   stage.append(renderer.domElement);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#05040c');
-  scene.fog = new THREE.Fog('#05040c', 500, 1500);
-  const mirrored = (scene.environment = surroundings(renderer));
+  scene.fog = new THREE.Fog('#05040c', 500, many > 1 ? 2300 : 1500);
   scene.environmentIntensity = 0.5;
-  const camera = new THREE.PerspectiveCamera(58, 1, 5, 3000);
-
-  const shapes = new Map(); // cabinets of one length share everything but their paint
-  const machines = loaded.map(({ info, m }) => {
-    try {
-      const long = (TW * m.layout.length) / m.layout.width;
-      if (!shapes.has(long)) shapes.set(long, cabinet(long));
-      const shape = shapes.get(long);
-      return Object.assign(dressUp(m, shape), { id: m.id, info: { ...info, ...m.manifest }, m, shape, accent: new THREE.Color(m.skins[0].palette.accent), things: furniture(m) });
-    } catch (e) {
-      return trouble(info, e);
-    }
-  }).filter(Boolean);
-  const stand = { id: '+', info: { name: 'Add a machine', description: 'Load a .pinball.zip: a whole table (layout, physics, art, rules, plugins) in one file.', theme: 'yours' }, accent: new THREE.Color('#2ee6d6'), add: true };
-  const spots = [...machines, ...(CAN_ADD ? [stand] : [])];
-  const rowW = spots.length * SPACING;
-  const roomW = Math.max(900, rowW + 360);
-  const x0 = -rowW / 2 + SPACING / 2;
-  spots.forEach((s, i) => { s.x = x0 + i * SPACING; });
+  const camera = new THREE.PerspectiveCamera(58, 1, 5, 3000 + many * AISLE);
 
   // what everything is made of
   const plastic = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38 });
   plastic.onBeforeCompile = (s) => { // moulded and painted things catch light from the playfield below them and from lamps inside
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * 0.16;');
   };
+  const glass = new THREE.MeshStandardMaterial({ color: '#000000', roughness: 0.15, envMapIntensity: 0.035, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); // black and added: only what it mirrors shows
+  glass.onBeforeCompile = (s) => { // and it mirrors the room, not the lamps: up close half the screen is behind glass
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/NUM_\w+_LIGHTS\b/g, '0'));
+  };
   const M = {
-    steel: new THREE.MeshStandardMaterial({ color: '#e4e8ee', metalness: 1, roughness: 0.26, envMap: mirrored, envMapIntensity: 1.25, ...pbrSet('chrome', 256, 8, 4) }),
+    steel: new THREE.MeshStandardMaterial({ color: '#e4e8ee', metalness: 1, roughness: 0.26, envMapIntensity: 1.25, ...pbrSet('chrome', 256, 8, 4) }),
     iron: new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.25, ...ironwork() }),
     plastic,
+    clear: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, transparent: true, opacity: 0.4, depthWrite: false }),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
-    glass: new THREE.MeshStandardMaterial({ color: '#000000', roughness: 0.15, envMap: mirrored, envMapIntensity: 0.035, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), // black and added: only what it mirrors shows
+    glass,
   };
-  const { solid, lit } = room(scene, M, roomW, x0);
+  scene.environment = M.steel.envMap = M.glass.envMap = surroundings(renderer); // drawn once
+  whenLost(renderer.domElement, () => location.reload()); // the paint of every cabinet is gone with it
 
-  // the row
-  const clear = []; // all ramps
-  const caps = []; // of all bumpers: [where, colour]
-  for (const shape of shapes.values()) {
-    const row = machines.filter((s) => s.shape === shape);
-    if (!row.length) continue;
-    const places = row.map((s) => new THREE.Matrix4().makeTranslation(s.x, 0, 0));
-    const iron = lot(shape.iron, M.iron, places);
-    const glass = lot(shape.glass, M.glass, places);
-    iron.castShadow = true;
-    glass.renderOrder = 2;
-    scene.add(iron, glass, lot(shape.steel, M.steel, places), lot(shape.lit, M.glow, places), lot(shape.trim, M.plastic, places, row.map((s) => s.accent.clone().multiplyScalar(0.6))));
+  // ---- the row, switched off ----
+  const lots = []; // the shapes that cabinets share: show() puts them where you can see one
+  const shared = (g, mat, n = machines.length) => {
+    const l = lot(g, mat, Array(n).fill(HERE));
+    l.frustumCulled = false;
+    lots.push(l);
+    scene.add(l);
+    return l;
+  };
+  const rows = new Map();
+  /** Give a machine the cabinet for a playfield of this size. */
+  function build(s, { width, length }) {
+    const long = (TW * length) / width;
+    if (!rows.has(long)) {
+      const shape = cabinet(long);
+      const [iron, pane] = [shared(shape.iron, M.iron), shared(shape.glass, M.glass)];
+      iron.castShadow = true;
+      pane.renderOrder = 2;
+      rows.set(long, { ...shape, alike: [iron, pane, shared(shape.steel, M.steel), shared(shape.lit, M.glow), shared(shape.trim, M.plastic)] });
+    }
+    const { wood, front, back, face, alike } = rows.get(long);
+    s.alike = alike;
+    reshape(s.own.wood, wood);
+    s.own.screen.position.set(0, SHELF + 40, face - 1.5);
+    s.boxes = [new THREE.Box3(vec(-WIDE / 2 - 2, 0, back), vec(WIDE / 2 + 2, SHELF, front + 6)), new THREE.Box3(vec(-BOX[0] / 2, SHELF, back), vec(BOX[0] / 2, SHELF + BOX[1], face))].map((b) => b.applyMatrix4(s.at));
+    s.room = s.boxes[0].clone().union(s.boxes[1]);
   }
+  const { normalMap, roughnessMap } = pbrSet('wood', 512, 8, (2 * TILE) / SHEET); // the grain shows through the paint
+  const map = texture(new Uint8Array([22, 18, 30, 255]), 1, 1, { srgb: true }); // no paint yet
+  const bare = new THREE.BufferGeometry();
+  const usual = playfield(house).g;
   for (const s of machines) {
-    const here = new THREE.Matrix4().makeTranslation(s.x, 0, 0);
-    const { front, back, face } = s.shape;
-    s.group.position.x = s.x;
-    scene.add(s.group);
-    for (const [to, from] of [[solid, s.things.solid], [clear, s.things.clear]]) for (const [g, at, color] of from) to.push([g, at.premultiply(here), color]);
-    const { bumperCap: cap = {} } = s.m.skins[0].materials || {};
-    s.caps = { first: caps.length, n: s.things.caps.length, on: new THREE.Color(cap.emissive || s.accent).multiplyScalar(1.5), off: new THREE.Color(cap.color || '#ffffff').multiplyScalar(0.55) };
-    caps.push(...s.things.caps.map((at) => [at.premultiply(here), s.caps.off]));
-    s.boxes = [new THREE.Box3(vec(s.x - WIDE / 2 - 2, 0, back), vec(s.x + WIDE / 2 + 2, SHELF, front + 6)), new THREE.Box3(vec(s.x - BOX[0] / 2, SHELF, back), vec(s.x + BOX[0] / 2, SHELF + BOX[1], face))];
+    const black = () => new THREE.MeshBasicMaterial({ map, color: '#000000' }); // unlit: the art is the light source here, like a lit playfield in a dark room
+    s.own = {
+      wood: lot(bare, new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap, roughness: 0.75 })),
+      field: lot(usual, black()),
+      screen: lot(new THREE.PlaneGeometry(...GLASS), black()),
+      solid: lot(bare, M.plastic),
+      clear: lot(bare, M.clear),
+    };
+    const { wood, field, solid, clear } = s.own;
+    wood.castShadow = field.castShadow = solid.castShadow = true;
+    solid.visible = clear.visible = false;
+    const group = new THREE.Group().add(...Object.values(s.own));
+    group.position.set(s.x, 0, s.z);
+    scene.add(group);
+    build(s, house);
   }
+  const dome = tinted([[turned([[1.12, 0], [1.12, 0.14], [0.8, 0.55, 0.4], [0, 0.72]], { round: 0.1, seg: 20, steps: 2 }), null, WHITE]]);
+  for (let i = 0; i < dome.attributes.color.count; i++) { const k = 0.35 + 0.65 * sat(dome.attributes.normal.getY(i)); dome.attributes.color.setXYZ(i, k, k, k); }
+  const domes = shared(dome, M.glow, 12 * machines.length); // the bumper caps
+
+  // ---- the room around it ----
+  const { solid, lit } = room(scene, M, roomW, x0, lanes);
   if (CAN_ADD) {
-    const { pieces, sign } = kiosk(stand.x);
+    const { pieces, sign } = kiosk(stand);
     solid.push(...pieces);
     scene.add(sign);
-    stand.boxes = [new THREE.Box3(vec(stand.x - 38, 0, -44), vec(stand.x + 38, 178, -33))];
+    stand.boxes = [new THREE.Box3(vec(-38, 0, -44), vec(38, 178, -33)).applyMatrix4(stand.at)];
   }
-
-  // the sign, and light on the floor and the wall around each machine
-  const word = neon('ARCADE', 44, '#ff3d9a', 300, 75);
-  lit.push(...word.tubes.map(([g, , color]) => [g, place([0, 304, WALL + 5]), color]));
+  // the signs, hanging from the ceiling or on the wall, and light on the floor and the wall around each machine
+  const signs = lanes.map((lane, i) => {
+    const [text, color] = SIGNS[i % SIGNS.length];
+    const word = neon(text, 44, color, 296, 71);
+    const [x, y, z] = [(lane.x0 + lane.x1) / 2 + [0, -1, 1][i % 3] * 180, 304, lane.z + WALL + 5]; // beside each other, seen from the door
+    lit.push(...word.tubes.map(([g, , tube]) => [g, place([x, y, z]), tube]));
+    if (lane.z) {
+      solid.push([box(304, 79, 3, 1.2, 1), place([x, y, z - 6]), '#100c1e'], [box(296, 71, 1, 0.4, 1), place([x, y, z - 4.3]), '#07050d']);
+      for (const s of [-1, 1]) solid.push([box(1.6, HIGH - y - 38, 1.6, 0.4, 1), place([x + s * 128, (HIGH + y + 38) / 2, z - 6]), '#0c0a14']);
+    }
+    // no fog on the light, which would add the colour of the fog to the wall
+    return lot(new THREE.PlaneGeometry(296, 71), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, map: word.halo, blending: THREE.AdditiveBlending }), [new THREE.Matrix4().makeTranslation(x, y, z - 3)]);
+  });
   const veil = { transparent: true, depthWrite: false };
   const soft = spot();
   const flat = new THREE.PlaneGeometry(1, 1);
-  const lying = (s, y, z, w, d) => new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(s.x, y, z).multiply(new THREE.Matrix4().makeScale(w, d, 1));
-  const glows = spots.flatMap((s) => [[lying(s, 0.6, 20, 250, 330), 0.07], [new THREE.Matrix4().makeTranslation(s.x, 150, WALL + 1).multiply(new THREE.Matrix4().makeScale(210, 210, 1)), 0.3]].map(([at, k]) => [at, s.accent.clone().multiplyScalar(k)]));
+  const lying = (s, y, z, w, d) => new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(s.x, y, s.z + z).multiply(new THREE.Matrix4().makeScale(w, d, 1));
+  const upright = (s, y, w, h) => new THREE.Matrix4().makeTranslation(s.x, y, s.z + WALL + 1).multiply(new THREE.Matrix4().makeScale(w, h, 1));
+  const glows = lot(flat, new THREE.MeshBasicMaterial({ ...veil, map: soft, blending: THREE.AdditiveBlending }), spots.flatMap((s) => [lying(s, 0.6, 20, 250, 330), s.z ? upright(s, LOW_WALL / 2, 210, LOW_WALL) : upright(s, 150, 210, 210)]));
+  const tone = new THREE.Color();
+  /** The light around a machine, as far as it is switched on. */
+  const shine = (s) => {
+    [0.07, 0.3].forEach((k, i) => glows.setColorAt(2 * spots.indexOf(s) + i, tone.copy(s.accent).multiplyScalar(k * s.on)));
+    glows.instanceColor.needsUpdate = true;
+  };
+  spots.forEach(shine);
   scene.add(
     lot(flat, new THREE.MeshBasicMaterial({ ...veil, map: soft, color: '#000000', opacity: 0.85 }), spots.map((s) => (s.add ? lying(s, 0.4, -38, 90, 90) : lying(s, 0.4, 0, 130, 215)))),
-    lot(flat, new THREE.MeshBasicMaterial({ ...veil, map: soft, blending: THREE.AdditiveBlending }), glows.map(([at]) => at), glows.map(([, color]) => color)),
-    lot(new THREE.PlaneGeometry(300, 75), new THREE.MeshBasicMaterial({ ...veil, map: word.halo, blending: THREE.AdditiveBlending }), [new THREE.Matrix4().makeTranslation(0, 304, WALL + 2)]),
+    glows, ...signs,
   );
-  const things = lot(tinted(solid), plastic);
+  const things = lot(tinted(solid), M.plastic);
   things.castShadow = true;
   scene.add(things, lot(tinted(lit), M.glow));
-  if (clear.length) scene.add(lot(tinted(clear), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, transparent: true, opacity: 0.4, depthWrite: false })));
-  const dome = tinted([[turned([[1.12, 0], [1.12, 0.14], [0.8, 0.55, 0.4], [0, 0.72]], { round: 0.1, seg: 20, steps: 2 }), null, WHITE]]);
-  for (let i = 0; i < dome.attributes.color.count; i++) { const k = 0.35 + 0.65 * sat(dome.attributes.normal.getY(i)); dome.attributes.color.setXYZ(i, k, k, k); }
-  const domes = lot(dome, M.glow, caps.map(([at]) => at), caps.map(([, color]) => color));
-  scene.add(domes);
 
-  // lamps: the same few however long the row is. Three of them belong to machines and come along with you
+  // lamps: the same few however many machines there are, because each is worked out for every pixel. They come along with you
   scene.add(new THREE.HemisphereLight('#8a7cff', '#5b4688', 0.34));
-  for (const [s, color] of [[-1, '#ff3d9a'], [1, '#2ee6d6']]) {
-    const l = new THREE.PointLight(color, 15000, 900, 1.5);
+  const sides = [[-1, '#ff3d9a'], [1, '#2ee6d6']].map(([s, color]) => {
+    const k = roomW / 1768; // they meet in the middle of the row, however long it is
+    const l = new THREE.PointLight(color, 15000 * k ** 1.5, 900 * k, 1.5);
     l.position.set((s * roomW) / 4, 230, 280);
     scene.add(l);
-  }
+    return l;
+  });
   const key = new THREE.DirectionalLight('#ffe6cc', 1.5);
-  key.position.set(150, 460, 420);
+  const half = lanes[0].z / 2; // it shines on the middle of the room
+  key.target.position.z = half;
+  key.position.set(150, 460, half + 420);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 1024);
-  Object.assign(key.shadow.camera, { left: -roomW / 2, right: roomW / 2, top: 260, bottom: -260, near: 50, far: 1300 });
+  key.shadow.mapSize.set(2048, many > 1 ? 2048 : 1024);
+  Object.assign(key.shadow.camera, { left: -roomW / 2, right: roomW / 2, top: 260 + half * 0.7, bottom: -260 - half * 0.7, near: 50 - half, far: 1300 + half });
   key.shadow.bias = -0.0008;
   key.shadow.normalBias = 0.8;
-  scene.add(key);
-  const own = [0, 1, 2].map(() => { const l = new THREE.PointLight('#ffffff', 0, 260, 1.6); scene.add(l); return l; });
-
-  await renderer.compileAsync(scene, camera); // all shaders side by side, not each when it is first needed
+  scene.add(key, key.target);
+  const lamps = [0, 1, 2].map(() => { const l = new THREE.PointLight('#ffffff', 0, 260, 1.6); scene.add(l); return l; });
+  renderer.shadowMap.needsUpdate = true;
 
   // ---- you ----
-  const { lastMachine } = recall('pinball.prefs', {});
-  const startAt = spots.find((s) => s.id === lastMachine);
-  const me = { x: startAt ? startAt.x : 0, z: startAt ? 300 : 400, bob: 0, target: null, leaving: null };
-  const look = vec(me.x, 110, 0);
-  let sel = null; // the machine you stand at
-  let offer = null; // what the card on the screen is about, and Enter starts
-  const keys = new Set();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const query = new URLSearchParams(location.search);
+  const begin = spots.findIndex((s) => s.id === (query.get('added') || recall('pinball.prefs', {}).lastMachine));
+  if (query.has('added')) history.replaceState(null, '', location.pathname);
+  // to: the place you are on your way to, in the row `lane`. While you drag the row along it is anywhere in between
+  const me = begin < 0 ? { to: lanes[0].to / 2, near: false } : { to: begin, near: true };
+  me.lane = spots[Math.floor(me.to)].lane;
+  /** Where you are going, on the floor. */
+  const goal = () => ({ x: me.lane.x0 + (me.to - me.lane.from) * SPACING, z: me.lane.z + (me.leaving ? 150 : me.near ? NEAR : FAR) }); // to play you step right up to the glass
+  // hop: where you set off for another row. leaving: for how long you have been on your way into a machine
+  Object.assign(me, { ...goal(), y: EYE, vx: 0, vz: 0, bob: 0, hop: null, leaving: 0 });
+  for (const l of sides) l.position.z += me.lane.z;
+  const LOOK = { near: [78, NEAR - 30], far: [120, FAR + 60] }; // at what height you look, and how far in front of you
+  const look = { y: 0, by: 0 };
+  [look.y, look.by] = LOOK[me.near ? 'near' : 'far'];
+  let here = me.lane; // the row you are in just now
+  let sel; // the machine you stand at: what the card tells about, and Enter starts. null when you stand back
+  let hand = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
+  let told = me.lane; // the row that the screen names
+  let t = 0;
+  let still = false; // nothing moves but the lamps
 
-  // prompt card
-  const card = el('div', { className: 'arcade-card hidden' });
-  const hint = el('div', { className: 'arcade-hint', innerHTML: 'Walk up to a machine &nbsp; <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> &nbsp; or click one' });
+  const card = el('section', { className: 'arcade-card hidden', ariaLive: 'polite' });
+  const line = Object.fromEntries([['theme', 'small'], ['name', 'b'], ['by', 'small'], ['about', 'p'], ['wrong', 'p'], ['best', 'p'], ['parts', 'p'], ['note', 'p']].map(([k, tag]) => [k, el(tag, { className: k })]));
+  const [prev, next] = [[-1, '◀', 'The machine to the left'], [1, '▶', 'The machine to the right']].map(([way, textContent, ariaLabel]) => el('button', { textContent, ariaLabel, onclick: () => walk(way) }));
+  const go = el('button', { className: 'go', onclick: () => play() });
+  card.append(...Object.values(line), el('div', {}, prev, go, next));
+  const hint = el('div', { className: 'arcade-hint' });
+  const which = el('span', { ariaLive: 'polite' });
+  const [further, nearer] = [[1, '▲', 'The next row'], [-1, '▼', 'The row before']].map(([way, textContent, ariaLabel]) => el('button', { textContent, ariaLabel, title: ariaLabel, onclick: () => cross(way) }));
+  const rowSign = el('nav', { className: 'arcade-rows', ariaLabel: 'Rows', hidden: many < 2 });
+  rowSign.append(further, which, nearer);
+  for (const box of [card, rowSign]) box.addEventListener('mousedown', (e) => e.preventDefault()); // a button that is clicked does not take Enter from the machine
   const fade = el('div', { className: 'arcade-fade' });
   const file = el('input', { type: 'file', accept: '.zip', style: 'display:none' });
-  const pad = el('div', { className: 'arcade-pad' });
-  for (const [text, code] of [['◀', 'ArrowLeft'], ['▲', 'ArrowUp'], ['▼', 'ArrowDown'], ['▶', 'ArrowRight']]) {
-    const b = el('button', { textContent: text });
-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); keys.add(code); me.target = null; });
-    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => keys.delete(code));
-    pad.append(b);
+
+  /** Write the card about the machine you stand at, or the hint when you stand back. */
+  function tell() {
+    card.classList.toggle('hidden', !sel);
+    hint.classList.toggle('hidden', !!sel);
+    hint.innerHTML = [HANDS[hand].hint, ...(many > 1 ? [HANDS[hand].rows] : [])].join(' &nbsp;·&nbsp; ');
+    which.textContent = `Row ${me.lane.n + 1} of ${many}`;
+    further.disabled = me.lane.n === many - 1;
+    nearer.disabled = !me.lane.n;
+    if (!sel) return;
+    const { id, info, m, wrong, add } = sel;
+    const best = add || wrong ? [] : scoresFor(id).slice(0, 3);
+    const chips = (list) => list.flatMap((textContent) => [el('span', { textContent }), ' ']);
+    line.theme.textContent = wrong ? (add ? 'error' : 'out of order') : info.theme || '';
+    line.name.textContent = wrong && add ? 'That one could not be added' : info.name;
+    line.by.textContent = byline(info);
+    line.about.textContent = wrong ? '' : info.description || '';
+    line.wrong.textContent = wrong; // it comes in lines
+    line.best.replaceChildren(...(best.length || add || wrong ? chips(best.map(({ name, score }, i) => `${i + 1} ${name} ${Math.round(score).toLocaleString()}`)) : ['No high score yet']));
+    line.parts.replaceChildren(...chips(m ? special(m.layout) : [])); // as many show as there is room for
+    line.note.textContent = add ? TRUST_NOTE : '';
+    go.textContent = HANDS[hand][add ? 'add' : 'play'];
+    go.hidden = wrong && !add;
+    prev.disabled = sel === spots[0];
+    next.disabled = sel === spots[last];
   }
-  status.remove();
-  uiEl.append(hint, card, pad, ...(CAN_ADD ? [file] : []), credit(), fade);
+  /** The player has taken something else in hand. */
+  function take(what) {
+    if (hand === what) return;
+    hand = what;
+    tell();
+  }
 
   async function addZip(f) {
     try {
       const man = await addMachineFile(f);
       location.href = `${location.pathname}?added=${encodeURIComponent(man.id)}`;
     } catch (e) {
-      showCard({ name: 'That zip is not a machine', description: String(e.message || e), theme: 'error' }, spots.find((s) => s.add));
+      stand.wrong = String(e.message || e);
+      goTo(last);
+      if (sel === stand) tell();
     }
   }
   file.addEventListener('change', () => { if (file.files[0]) addZip(file.files[0]); file.value = ''; }); // so that the same file can be tried again
   window.addEventListener('dragover', (e) => e.preventDefault());
-  window.addEventListener('drop', (e) => { e.preventDefault(); const f = [...(e.dataTransfer?.files || [])].find((x) => /\.zip$/i.test(x.name)); if (f && CAN_ADD) addZip(f); });
+  window.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const files = [...(e.dataTransfer?.files || [])];
+    const f = files.find((x) => /\.zip$/i.test(x.name)) || files[0]; // the card says what is wrong with any other
+    if (f && CAN_ADD) addZip(f);
+  });
 
-  function showCard(info, about) {
-    offer = about;
-    card.textContent = '';
-    card.classList.remove('hidden');
-    hint.classList.add('hidden');
-    card.append(el('small', { className: 'theme', textContent: (info.theme || '').toUpperCase() }), el('b', { textContent: info.name }));
-    if (byline(info)) card.append(el('small', { className: 'by', textContent: byline(info) }));
-    card.append(el('p', { textContent: info.description || '', style: 'white-space: pre-line' })); // what is wrong with a zip comes in lines
-    if (!about) return;
-    if (about.add) {
-      card.append(el('p', { className: 'warn', textContent: TRUST_NOTE }));
-      card.append(el('button', { textContent: 'Choose a zip…  (Enter)', onclick: () => file.click() }));
-    } else {
-      const { best } = about;
-      card.append(el('p', { className: 'best', textContent: best ? `High score  ${best.name}  ${Math.round(best.score).toLocaleString()}` : 'No high score yet' }));
-      card.append(el('button', { textContent: 'Play  (Enter)', onclick: () => play() }));
-    }
+  function goTo(i, near = true) {
+    if (me.leaving) return;
+    me.to = Math.max(0, Math.min(last, i));
+    me.near = near;
+    const { lane } = spots[Math.round(me.to)];
+    if (lane !== me.lane) me.hop = { z: me.z, y: me.y };
+    me.lane = lane;
+  }
+  /** On to the next machine that way. After the last one in a row comes the first one of the next. */
+  const walk = (way) => goTo(way > 0 ? Math.floor(me.to) + 1 : Math.ceil(me.to) - 1);
+  const stepUp = () => goTo(Math.round(me.to));
+  const stepBack = () => goTo(Math.round(me.to), false);
+  /** To the machine in line with you in the next row: 1 further in, -1 back towards the door. At the ends you only step up or back. */
+  function cross(way) {
+    const lane = lanes[me.lane.n + way];
+    if (lane) goTo(lane.from + Math.max(0, Math.min(lane.to - lane.from, Math.round((goal().x - lane.x0) / SPACING))), me.near);
+    else if (way > 0) stepUp();
+    else stepBack();
   }
   function play() {
-    if (!offer || me.leaving) return;
-    if (offer.add) { file.click(); return; }
-    const { id, x } = offer;
-    me.leaving = { t: 0, x };
-    fade.classList.add('on');
-    setTimeout(() => { location.href = machineUrl(id); }, 650);
+    if (!sel) stepUp();
+    else if (sel.add) file.click();
+    else if (!sel.wrong && !me.leaving) {
+      const url = machineUrl(sel.id);
+      goes(sel.info.name, 0, hand);
+      me.leaving = 0.001;
+      fade.classList.add('on');
+      setTimeout(() => { location.href = url; }, 650);
+    }
   }
-  if (broken.length) showCard({ name: `${broken.map(([name]) => name).join(', ')} would not load`, description: String(broken[0][1].message || broken[0][1]), theme: 'error' }, null);
 
+  // ---- keys ----
+  const held = new Set(); // what points left or right, for as long as it is held
+  const [on, back] = [() => cross(1), () => cross(-1)];
+  const KEYS = { Enter: play, NumpadEnter: play, Space: play, ArrowUp: on, KeyW: on, ArrowDown: back, KeyS: back, Escape: stepBack, Backspace: stepBack };
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'Enter' || e.code === 'Space') {
-      if (e.target.closest?.('a, button')) return; // it presses that
-      e.preventDefault();
-      play();
+    // With these it is a shortcut of the browser. A Mac never tells when a key goes up while Cmd is down, so let go of all.
+    if (e.metaKey || e.ctrlKey || e.altKey) { held.clear(); return; }
+    const way = WAYS[e.code];
+    const act = KEYS[e.code];
+    if (!way && !act) return;
+    if (act === play && e.target.closest?.('a, button')) return; // it presses that
+    e.preventDefault();
+    take('keys');
+    if (e.repeat) return;
+    if (act) act();
+    else { held.add(e.code); walk(way); }
+  });
+  window.addEventListener('keyup', (e) => held.delete(e.code));
+  window.addEventListener('blur', () => held.clear());
+
+  // ---- the mouse, the wheel and fingers ----
+  const canvas = renderer.domElement;
+  const ray = new THREE.Raycaster();
+  const spare = vec();
+  /** The machine at this point of the screen. */
+  function under({ clientX, clientY }) {
+    const r = canvas.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), camera);
+    let [hit, best] = [null, Infinity];
+    for (const s of spots) for (const b of s.boxes) {
+      const far = ray.ray.intersectBox(b, spare) ? spare.distanceTo(camera.position) : Infinity;
+      if (far < best) [hit, best] = [s, far];
+    }
+    return hit;
+  }
+  /** How far apart two machines are on the screen. */
+  const apart = () => (SPACING * stage.clientHeight) / 2 / Math.tan((camera.fov * Math.PI) / 360) / (me.z - me.lane.z - 20);
+  // The row can be dragged along, and the next one pulled near. id: the pointer. x, y, to: where it and you were. on: it has moved, so it
+  // is no click. by, v: how far and how fast (px/s), at: when it last moved. pull: it goes down the screen (above 0) or up, for so many px
+  let drag = null;
+  let dragged = false;
+  window.addEventListener('pointerdown', (e) => {
+    take(e.pointerType === 'mouse' ? 'keys' : 'touch');
+    if (e.button || drag || e.target.closest?.('a, button')) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, to: me.to, on: false, by: 0, v: 0, at: e.timeStamp, pull: 0 };
+    dragged = false;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== drag?.id) {
+      if (e.pointerType === 'mouse') canvas.style.cursor = e.target === canvas && under(e) ? 'pointer' : '';
       return;
     }
-    if (/^(Arrow|Key[WASD])/.test(e.code)) { keys.add(e.code); me.target = null; e.preventDefault(); }
+    if (!e.buttons) { drop(e); return; } // it was let go outside the window
+    const [by, pull] = [e.clientX - drag.x, e.clientY - drag.y];
+    if (many > 1 && !drag.on && (drag.pull || Math.abs(pull) > Math.max(8, Math.abs(by)))) { drag.pull = pull; dragged = true; return; }
+    if (me.leaving || (!drag.on && Math.abs(by) < 8)) return; // a click is never quite still
+    const sec = Math.max(1, e.timeStamp - drag.at) / 1000;
+    drag.v += ((by - drag.by) / sec - drag.v) * Math.min(1, sec * 20);
+    Object.assign(drag, { on: true, by, at: e.timeStamp });
+    dragged = true;
+    me.to = Math.max(me.lane.from - 0.3, Math.min(me.lane.to + 0.3, drag.to - by / apart()));
   });
-  window.addEventListener('keyup', (e) => keys.delete(e.code));
-  window.addEventListener('blur', () => keys.clear());
-  const ray = new THREE.Raycaster();
-  renderer.domElement.addEventListener('click', (e) => {
-    const r = renderer.domElement.getBoundingClientRect();
-    ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-    let hit = null;
-    let best = Infinity;
-    const p = vec();
-    for (const s of spots) for (const b of s.boxes) {
-      const far = ray.ray.intersectBox(b, p) ? p.distanceTo(camera.position) : Infinity;
-      if (far < best) { best = far; hit = s; }
-    }
-    if (!hit) return;
-    if (hit === sel && Math.abs(me.x - hit.x) < 12) play();
-    else me.target = { x: hit.x, z: 222 };
+  /** Let go: it runs on a little, and whoever swipes gets to another machine. */
+  function drop(e) {
+    if (e.pointerId !== drag?.id) return;
+    const { on, by, v, to, at, pull } = drag;
+    drag = null;
+    if (Math.abs(pull) > 30) cross(Math.sign(pull));
+    if (!on) return;
+    // but not into another row, except from the end of this one
+    const i = Math.max(me.lane.from, Math.min(me.lane.to, Math.round(me.to - (e.timeStamp - at < 100 ? (v * 0.2) / apart() : 0))));
+    goTo(i === Math.round(to) && Math.abs(by) > 30 ? i - Math.sign(by) : i);
+  }
+  window.addEventListener('pointerup', drop);
+  window.addEventListener('pointercancel', drop);
+  canvas.addEventListener('click', (e) => {
+    if (dragged) return;
+    const s = under(e);
+    if (s && s === sel) play();
+    else if (s) goTo(spots.indexOf(s));
+    else if (me.near) stepBack();
+    else goTo(Math.max(me.lane.from, Math.min(me.lane.to, me.lane.from + Math.round((me.x - me.lane.x0) / SPACING + (e.offsetX - canvas.clientWidth / 2) / apart())))); // from back there the nearest one will do
   });
+  let [spun, went] = [0, 0]; // when the wheel last turned, and when it last took you on
+  window.addEventListener('wheel', (e) => {
+    // embedded in someone's page, the wheel scrolls that page until the player has clicked into the room
+    if (e.ctrlKey || (window.top !== window && !document.hasFocus())) return;
+    e.preventDefault();
+    // One notch is one machine. While it goes on turning you go on, but not for the last breath of a touchpad
+    const by = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode ? 16 : 1);
+    const fresh = e.timeStamp - spun > 150;
+    spun = e.timeStamp;
+    if (Math.abs(by) < (fresh ? 1 : 12) || (!fresh && e.timeStamp - went < 200)) return;
+    went = e.timeStamp;
+    walk(Math.sign(by));
+  }, { passive: false });
 
+  // ---- a gamepad ----
+  const PAD = { way: walk, play, on, down: back, back: stepBack };
+  let was = null; // what was pressed a moment ago
+  /** The stick or the cross walks along the row and to another, A plays, B steps back. Returns the way it points. */
+  function pad() {
+    let pads = [];
+    try { pads = [...(navigator.getGamepads?.() || [])].filter((g) => g?.connected && g.mapping === 'standard'); } catch { /* the page that embeds us does not allow it */ }
+    const hit = (...buttons) => pads.some((g) => buttons.some((i) => g.buttons[i]?.pressed));
+    const stick = (axis, way) => pads.some((g) => g.axes[axis] * way > 0.6);
+    const now = { way: (hit(15) || stick(0, 1)) - (hit(14) || stick(0, -1)), play: hit(0, 9), on: hit(12) || stick(1, -1), down: hit(13) || stick(1, 1), back: hit(1) };
+    for (const k in PAD) if (was && now[k] && now[k] !== was[k]) { take('pad'); PAD[k](now[k]); }
+    was = now;
+    return now.way;
+  }
+
+  // ---- what happens all the time ----
+  let [painted, turn] = [0, 0]; // when a backglass was last painted, and whose turn it is
+  let shown = ''; // the machines that show() has put their shapes to
+  let seen = [];
+  /** What the machines do by themselves. */
+  function attract(dt) {
+    const off = (lane) => Math.abs(me.z - lane.z - (NEAR + FAR) / 2); // how far you are from where one stands in a row
+    here = lanes.reduce((a, b) => (off(b) < off(a) ? b : a));
+    const lit = sat(2.1 - off(here) / 140); // half way between two rows the lamps have faded out, and go on to the other one
+    const at = (me.x - here.x0) / SPACING; // which place in the row you are at
+    lamps.forEach((l, k) => { // and a lamp's machines are k, k + 3, k + 6 ...
+      const i = k + 3 * Math.round((at - k) / 3);
+      const s = i >= 0 && i <= here.to - here.from && spots[here.from + i];
+      l.intensity = s ? 3000 * lit * s.on * (0.4 + 0.6 * sat(2 - 2.4 * Math.abs(at - i))) * sat(3 - 2 * Math.abs(at - i)) * (calm ? 1 : 0.85 + 0.15 * Math.sin(t * 2 + i)) : 0;
+      if (s) { l.position.set(s.x, 200, s.z + 70); l.color.copy(s.accent); }
+    });
+    for (const l of sides) l.position.z += (me.lane.z + 280 - l.position.z) * Math.min(1, dt * 3);
+    for (const s of machines) if (s.m) {
+      s.own.field.material.color.lerp(s === sel ? WHITE : DIM, Math.min(1, dt * 7)); // the one you stand at lights up
+      if (s.on < 1) { s.on = Math.min(1, s.on + dt * 2); s.own.screen.material.color.setScalar(s.on); shine(s); }
+      if (!calm && s.lane === here && Math.abs(s.x - me.x) < SPACING * 1.5) s.caps.forEach((cap, i) => {
+        const on = +(Math.sin(t * 5 + i * 2.1 + s.phase) > 0.3);
+        if (on !== cap.on) { cap.on = on; shown = ''; }
+      });
+    }
+    // a backglass takes a moment to paint: only while you stand still, four a second, and every other time it is the one before you
+    if (still && t > painted + 0.25) {
+      painted = t;
+      const turns = sel ? seen.flatMap((s) => [sel, s]) : seen;
+      turns[turn++ % turns.length]?.repaint?.(t, calm);
+    }
+  }
+
+  let long = 0; // for how long something has pointed to the left or the right
+  function step(dt) {
+    t += dt;
+    const way = pad() || Math.sign([...held].reduce((n, code) => n + WAYS[code], 0));
+    long = way ? long + dt : 0;
+    if (long > 0.35 && Math.hypot(goal().x - me.x, goal().z - me.z) < SPACING * 0.6) walk(way); // it is held: on and on
+    const picked = me.near ? spots[Math.round(me.to)] : null;
+    if (picked !== sel || me.lane !== told) {
+      stand.wrong = picked === stand ? stand.wrong : '';
+      [sel, told] = [picked, me.lane];
+      tell();
+    }
+    // you set off and stop softly, and a long way is covered faster
+    const to = goal();
+    if (calm && Math.hypot(to.x - me.x, to.z - me.z) > SPACING * 2) Object.assign(me, to, { hop: null });
+    const far = to.x - me.x;
+    const top = Math.max(420, Math.abs(far) * 1.4);
+    if (drag?.on) me.vx = far * 20; else me.vx += (Math.max(-top, Math.min(top, far * 6)) - me.vx) * Math.min(1, dt * 24);
+    me.x += me.vx * dt;
+    me.vz += ((to.z - me.z) * 25 - me.vz * 10) * dt; // like a spring that does not swing
+    me.z += me.vz * dt;
+    me.leaving &&= me.leaving + dt;
+    still = !drag && !me.leaving && Math.abs(me.vx) < 2 && Math.abs(me.vz) < 2 && Math.abs(to.z - me.z) < 1;
+    if (still) me.hop = null;
+    attract(dt);
+    me.bob += Math.abs(me.vx) * dt * 0.035;
+    const stride = calm || me.hop ? 0 : sat(Math.abs(me.vx) / 200);
+    // the way to another row leads over the machines in between, in an arc
+    const [y, by] = LOOK[me.near ? 'near' : 'far'];
+    look.y += (y - look.y) * Math.min(1, dt * 4);
+    look.by += (by - look.by) * Math.min(1, dt * 4);
+    const part = me.hop ? sat((me.z - me.hop.z) / (to.z - me.hop.z)) : 1;
+    const arc = 4 * part * (1 - part);
+    me.y = (me.hop ? me.hop.y + (EYE - me.hop.y) * part : EYE) + OVER * arc;
+    camera.position.set(me.x, me.y + Math.sin(me.bob) * 1.6 * stride + Math.min(1, me.leaving / 0.6) * 6, me.z);
+    camera.lookAt(me.x + (calm ? 0 : Math.max(-40, Math.min(40, me.vx * 0.08))), look.y + (LOOK.far[0] - look.y) * arc, me.z - look.by - (LOOK.far[1] - look.by) * arc);
+  }
+
+  /** What cabinets have in common is drawn only where you can see one, and what stands on a table only in the row you are in or on your way to. */
+  function show() {
+    for (const l of lots) l.count = 0;
+    const put = (l, at, color) => { if (l.count < l.instanceMatrix.count) { l.setMatrixAt(l.count, at); l.setColorAt(l.count++, color); } };
+    for (const s of seen) {
+      const close = s.lane === here || s.lane === me.lane;
+      s.own.solid.visible = close && !!s.m;
+      s.own.clear.visible = close && s.panes;
+      for (const l of s.alike) put(l, s.at, l.material === M.plastic ? s.trim : WHITE);
+      if (close) for (const cap of s.caps) put(domes, cap.at, s.lamp[cap.on]);
+    }
+    for (const l of lots) l.instanceMatrix.needsUpdate = l.instanceColor.needsUpdate = true;
+    for (const s of machines) if (!seen.includes(s)) s.skin = null; // the scoreboard forgets its glass then: see dressUp()
+  }
+  const sight = new THREE.Frustum();
+  const lens = new THREE.Matrix4();
+  function draw() {
+    camera.updateMatrixWorld();
+    sight.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    seen = machines.filter((s) => renderer.shadowMap.needsUpdate || sight.intersectsBox(s.room)); // the shadows are drawn once, those of all machines
+    const now = [here.n, me.lane.n, ...seen.map((s) => s.id)].join();
+    if (now !== shown) { shown = now; show(); }
+    renderer.render(scene, camera);
+  }
   function resize() {
     const w = stage.clientWidth || window.innerWidth;
     const h = stage.clientHeight || window.innerHeight;
@@ -957,102 +1284,93 @@ export async function startArcade() {
     camera.fov = w / h < 1 ? 74 : 58;
     camera.updateProjectionMatrix();
   }
-  window.addEventListener('resize', resize);
-  resize();
 
-  let t = 0;
-  let turn = 0;
-
-  /** What the machines do by themselves. The work stays the same however many there are: only those next to you do all of it. */
-  function attract(dt) {
-    const at = (me.x - x0) / SPACING; // which place in the row you are at
-    own.forEach((l, k) => { // a lamp's machines are k, k + 3, k + 6 ...: it has faded out when it moves on to another
-      const i = k + 3 * Math.round((at - k) / 3);
-      const s = spots[i];
-      l.intensity = s ? 3000 * (0.4 + 0.6 * sat(2 - 2.4 * Math.abs(at - i))) * sat(3 - 2 * Math.abs(at - i)) * (0.85 + 0.15 * Math.sin(t * 2 + i)) : 0;
-      if (s) { l.position.set(s.x, 200, 70); l.color.copy(s.accent); }
-    });
-    for (const s of machines) s.glow.lerp(s === sel ? WHITE : DIM, Math.min(1, dt * 7)); // the one you stand at lights up
-    for (const s of machines.slice(Math.max(0, Math.round(at) - 1), Math.max(0, Math.round(at) + 2))) {
-      for (let i = 0; i < s.caps.n; i++) domes.setColorAt(s.caps.first + i, Math.sin(t * 5 + i * 2.1 + s.phase) > 0.3 ? s.caps.on : s.caps.off);
-    }
-    if (caps.length) domes.instanceColor.needsUpdate = true;
-    // every quarter of a second one backglass is painted anew: every other time the one you look at, else whose turn it is
-    const now = Math.floor(t * 4);
-    if (now !== turn && machines.length) {
-      turn = now;
-      (turn % 2 ? machines[(turn >> 1) % machines.length] : machines[Math.round(Math.max(0, Math.min(machines.length - 1, at)))]).repaint(t);
-    }
+  /**
+   * A computer that is too slow for this gets a coarser picture instead of a jerky one. That is looked at while you walk, once
+   * all machines are on. A step that was no help is taken back, and was the last.
+   */
+  const pace = { n: 0, sum: 0, before: null, done: false };
+  function keepPace(dt) {
+    if (pace.done || still || dt > 0.25 || machines.some((s) => !s.m && !s.wrong)) return;
+    pace.n++;
+    pace.sum += dt;
+    if (pace.sum < 1.5) return;
+    const [took, fine] = [pace.sum / pace.n, renderer.getPixelRatio()];
+    const less = FINE.find((v) => v < fine);
+    pace.n = pace.sum = 0;
+    if (pace.before && took > pace.before.took * 0.9) {
+      pace.done = true;
+      renderer.setPixelRatio(pace.before.fine);
+    } else if (took > 1 / 54 && less) {
+      pace.before = { took, fine };
+      renderer.setPixelRatio(less);
+    } else pace.before = null;
   }
-
-  function step(dt) {
-    t += dt;
-    if (me.leaving) {
-      // step right up to the glass
-      me.leaving.t += dt;
-      me.x += (me.leaving.x - me.x) * Math.min(1, dt * 8);
-      me.z += (150 - me.z) * Math.min(1, dt * 5);
-    } else {
-      let dx = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0);
-      let dz = (keys.has('ArrowDown') || keys.has('KeyS') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('KeyW') ? 1 : 0);
-      if (me.target) {
-        const tx = me.target.x - me.x;
-        const tz = me.target.z - me.z;
-        const d = Math.hypot(tx, tz);
-        if (d < 4) me.target = null;
-        else { dx = tx / d; dz = tz / d; }
-      }
-      const len = Math.hypot(dx, dz);
-      if (len > 0) {
-        const sp = 260 * dt / len;
-        me.x = Math.max(-roomW / 2 + 60, Math.min(roomW / 2 - 60, me.x + dx * sp));
-        me.z = Math.max(205, Math.min(DEPTH - 200, me.z + dz * sp));
-        me.bob += dt * 9;
-      }
-    }
-    // who are you standing at?
-    let near = null;
-    for (const s of spots) if (Math.abs(me.x - s.x) < SPACING * 0.42 && me.z < 330) near = s;
-    if (near !== sel) {
-      sel = near;
-      if (sel) showCard(sel.info, sel);
-      else {
-        offer = null;
-        card.classList.add('hidden');
-        hint.classList.remove('hidden');
-      }
-    }
-    attract(dt);
-    const leaving = me.leaving ? Math.min(1, me.leaving.t / 0.6) : 0;
-    camera.position.set(me.x, EYE + Math.sin(me.bob) * 1.6 + leaving * 6, me.z);
-    const lx = sel ? sel.x : me.x;
-    look.x += (lx - look.x) * Math.min(1, dt * 5);
-    look.y += ((sel ? 78 : 120) - look.y) * Math.min(1, dt * 4);
-    look.z += ((sel ? 30 : -60) - look.z) * Math.min(1, dt * 4);
-    camera.lookAt(look);
-  }
-  let last = performance.now();
+  let then = performance.now();
   function frame(now) {
-    step(Math.max(0, Math.min(0.05, (now - last) / 1000)));
-    last = now;
-    renderer.render(scene, camera);
     requestAnimationFrame(frame);
+    const dt = Math.max(0, (now - then) / 1000);
+    if (still && dt < 1 / 32) return; // for a few blinking lamps half the pictures will do, and a laptop stays cool
+    then = now;
+    keepPace(dt);
+    step(Math.min(0.05, dt));
+    draw();
   }
-  frame(last);
 
-  const added = new URLSearchParams(location.search).get('added');
-  if (added) {
-    const s = spots.find((x) => x.id === added);
-    if (s) { me.x = s.x; me.z = 300; }
-    history.replaceState(null, '', location.pathname);
+  // ---- the machines are switched on ----
+  const fine = Math.max(0.5, Math.min(1, (Math.sqrt(window.innerWidth * window.innerHeight) * renderer.getPixelRatio()) / 1700));
+  let since = performance.now();
+  /** Leave time for a picture, if there has been none for a while. */
+  const breathe = async () => { if (!document.hidden && performance.now() - since > 8) { await new Promise(requestAnimationFrame); since = performance.now(); } };
+  const came = []; // in this order
+  /** One after the other, always the nearest to where you have walked meanwhile. */
+  async function switchOn() {
+    const waiting = [...machines];
+    const coming = new Map();
+    let few = 2; // at the same time: they share one processor
+    while (waiting.length || coming.size) {
+      while (waiting.length && coming.size < few) {
+        const way = (s) => Math.abs(s.x - me.x) + Math.abs(s.lane.n - me.lane.n) * AISLE;
+        const s = waiting.sort((a, b) => way(b) - way(a)).pop();
+        coming.set(s, loadMachine(s.id).then((m) => [s, m], (e) => [s, null, e]));
+      }
+      const [s, m, wrong] = await Promise.race([...coming.values(), new Promise((ok) => setTimeout(ok, 300, []))]);
+      if (!s) { few++; continue; } // it is the connection that is slow, then
+      coming.delete(s);
+      try {
+        if (!m) throw wrong;
+        for (const steps = dressUp(s, m, renderer, fine); !steps.next().done;) await breathe();
+        build(s, m.layout);
+        s.m = m;
+        s.info = { ...s.info, ...m.manifest };
+        shown = '';
+        renderer.shadowMap.needsUpdate = true;
+        came.push(s.id);
+      } catch (e) {
+        s.wrong = String(e.message || e);
+        console.error(`[arcade] ${s.id} would not load`, e);
+      }
+      if (s === sel) tell();
+    }
   }
+
+  window.addEventListener('resize', () => { resize(); draw(); });
+  resize();
+  step(0);
+  const shaders = renderer.compileAsync(scene, camera); // all of them side by side, not each when it is first needed
+  const all = switchOn();
+  await shaders;
+  status.remove();
+  uiEl.append(hint, card, rowSign, ...(CAN_ADD ? [file] : []), credit(), fade);
+  frame(then);
+  await all;
 
   // for automated checks: walk without a keyboard, read what is selected
   window.__arcade = {
-    spots, me, scene, camera, renderer,
+    spots, lanes, me, scene, camera, renderer, came, cross,
     get selected() { return sel?.id || null; },
-    walkTo(id) { const s = spots.find((x) => x.id === id); if (s) me.target = { x: s.x, z: 222 }; return !!s; },
-    advance(sec) { for (let i = 0; i < Math.round(sec * 60); i++) step(1 / 60); renderer.render(scene, camera); },
+    walkTo(id) { const i = spots.findIndex((s) => s.id === id); if (i >= 0) goTo(i); return i >= 0; },
+    advance(sec) { for (let i = 0; i < Math.round(sec * 60); i++) step(1 / 60); draw(); },
     play,
   };
 }

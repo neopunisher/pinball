@@ -51,7 +51,7 @@ export default {
   update(view, { dt, t }) {
     for (const mg of view.dyn.magnets) {
       const { on, held, def } = mg.m;
-      const hum = on ? (held ? 2.1 : 1.2 + 0.6 * Math.sin(t * 30)) : 0;
+      const hum = on ? (held ? 2.1 : 1.2 + 0.6 * Math.sin(t * 18)) : 0;
       shine(mg.ring, mg.i, mg.base, 0.05 + hum);
       shine(mg.spill, mg.i, mg.base, hum * (0.4 + 0.12 * Math.sin(t * 14))); // the light breathes with the field
       if (on && (mg.pulse -= dt) <= 0) {

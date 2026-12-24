@@ -7,7 +7,7 @@
   ],
   "game": {
     "balls": 3,
-    "replay": 450000,
+    "replay": 260000,
     "skill": {
       "top1": 5000,
       "top2": 25000,

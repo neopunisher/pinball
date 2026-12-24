@@ -64,7 +64,7 @@ const skin = (name) => ({
 
 const rules = {
   howTo: ['Knock the captive ball: a chapter.', 'Two drop targets light the next.', 'After both chapters it opens:', 'two balls, and jackpots.'],
-  game: { balls: 3, replay: 700000, skill: { top1: 5000, top2: 15000, top3: 5000 } },
+  game: { balls: 3, replay: 300000, skill: { top1: 5000, top2: 15000, top3: 5000 } },
   shots: {
     ramp: { on: 'ramp', id: 'ramp', phase: 'exit', lamp: 'shotRamp', name: 'RAMP' },
     orbit: { on: 'spinner', lamp: 'shotOrbit', name: 'SPINNER LANE' },
@@ -175,13 +175,13 @@ function glass(name) {
   return backglass(p.lin('paper', [[0, BLUE], [1, DEEP]]), [
     p.rect(0, 0, 1024, 660, { fill: 'url(#paper)' }),
     grid,
-    // the machine from the side: cabinet, legs, backbox, plunger, ball
-    p.poly([[250, 300], [690, 236], [690, 330], [250, 344]], ink),
-    p.poly([[690, 90], [760, 90], [760, 330], [690, 330]], ink),
-    p.line([[268, 344], [268, 372], [292, 372], [292, 343]], ink), p.line([[720, 330], [720, 372], [744, 372], [744, 330]], ink),
-    p.line([[250, 322], [214, 325]], { ...ink, stroke: PEN, strokeWidth: 6 }), p.circle(470, 242, 13, { ...ink, stroke: PEN }),
-    p.line([[250, 284], [690, 220]], { ...ink, strokeDasharray: '14 9' }),
-    p.text(512, 176, name.toUpperCase(), type(Math.min(96, 1250 / name.length), { fill: '#ffffff', stroke: DEEP, strokeWidth: 10, paintOrder: 'stroke' })),
+    // the machine from the side: cabinet, legs, backbox, plunger, ball. The display covers all that is lower than 340
+    p.poly([[250, 270], [690, 206], [690, 300], [250, 314]], ink),
+    p.poly([[690, 64], [760, 64], [760, 300], [690, 300]], ink),
+    p.line([[268, 314], [268, 334], [292, 334], [292, 313]], ink), p.line([[720, 300], [720, 334], [744, 334], [744, 300]], ink),
+    p.line([[250, 292], [214, 295]], { ...ink, stroke: PEN, strokeWidth: 6 }), p.circle(470, 212, 13, { ...ink, stroke: PEN }),
+    p.line([[250, 254], [690, 190]], { ...ink, strokeDasharray: '14 9' }),
+    p.text(512, 160, name.toUpperCase(), type(Math.min(96, 1250 / name.length), { fill: '#ffffff', stroke: DEEP, strokeWidth: 10, paintOrder: 'stroke' })),
     p.text(512, 46, 'YOUR ART GOES HERE: art/backglass.svg', type(22)),
   ]);
 }

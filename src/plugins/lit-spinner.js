@@ -19,10 +19,10 @@ export default {
       until = api.game.t + api.settings.time;
       for (const id of lamps) api.lamps.blink(id, 4);
     });
-    api.on('spinner', () => {
+    api.on('spinner', (e) => {
       if (until < 0) return;
       until = Math.max(until, api.game.t + 0.6); // it does not go out while it turns
-      api.score.add(400, 'spinner');
+      api.score.add(4 * (e.def.points ?? 20), 'spinner');
       api.audio.play('bell', { note: 4, oct: 1, gain: 0.07, minGap: 0.05 });
     });
     api.onFrame(() => { if (until >= 0 && api.game.t > until) out(); });

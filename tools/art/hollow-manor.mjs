@@ -397,8 +397,8 @@ function paintPlayfield(ctx) {
     defs,
     back,
     style: { ink: C.bone, accent: C.green, accent2: C.violet, text: C.bone, plate: '#0b0614', font: 'Georgia, serif' },
-    // the headstones label would sit across the story ring: slide it down between the two posts
-    marks: { shotDrops: { dx: 3, dy: -6.9 } },
+    // the headstones label would sit across the story ring: slide it down between the two posts; the story's name ends before the ramp's arrow
+    marks: { shotDrops: { dx: 3, dy: -9 }, story: { size: 1 } },
   });
 }
 

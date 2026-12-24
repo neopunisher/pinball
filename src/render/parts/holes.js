@@ -141,11 +141,11 @@ export default {
       const up = since < 0 || since > 0.25 ? 0 : since < 0.02 ? since / 0.02 : (1 - (since - 0.02) / 0.23) ** 2;
       const rest = s.k.held ? REST - 0.13 : REST;
       s.plunger.position.copy(s.at).addScaledVector(s.axis, rest + (KICK - rest) * up);
-      shine(s.mesh, 0, s.base, (s.k.held ? 1.9 + 1.2 * Math.sin(t * 20) : 0.6 + 0.4 * Math.sin(t * 3)) + 2.5 * up);
+      shine(s.mesh, 0, s.base, (s.k.held ? 1.9 + 1.2 * Math.sin(t * 18) : 0.6 + 0.4 * Math.sin(t * 3)) + 2.5 * up);
     }
     for (const h of view.dyn.holes) {
       const busy = h.k ? !!h.k.held : h.ride.riding.length > 0;
-      shine(h.mesh, h.i, h.base, busy ? 2 + 1.2 * Math.sin(t * 24) : 0.55 + 0.3 * Math.sin(t * 2.5));
+      shine(h.mesh, h.i, h.base, busy ? 2 + 1.2 * Math.sin(t * 18) : 0.55 + 0.3 * Math.sin(t * 2.5));
     }
   },
 };

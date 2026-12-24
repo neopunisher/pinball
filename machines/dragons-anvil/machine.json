@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "dragons-anvil",
+  "name": "Dragon's Anvil",
+  "version": "1.0.0",
+  "order": 120,
+  "theme": "future",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "A forge deep in a mountain, where the ball is the work piece. Heat it in the fires, let the floating hammer beat it into molten iron, gold and glass, and forge a star at last. Mind the dragon: it counts its coins.",
+  "plugins": [
+    "plugins/forge.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

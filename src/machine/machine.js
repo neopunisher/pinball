@@ -49,8 +49,12 @@ const PICTURE = [/\.(svg|png|jpe?g|webp)$/i, 'a picture (.svg, .png, .jpg or .we
 const SOUND = [/\.(wav|mp3|ogg)$/i, 'a sound (.wav, .mp3 or .ogg)'];
 const CODE = [/\.js$/, 'a .js file'];
 
-/** Throws if the files cannot be read as a machine at all. Everything else that is wrong with it is in `errors`, ready to be shown. */
-export function machineFromFiles(all) {
+/**
+ * Throws if the files cannot be read as a machine at all. Everything else that is wrong with it is in `errors`, ready to be shown.
+ * packed: it came with the arcade, so the packer has already looked at how its parts stand together. That takes a while: balls are
+ * let roll around each of them.
+ */
+export function machineFromFiles(all, packed = false) {
   const files = tidy(all);
   const text = (p) => td.decode(files.get(p));
   // The data files must be called .json, because only those are looked through before a machine is shared.
@@ -79,7 +83,7 @@ export function machineFromFiles(all) {
   note(at('table'), checkTable(table));
   stop(); // the layout cannot be worked out from these
   const layout = normalizeLayout({ ...table, name: man.name, howTo: rules?.howTo, physics, game: rules?.game, storageKey: 'pinball.' + man.id });
-  note(at('table'), validateLayout(layout));
+  if (!packed) note(at('table'), validateLayout(layout));
   if (rules) note(at('rules'), checkRules(rules, layout));
 
   const needs = (from, what, p, [ending, kind]) => {

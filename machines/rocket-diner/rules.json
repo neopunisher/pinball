@@ -7,7 +7,7 @@
   ],
   "game": {
     "balls": 3,
-    "replay": 350000,
+    "replay": 400000,
     "laneChange": false,
     "skill": {
       "top1": 10000,
@@ -121,6 +121,10 @@
             "on": true
           },
           {
+            "part": "mixer",
+            "on": true
+          },
+          {
             "gi": 0.55,
             "color": "#ff8fc7"
           }
@@ -128,6 +132,12 @@
         "onComplete": [
           {
             "extraBall": true
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "mixer",
+            "on": false
           }
         ],
         "onShot": {
@@ -181,7 +191,7 @@
         "image": "art/chapters/dance.svg",
         "intro": [
           "TURN IT UP",
-          "EIGHT BUMPER HITS"
+          "SIX BUMPER HITS"
         ],
         "time": 45,
         "shotScore": 800,
@@ -189,11 +199,15 @@
         "goals": [
           {
             "shot": "bumper",
-            "count": 8,
+            "count": 6,
             "say": "DANCE"
           }
         ],
         "onStart": [
+          {
+            "part": "mixer",
+            "on": true
+          },
           {
             "gi": 0.45,
             "color": "#c9a2ff"
@@ -208,7 +222,13 @@
               "hz": 8
             }
           ]
-        }
+        },
+        "onEnd": [
+          {
+            "part": "mixer",
+            "on": false
+          }
+        ]
       }
     ],
     "finale": {
@@ -228,12 +248,16 @@
           "saucer",
           "burger"
         ],
-        "value": 40000,
+        "value": 30000,
         "step": 5000
       },
       "onStart": [
         {
           "ballSave": 18
+        },
+        {
+          "part": "mixer",
+          "on": true
         },
         {
           "gi": 0.7,
@@ -254,6 +278,10 @@
         ]
       },
       "onEnd": [
+        {
+          "part": "mixer",
+          "on": false
+        },
         {
           "gi": 1
         }

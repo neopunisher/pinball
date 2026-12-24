@@ -16,9 +16,11 @@
   },
   "materials": {
     "wall": {
-      "color": "#e9edf2",
-      "roughness": 0.2,
-      "metalness": 0.9
+      "color": "#8c939b",
+      "roughness": 0.5,
+      "metalness": 0.9,
+      "finish": "quilt",
+      "grain": 1.7
     },
     "rail": {
       "color": "#d9dde3",

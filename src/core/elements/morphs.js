@@ -65,7 +65,7 @@ export default {
     // a big ball gets a falling voice, a small one a rising one
     morph: (a, p) => {
       const k = Math.max(0.5, Math.min(2.2, p.size ?? 1));
-      for (let i = 0; i < 4; i++) a.tone({ type: 'triangle', f: 520 / k ** (i / 2), f2: 560 / k ** ((i + 1) / 2), t: i * 0.05, dur: 0.12, gain: 0.1 });
+      for (let i = 0; i < 4; i++) a.tone({ type: 'triangle', f: 520 / k ** (i / 2), f2: 560 / k ** ((i + 1) / 2), t: i * 0.05, dur: 0.12, gain: 0.17 });
     },
   },
 };

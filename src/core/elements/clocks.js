@@ -19,6 +19,7 @@ export default {
   list: 'clocks',
   defaults: { r: 3, back: 2.5, each: false, on: false },
   ghost: true,
+  cut: ({ cfg: c }) => ({ x: c.x, y: c.y, r: c.r }),
   check(d) {
     const c = { ...this.defaults, ...d };
     return Number.isFinite(c.x) && Number.isFinite(c.y) ? within(c, { r: [1, 10], back: [0.5, MEMORY - 1] }) : ['needs x and y'];
@@ -93,11 +94,16 @@ export default {
   },
   voices: {
     timeBack: (a) => {
-      for (let i = 0; i < 9; i++) tick(a, 0.02 + i * 0.085, i % 2 ? 2100 : 2600, 0.12);
+      for (let i = 0; i < 9; i++) tick(a, 0.02 + i * 0.085, i % 2 ? 2100 : 2600, 0.4);
       a.tone({ type: 'sawtooth', f: 90, f2: 720, dur: 0.85, a: 0.5, gain: 0.05 });
       a.noise({ f: 400, f2: 5200, q: 1.5, dur: 0.85, a: 0.7, gain: 0.12 });
     },
     timeGo: (a) => { a.tone({ type: 'sine', f: 1320, f2: 110, dur: 0.6, gain: 0.14 }); },
-    timeLit: (a) => { for (const i of [0, 1]) tick(a, i * 0.16, i ? 2100 : 2600, 0.2); },
+    timeLit: (a) => {
+      for (const i of [0, 1]) {
+        tick(a, i * 0.16, i ? 2100 : 2600, 0.6);
+        a.tone({ type: 'triangle', f: i ? 1050 : 1300, dur: 0.06, gain: 0.32, t: i * 0.16 });
+      }
+    },
   },
 };

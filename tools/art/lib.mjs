@@ -151,6 +151,7 @@ function through(a, b, c) {
  * lane guides, story ring) drawn from table.json and rules.json, then your foreground.
  *   style: { ink, accent, accent2, text, plate, font }
  *   marks: { <lamp id>: { dx, dy, size } moves the name of its shot or makes it smaller, { hide: true } leaves it out;
+ *            story: { size, hide } does that to the name on the story ring;
  *            free: [[x, y, r], ...] pictures that the story ring runs behind }
  */
 export function playfield({ table: T, rules, style: S, defs = [], back = [], front = [], marks = {} }) {
@@ -236,9 +237,10 @@ export function playfield({ table: T, rules, style: S, defs = [], back = [], fro
     out.push(`<mask id="ringFree">${k.rect(0, 0, T.width, T.length, { fill: '#fff' })}${free.map(([x, y, r]) => k.circle(x, y, r + 0.3, { fill: '#000' })).join('')}</mask>`);
     out.push(k.g({ mask: 'url(#ringFree)' }, [k.circle(cx, cy, ring.r, { fill: S.plate, opacity: 0.5 }), k.circle(cx, cy, ring.r, { fill: 'none', stroke: S.accent, strokeWidth: 0.3 }), k.circle(cx, cy, rad - 1.8, { fill: 'none', stroke: S.accent2, strokeWidth: 0.2, strokeDasharray: '0.5 0.5' })]));
     const name = rules.story.name.toUpperCase();
-    const ink = { fill: S.text, font, spacing: 0.12, stroke: S.plate, strokeWidth: 0.5, paintOrder: 'stroke' };
-    if (fin.y < cy - rad * 0.9) out.push(k.arcText('storyArc', cx, cy, ring.r + 1.35, name, { size: 1.25, mid: 270, under: true, ...ink }));
-    else if (!T.magnets.length) name.split(' ').forEach((word, i, all) => out.push(k.text(cx, cy + ((all.length - 1) / 2 - i) * 1.15, word, { size: 0.95, ...ink })));
+    const ink = { fill: S.text, font, spacing: 0.12, stroke: S.plate, strokeWidth: 0.5, strokeLinejoin: 'round', paintOrder: 'stroke' };
+    const { hide, size = 1.25 } = marks.story || {};
+    if (!hide && fin.y < cy - rad * 0.9) out.push(k.arcText('storyArc', cx, cy, ring.r + 1.35, name, { size, mid: 270, under: true, ...ink }));
+    else if (!hide && !T.magnets.length) name.split(' ').forEach((word, i, all) => out.push(k.text(cx, cy + ((all.length - 1) / 2 - i) * 1.15, word, { size: 0.95, ...ink })));
   }
   // shot names, from rules.json
   for (const s of Object.values(rules?.shots || {})) {

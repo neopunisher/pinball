@@ -127,13 +127,15 @@ export function bindSfx({ bus, audio, physics, game, layout }) {
     if (game.entry || (s.mode === 'ready' && !s.relaunch)) return 'wait';
     if (s.mode === 'over') return over ? 'over' : null;
     if (!/play|ready/.test(s.mode) || s.tilted) return null;
-    if (game.left > 1) return 'multi';
-    return game.story ? (game.story.timeLeft < 10 ? 'hurry' : 'chapter') : 'play';
+    if (game.story?.timeLeft < 10 && game.left < 2) return 'hurry';
+    const { wish } = audio.music;
+    return audio.music.has(wish) ? wish : game.left > 1 ? 'multi' : game.story ? 'chapter' : 'play';
   });
 
   // per-frame: rolling noise per ball, what hums, the plunger spring while it is pulled
   let lastPull = 0;
   on('frame', () => {
+    audio.music.pace = physics.pace;
     for (const b of physics.balls) {
       if (b.held) { audio.rollStop(b.id); continue; }
       const style = b.ride ? b.ride.style || 'ramp' : 'wood';

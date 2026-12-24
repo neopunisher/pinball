@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 
 /** What is wrong with a shape that should fit in [x0, x1, y0, y1, z0, z1]; '' if nothing. */
-export function faults(g, room, { closed = true } = {}) {
+export function faults(g, room, { closed = true, lit = true } = {}) {
   const p = g.attributes.position;
   const n = g.attributes.normal;
   const uv = g.attributes.uv;
   const at = (i) => (g.index ? g.index.getX(i) : i);
   const count = g.index ? g.index.count : p.count;
   const out = [];
-  for (const [name, a] of Object.entries({ position: p, normal: n, uv })) if (!a || a.array.some((v) => !Number.isFinite(v))) return `${name} is missing or not a number`;
+  for (const [name, a] of Object.entries({ position: p, ...(lit && { normal: n, uv }) })) if (!a || a.array.some((v) => !Number.isFinite(v))) return `${name} is missing or not a number`;
   g.computeBoundingBox();
   const { min, max } = g.boundingBox;
   const over = Math.max(room[0] - min.x, max.x - room[1], room[2] - min.y, max.y - room[3], room[4] - min.z, max.z - room[5]);
@@ -30,7 +30,7 @@ export function faults(g, room, { closed = true } = {}) {
     for (const [x, y] of [[e, f], [f, h], [h, e]]) { const k = x < y ? `${x},${y}` : `${y},${x}`; edges.set(k, (edges.get(k) || 0) + (x < y ? 1 : -1)); }
     if (area < 1e-7) continue;
     faces++;
-    if (t.some((v) => vn.fromBufferAttribute(n, v).dot(fn) < 0)) inside++;
+    if (lit && t.some((v) => vn.fromBufferAttribute(n, v).dot(fn) < 0)) inside++;
   }
   const open = [...edges.values()].filter((v) => v !== 0).length;
   if (inside) out.push(`${inside} of ${faces} faces are lit from the wrong side`);

@@ -21,11 +21,12 @@ export default {
         lamps.allOff();
       }
     });
-    const flourish = (dur, hz) => all.forEach((d, i) => api.after(i * 0.03, () => lamps.flash(d.id, dur, calm() ? 1e-6 : hz)));
-    api.on('bank:complete', () => flourish(0.8, 8));
-    api.on('lanes:complete', () => flourish(0.8, 8));
-    api.on('jackpot', () => flourish(1.6, 10));
-    api.on('game:start', () => { waving = false; flourish(1.2, 8); }); // the game has switched the waves off already
+    // bands of light run down the table. All lamps at once, many times a second, could harm people
+    const flourish = (dur) => all.forEach((d, i) => api.after(i * 0.02, () => lamps.flash(d.id, dur, calm() ? 1e-6 : 3, calm() ? 0 : d.y / 40)));
+    api.on('bank:complete', () => flourish(0.8));
+    api.on('lanes:complete', () => flourish(0.8));
+    api.on('jackpot', () => flourish(1.6));
+    api.on('game:start', () => { waving = false; flourish(1.2); }); // the game has switched the waves off already
     api.on('rollover', (e) => lamps.flash(e.def.lamp || e.def.id, 0.35));
     return () => { if (waving) lamps.allOff(); };
   },

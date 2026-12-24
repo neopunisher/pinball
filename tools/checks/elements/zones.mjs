@@ -107,6 +107,16 @@ export default async function zones(check, { bench, run }) {
     };
     const fly = Math.sqrt((2 * DOWN * 100) / (Math.PI ** 2 * 1.2));
     check(`hill: faster than ${f1(fly)} cm/s a ball takes off from it`, hop(fly * 0.9) < 0.01 && hop(fly * 1.8) > 0.4, `${hop(fly * 1.8).toFixed(1)} cm at ${f1(fly * 1.8)} cm/s`);
+    honest(check, { bench }, { zones: [{ id: 'z', kind: 'hill', x: 26, y: 60, r: 8, h: 2.8 }] }, { x: 26, y: 60, r: 8 });
+    {
+      const { ph } = on('hill', { h: 3.6 }, { ...LEVEL, playfield: { mu: 0 } });
+      const steep = (Math.PI * 3.6) / 20;
+      const b = ph.spawnBall(31, 60);
+      Object.assign(b, { z: b.r + 1.81, vz: -100 });
+      while (!b.vx) ph.substep(ph.h);
+      const want = (100 * (1 + ph.cfg.playfield.bounce) * steep) / (1 + steep * steep);
+      check('hill: a ball that drops on its flank goes off as fast as the slope can turn it', near(b.vx, want, 0.04), `${f1(b.vx)} cm/s, expected ${f1(want)}`);
+    }
     const crest = on('hill', { h: 1.2 });
     const b = crest.ph.spawnBall(26, 60);
     run(crest.ph, 1.2);
@@ -165,7 +175,7 @@ export default async function zones(check, { bench, run }) {
   }
 
   // --- what a table is told about a zone that cannot work
-  const says = (z, re) => { try { benchLayout({ zones: [{ id: 'z', ...z }] }); return !re; } catch (e) { return !!re && re.test(e.message); } };
+  const says = (z, re, beside = []) => { try { benchLayout({ zones: [{ id: 'z', ...z }, ...beside] }); return !re; } catch (e) { return !!re && re.test(e.message); } };
   const round = { x: 26, y: 60, r: 10 };
   check('it names what is wrong with a zone', [
     [{ kind: 'lava', ...round }, /kind must be one of/],
@@ -185,6 +195,9 @@ export default async function zones(check, { bench, run }) {
     [{ kind: 'hill', ...round, h: 3.8 }, null],
     [{ kind: 'hill', ...round, h: -0.7 }, null],
   ].every(([z, re]) => says(z, re)));
+  const hill = (x, r) => ({ kind: 'hill', x, y: 60, r, h: 2 });
+  const two = (x) => [{ id: 'b', ...hill(x, 7) }];
+  check('and that a ball comes to rest above two hills that run into each other', says(hill(20, 8), /come to rest above it and "b": .*at least 15\.0 cm/, two(30)) && says(hill(20, 8), null, two(35)));
   goodAdvice(check, 'zones', [6, 7.3, 8.1, 9.6, 11].flatMap((r) => [[{ kind: 'hill', r, h: 5 }, 'h', 'at most h ='], [{ kind: 'hill', r, h: -2 }, 'h', 'at least h =']]));
   anew(check, { bench }, 'zones', { kind: 'ice', ...round });
   heard(check, part, ['ice', 'belt', 'wind', 'mud', 'hill'].flatMap((kind) => ['enter', 'leave'].map((phase) => ['zone', { kind, phase }])));

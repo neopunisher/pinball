@@ -22,7 +22,7 @@ export function problems(sound) {
 }
 
 // The music steps back while one of these has something to say, and for a machine's own voices.
-const FANFARES = new Set(['start', 'modeStart', 'modeComplete', 'modeFail', 'jackpot', 'extraBall', 'multiball', 'knocker', 'gameOver', 'galleryClear']);
+const FANFARES = new Set(['start', 'modeStart', 'modeComplete', 'modeFail', 'jackpot', 'extraBall', 'multiball', 'knocker', 'gameOver', 'galleryClear', 'reelsReach', 'reelsWin', 'raceWin', 'chimeTune']);
 
 // What a ball rolls on. Its chain: a loop that runs as fast as the ball → a low-pass [Hz, more per cm/s, level] and bands
 // [Hz, more per cm/s, Q, level] → the place on the table, and as much of the cabinet as `body` says.

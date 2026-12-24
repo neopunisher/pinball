@@ -46,16 +46,16 @@ export default {
   sound: { shield: (e, play, pan) => play({ on: 'shieldOn', off: 'shieldOff', hit: 'shieldHit' }[e.phase], { pan: pan(e.x), gain: e.phase === 'hit' ? Math.min(1, e.speed / 250) : 0.7 }) },
   voices: {
     shieldOn: (a) => {
-      a.tone({ type: 'sawtooth', f: 90, f2: 360, dur: 0.22, gain: 0.08 });
-      a.noise({ f: 900, f2: 4200, q: 4, dur: 0.2, gain: 0.07 });
+      a.tone({ type: 'sawtooth', f: 160, f2: 640, dur: 0.22, gain: 0.13 });
+      a.noise({ f: 900, f2: 4200, q: 3, dur: 0.2, gain: 0.35 });
     },
     shieldOff: (a) => {
-      a.tone({ type: 'sawtooth', f: 340, f2: 70, dur: 0.3, gain: 0.07 });
-      a.noise({ f: 3600, f2: 500, q: 4, dur: 0.26, gain: 0.05 });
+      a.tone({ type: 'sawtooth', f: 560, f2: 120, dur: 0.3, gain: 0.12 });
+      a.noise({ f: 3600, f2: 500, q: 3, dur: 0.26, gain: 0.25 });
     },
     shieldHit: (a, { gain = 1 } = {}) => {
-      a.tone({ type: 'triangle', f: 620, f2: 240, dur: 0.2, gain: 0.16 * gain });
-      a.noise({ f: 5200, f2: 1500, q: 6, dur: 0.16, gain: 0.12 * gain });
+      a.tone({ type: 'triangle', f: 740, f2: 290, dur: 0.2, gain: 0.45 * gain });
+      a.noise({ f: 5200, f2: 1500, q: 3, dur: 0.16, gain: 0.55 * gain });
     },
   },
 };

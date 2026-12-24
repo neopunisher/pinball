@@ -1,0 +1,18 @@
+{
+  "tiltDeg": 6.7,
+  "saucer": {
+    "captureSpeed": 450
+  },
+  "flipper": {
+    "upSpeed": 38
+  },
+  "bumper": {
+    "kick": 165
+  },
+  "sling": {
+    "kick": 195
+  },
+  "nudge": {
+    "strength": 28
+  }
+}

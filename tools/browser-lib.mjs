@@ -7,7 +7,7 @@
 //   await s.shot('out.png');
 //   await s.close();
 import { spawn } from 'node:child_process';
-import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,21 +29,31 @@ async function findChrome() {
   throw new Error('Chrome was not found. Install it, or set CHROME_PATH to the program.');
 }
 
+const CACHE = 'pinball-vite-'; // and the number of the process
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+/** Throw away the caches (5 MB each) of runs that are over, also of those that were killed. */
+async function sweep() {
+  const over = (await readdir(tmpdir())).filter((name) => name.startsWith(CACHE) && !alive(+name.slice(CACHE.length)));
+  await Promise.all(over.map((name) => rm(join(tmpdir(), name), { recursive: true, force: true }).catch(() => {})));
+}
+
 /** A dev server of our own on a free port (never the one on 5173 that a person may be playing on). */
 export async function serve() {
-  const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.js'), logLevel: 'error', cacheDir: join(tmpdir(), `pinball-vite-${process.pid}`), server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } });
+  await sweep();
+  const cacheDir = join(tmpdir(), `${CACHE}${process.pid}`);
+  const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.js'), logLevel: 'error', cacheDir, server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } });
   await server.listen();
   return {
     url: `http://127.0.0.1:${server.httpServer.address().port}/`,
     /** Notice files that changed since the last page (nothing is watched). */
     fresh: () => server.moduleGraph.invalidateAll(),
-    close: () => server.close(),
+    close: async () => { await server.close(); await rm(cacheDir, { recursive: true, force: true }).catch(() => {}); },
   };
 }
 
 // Chrome lives on when the script that started it is killed, and goes on drawing. This shell starts it, and stops it as soon
-// as the pipe to the script breaks, for whatever reason.
-const LEASH = 'exec 3<&0; "$@" 3<&- & pid=$!; (cat <&3 >/dev/null; kill $pid 2>/dev/null) & wait $pid';
+// as the pipe to the script breaks, for whatever reason. Then it throws away the profile (60 MB, often in memory).
+const LEASH = 'dir=$1; shift; exec 3<&0; "$@" 3<&- & pid=$!; (cat <&3 >/dev/null; kill $pid 2>/dev/null) & wait $pid; for i in 1 2 3 4 5; do rm -rf "$dir" 2>/dev/null && break; sleep 0.3; done';
 
 async function chrome({ width, height, dpr }) {
   const bin = await findChrome();
@@ -52,7 +62,7 @@ async function chrome({ width, height, dpr }) {
   const card = process.env.CHROME_GL || (process.platform === 'darwin' ? 'metal' : 'swiftshader');
   const gl = [`--use-angle=${card}`, ...(process.platform === 'darwin' ? [] : ['--no-sandbox']), ...(card === 'swiftshader' ? ['--enable-unsafe-swiftshader'] : [])];
   const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, `--window-size=${width},${height}`, `--force-device-scale-factor=${dpr}`, '--ignore-gpu-blocklist', ...gl, '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-extensions', 'about:blank'];
-  const proc = process.platform === 'win32' ? spawn(bin, args, { stdio: 'ignore' }) : spawn('/bin/sh', ['-c', LEASH, 'sh', bin, ...args], { stdio: ['pipe', 'ignore', 'ignore'] });
+  const proc = process.platform === 'win32' ? spawn(bin, args, { stdio: 'ignore' }) : spawn('/bin/sh', ['-c', LEASH, 'sh', dir, bin, ...args], { stdio: ['pipe', 'ignore', 'ignore'] });
   const kill = async () => {
     const gone = new Promise((ok) => { if (proc.exitCode !== null || proc.signalCode) ok(); else proc.once('exit', ok); });
     if (proc.stdin) proc.stdin.end(); else proc.kill('SIGTERM');
@@ -89,6 +99,7 @@ export async function open(machine = '', { width = 900, height = 1100, dpr = 1, 
   };
   const send = (method, params = {}) => new Promise((ok, fail) => { const id = ++n; waiting.set(id, { ok, fail }); ws.send(JSON.stringify({ id, method, params })); });
   await Promise.all(['Page.enable', 'Runtime.enable', 'Log.enable'].map((m) => send(m)));
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: "window.__lost = 0; addEventListener('webglcontextlost', () => window.__lost++, true);" });
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: dpr, mobile });
   if (mobile) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 
@@ -98,6 +109,8 @@ export async function open(machine = '', { width = 900, height = 1100, dpr = 1, 
     url: base,
     send,
     errors: () => logs.filter((l) => l.level === 'error').map((l) => l.text),
+    /** How often this page has lost the graphics card, because its driver started anew. */
+    lost: () => s.eval('return window.__lost'),
     /** Run JavaScript in the page and return its (JSON) value. `await` works. */
     async eval(code) {
       const r = await send('Runtime.evaluate', { expression: `(async () => { ${/\breturn\b|;/.test(code) ? code : `return (${code})`} })()`, awaitPromise: true, returnByValue: true });

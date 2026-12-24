@@ -469,6 +469,8 @@ export class Music {
   constructor(engine) {
     this.e = engine;
     this.look = () => null;
+    this.wish = null; // the scene that a plugin wants
+    this.pace = 1; // how fast time runs on the table
     this.made = new Map(); // sounds of the band that are ready to be played
     this.quiet = 0; // when the last fanfare is over
     this.set(null);
@@ -508,6 +510,10 @@ export class Music {
       }
     }, 60);
     this.timer.unref?.();
+  }
+  /** The scene to play while a ball is played, whatever the game is up to. null: the one that fits it again. */
+  want(scene) {
+    this.wish = SCENES.includes(scene) ? scene : null;
   }
   has(scene) {
     return !!this.song?.play[scene] && !!this.e.musicVolume;
@@ -681,10 +687,10 @@ export class Music {
   next(scene, audible) {
     const { song } = this;
     const bar = this.pos % song.beats;
-    this.beat = 60 / song.bpm / (this.hurry ? HURRY : 1);
+    this.beat = 60 / song.bpm / (this.hurry ? HURRY : 1) / Math.max(0.5, Math.min(1.5, this.pace)); // in slow motion it drags as well
     if (scene !== this.scene && this.turn == null && (scene || this.scene !== 'over')) {
       if (!scene) { this.close(audible); return; }
-      this.turn = bar ? song.beats - bar : Math.ceil(song.beats / 2); // to the bar line, or half a bar if that has just been passed
+      this.turn = bar ? song.beats - bar : song.beats % 2 ? song.beats : song.beats / 2; // to the bar line; if that has just been passed, half a bar, or in a waltz a whole one
     }
     if (this.turn === 0) {
       this.turn = null;

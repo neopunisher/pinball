@@ -74,7 +74,7 @@ export default {
           api.fx.burst(ev.x, ev.y, { color: '#ff7a5a', count: 30, speed: 90 });
         });
       }
-      api.state.saveUntil = Math.max(api.state.saveUntil, game.t + 18); // grace period while they spread out
+      api.state.saveUntil = Math.max(api.state.saveUntil, game.t + 10); // grace period while they spread out
     });
     api.on('ramp', (ev) => {
       if (ev.phase !== 'exit' || jackpots < 0 || game.state.tilted) return;

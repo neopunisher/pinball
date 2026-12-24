@@ -1,0 +1,23 @@
+{
+  "tiltDeg": 7.8,
+  "spinner": {
+    "drag": 3,
+    "gain": 0.12
+  },
+  "saucer": {
+    "captureSpeed": 420
+  },
+  "flipper": {
+    "upSpeed": 39,
+    "upAccel": 4200
+  },
+  "bumper": {
+    "kick": 200
+  },
+  "sling": {
+    "kick": 200
+  },
+  "nudge": {
+    "strength": 30
+  }
+}

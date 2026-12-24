@@ -35,6 +35,24 @@ export default async function lasers(check, { bench, run }) {
     check('the ball throws it back like the round mirror that it is', worst < 0.01, `at most ${worst.toFixed(4)}° off`);
   }
   {
+    // glass is a lens: `off` cm beside its middle the beam is bent by 2 (asin(off / r) - asin(off / (1.5 r))), towards the middle
+    let worst = 0;
+    const told = [];
+    for (const [of, index] of [['glass', 1.5], ['ice', 1.31], ['bubble', 1]]) {
+      for (const off of [-1.1, -0.5, 0, 0.9]) {
+        const w = at({}, { walls: box });
+        w.ph.spawnBall(30, 60 - off).of = of;
+        const p = beam(w);
+        const [a, b] = p.slice(-2);
+        const s = Math.abs(off) / 1.35;
+        const want = -Math.sign(off) * 2 * deg(Math.asin(s) - Math.asin(s / index));
+        worst = Math.max(worst, Math.abs(deg(Math.atan2(b[1] - a[1], b[0] - a[0])) - want), Math.abs(b[0] - 45), Math.abs(Math.hypot(p[2][0] - 30, p[2][1] - 60 + off) - 1.35));
+        told.push(w.log.filter((e) => e.n === 'laser').map((e) => e.phase).join());
+      }
+    }
+    check('a ball of glass, ice or a bubble bends it like a lens, and lets it through', worst < 0.001 && told.every((t) => t === 'cut'), `at most ${worst.toExponential(0)} off`);
+  }
+  {
     const w = at({}, { walls: [...box, { id: 'm', mat: 'mirror', pts: [[30, 50], [40, 70]] }] });
     const p = beam(w);
     const got = deg(Math.atan2(p[2][1] - p[1][1], p[2][0] - p[1][0]));
@@ -68,6 +86,21 @@ export default async function lasers(check, { bench, run }) {
     w.ph.spawnBall(10, 70);
     run(w.ph, 0.1);
     check('off, it is dark', w.ph.parts.get('l').path.length === 1 && !w.count('laser'));
+  }
+  {
+    const w = at({ angleDeg: 170, aims: [{ id: 'gem', x: 26, y: 76 }] });
+    const l = w.ph.parts.get('l');
+    const after = (how, sec = 0.7) => { w.ph.setPart('l', true, how); run(w.ph, sec); return ((deg(l.a) % 360) + 360) % 360; };
+    const half = after({ angle: -170 }, 0.3);
+    run(w.ph, 0.4);
+    const there = after({});
+    w.ph.setPart('l', true, { turn: 30 });
+    const twice = after({ turn: 30 });
+    const gem = after({ to: 'gem' });
+    check('it turns where the rules want it, the shorter way round', Math.abs(half - 180) < 1.5 && Math.abs(there - 190) < 0.01 && Math.abs(twice - 250) < 0.01 && Math.abs(gem - 45) < 0.01 && w.count('laser') === 1 && Math.abs(after({ to: [10, 90] }) - 90) < 0.01, [half, there, twice, gem].map((a) => a.toFixed(1)).join('°, ') + '°');
+    w.ph.fresh();
+    run(w.ph, 0.05);
+    check('and with a new ball it points again where the table says', Math.abs(deg(l.a) - 170) < 0.01, `${deg(l.a).toFixed(1)}°`);
   }
   {
     const w = at({ aims: [{ id: 'gem', x: 26, y: 70 }] });

@@ -1,0 +1,20 @@
+{
+  "tiltDeg": 6.8,
+  "bumper": {
+    "kick": 195
+  },
+  "sling": {
+    "kick": 205
+  },
+  "matter": {
+    "star": {
+      "density": 1.1,
+      "weight": 1,
+      "bounce": 1,
+      "grip": 1
+    },
+    "glass": {
+      "density": 0.75
+    }
+  }
+}

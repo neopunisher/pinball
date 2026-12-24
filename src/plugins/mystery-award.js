@@ -1,8 +1,8 @@
 // Special feature: MYSTERY saucer. When the saucer isn't locking a ball, it spins a
 // little prize wheel on the backbox and awards one of several things.
 const AWARDS = [
-  { name: '50,000 POINTS', w: 4, run: (api) => api.score.add(50000, 'mystery') },
-  { name: 'BONUS +10,000', w: 3, run: (api) => api.score.bonus(10000) },
+  { name: '25,000 POINTS', w: 4, run: (api) => api.score.add(25000, 'mystery') },
+  { name: 'BONUS +5,000', w: 3, run: (api) => api.score.bonus(5000) },
   { name: 'BALL SAVE 20s', w: 3, run: (api) => { api.state.saveUntil = Math.max(api.state.saveUntil, api.game.t + 20); } },
   { name: '2x SCORING 20s', w: 2, run: (api) => { api.state.doubleUntil = api.game.t + 20; } },
   { name: 'LIGHT LOCK', w: 2, run: (api) => api.emit('bank:complete', { bank: 'mystery' }) },

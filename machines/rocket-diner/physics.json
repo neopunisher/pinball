@@ -1,7 +1,7 @@
 {
   "tiltDeg": 6.9,
   "saucer": {
-    "captureSpeed": 300
+    "captureSpeed": 450
   },
   "flipper": {
     "upSpeed": 39,

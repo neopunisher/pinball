@@ -1,0 +1,272 @@
+{
+  "howTo": [
+    "Hit THE SWITCH: gravity turns over.",
+    "Up there, hits fill a pot. Switch pays.",
+    "MASS x4 opens the gates: small or big.",
+    "5 experiments, then GRAVITY QUITS."
+  ],
+  "game": {
+    "balls": 3,
+    "replay": 480000,
+    "laneChange": false
+  },
+  "shots": {
+    "switch": {
+      "on": "kicker",
+      "id": "switch",
+      "lamp": "shotSwitch",
+      "name": "THE SWITCH"
+    },
+    "left": {
+      "on": "portal",
+      "id": "doorL",
+      "phase": "in",
+      "lamp": "shotLaneL",
+      "name": "THE BLUE DOOR"
+    },
+    "right": {
+      "on": "portal",
+      "id": "doorR",
+      "phase": "in",
+      "lamp": "shotLaneR",
+      "name": "THE ORANGE DOOR"
+    },
+    "spin": {
+      "on": "spinner",
+      "name": "SPIN IT"
+    },
+    "time": {
+      "on": "drop",
+      "lamp": "shotTime",
+      "name": "TIME"
+    },
+    "bumper": {
+      "on": "bumper",
+      "name": "ATOMS"
+    },
+    "mouse": {
+      "on": "hole",
+      "lamp": "shotMouse",
+      "name": "THE MOUSE HOLE"
+    },
+    "mass": {
+      "on": "standup",
+      "lamp": "shotMass",
+      "name": "MASS"
+    }
+  },
+  "story": {
+    "name": "Five Experiments",
+    "description": "Hit three weights to light an experiment, then hit the switch.",
+    "start": "switch",
+    "qualify": {
+      "shot": [
+        "mass",
+        "time"
+      ],
+      "count": 3,
+      "say": "EXPERIMENT IS LIT"
+    },
+    "chapters": [
+      {
+        "id": "apples",
+        "name": "APPLES FALL UP",
+        "lamp": "ch1",
+        "image": "art/chapters/apples.svg",
+        "intro": [
+          "WHAT GOES DOWN",
+          "MUST COME UP"
+        ],
+        "time": 60,
+        "shotScore": 5000,
+        "award": 40000,
+        "goals": [
+          {
+            "shot": "time",
+            "count": 3,
+            "say": "SPELL TIME UP THERE"
+          }
+        ]
+      },
+      {
+        "id": "heavy",
+        "name": "HEAVY HOMEWORK",
+        "lamp": "ch2",
+        "image": "art/chapters/heavy.svg",
+        "intro": [
+          "A BALL AS HEAVY AS A STAR"
+        ],
+        "time": 50,
+        "shotScore": 6000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": "mass",
+            "count": 3,
+            "say": "HIT THREE WEIGHTS"
+          }
+        ],
+        "onStart": [
+          {
+            "ball": {
+              "of": "star"
+            },
+            "sec": 1
+          }
+        ]
+      },
+      {
+        "id": "bubble",
+        "name": "SOAP BUBBLE",
+        "lamp": "ch3",
+        "image": "art/chapters/bubble.svg",
+        "intro": [
+          "HANDLE WITH CARE"
+        ],
+        "time": 50,
+        "shotScore": 1000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": "spin",
+            "count": 10,
+            "say": "SPIN THE WHEELS"
+          }
+        ],
+        "onStart": [
+          {
+            "ball": {
+              "of": "bubble",
+              "size": 1.3
+            },
+            "sec": 1
+          }
+        ]
+      },
+      {
+        "id": "sideways",
+        "name": "WHICH WAY IS DOWN",
+        "lamp": "ch4",
+        "image": "art/chapters/sideways.svg",
+        "intro": [
+          "HOLD ON"
+        ],
+        "time": 50,
+        "shotScore": 5000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": [
+              "left",
+              "right"
+            ],
+            "count": 2,
+            "say": "THROUGH TWO DOORS"
+          }
+        ],
+        "every": {
+          "sec": 5,
+          "do": [
+            [
+              {
+                "gravity": {
+                  "turn": 28
+                },
+                "sec": 1.5
+              }
+            ],
+            [
+              {
+                "gravity": {
+                  "turn": -28
+                },
+                "sec": 1.5
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "id": "small",
+        "name": "THE MOUSE HOLE",
+        "lamp": "ch5",
+        "image": "art/chapters/small.svg",
+        "intro": [
+          "SMALL ENOUGH",
+          "FOR A MOUSE HOLE"
+        ],
+        "time": 60,
+        "shotScore": 20000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": "mouse",
+            "count": 1,
+            "say": "FIND THE MOUSE HOLE"
+          }
+        ],
+        "onStart": [
+          {
+            "ball": {
+              "size": 0.55
+            },
+            "sec": 1
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "chaos",
+      "name": "GRAVITY QUITS",
+      "lamp": "finale",
+      "image": "art/chapters/chaos.svg",
+      "intro": [
+        "HOLD ON TO SOMETHING",
+        "LIT SHOTS ARE JACKPOTS"
+      ],
+      "time": 45,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "switch",
+          "mass",
+          "time",
+          "left",
+          "right"
+        ],
+        "value": 4000,
+        "step": 500
+      },
+      "onStart": [
+        {
+          "ballSave": 10
+        }
+      ],
+      "every": {
+        "sec": 9,
+        "do": [
+          [
+            {
+              "gravity": {
+                "pull": -1
+              },
+              "sec": 1
+            },
+            {
+              "quake": 0.6
+            }
+          ],
+          [
+            {
+              "gravity": {},
+              "sec": 1
+            },
+            {
+              "quake": 1
+            }
+          ]
+        ]
+      }
+    }
+  }
+}

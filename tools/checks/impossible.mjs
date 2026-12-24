@@ -40,6 +40,19 @@ export default async function impossible(check) {
     check('a ball too big for a gap squeezes through and never sticks', through === 12 && slowest < 12, say({ through, slowest }));
   }
   {
+    // between two walls 1.7 cm apart, where a small ball fits in
+    const { ph } = world(sloped({ walls: [bar('l', [25.15, 70], [25.15, 30]), bar('r', [26.85, 70], [26.85, 30]), bar('floor', [24, 30], [28, 30])] }));
+    const b = ph.spawnBall(26, 50);
+    ph.change(b, { size: 0.5 }, 0);
+    run(ph, 1);
+    ph.change(b, { size: 1.5 }, 0.05);
+    run(ph, 4);
+    const kept = Math.abs(b.x - 26) < 0.5 && b.r < 0.95;
+    Object.assign(b, { x: 40, y: 60 });
+    run(ph, 0.8);
+    check('a small ball that grows where there is no room waits until there is', kept && Math.abs(b.r - 1.5 * ph.r) < 1e-9, say({ r: b.r }));
+  }
+  {
     // on the tips of the flippers there is no way through for a giant
     const lie = (hold) => {
       const { ph } = world(benchLayout({}));
@@ -53,6 +66,20 @@ export default async function impossible(check) {
     };
     const [left, flipped] = [lie(false), lie(true)];
     check('a giant that lies on the flippers can be flipped up again, and slips through after a while if nobody does', left.on && left.gone && flipped.on && !flipped.gone, JSON.stringify([left, flipped]));
+  }
+  {
+    // a small ball rolls down a wall, and a target stands 1 cm in front of it: an ordinary ball rolls over its upper edge
+    const nook = (size) => {
+      const { ph } = world(sloped({ walls: [bar('w', [30, 40], [30, 80])], standups: [{ id: 't', a: [29, 45], b: [29, 50] }] }));
+      const b = ph.spawnBall(29.2, 56);
+      ph.change(b, { size }, 0);
+      let most = 0;
+      let still = 0;
+      run(ph, 6, () => { still = Math.hypot(b.vx, b.vy) < 2 ? still + 1 / 60 : 0; most = Math.max(most, still); return b.y > 40; });
+      return { size, lies: +most.toFixed(1), gone: b.y <= 40 };
+    };
+    const all = [0.5, 0.68, 1].map(nook);
+    check('a small ball that comes to lie in a nook too narrow for an ordinary one is on its way again soon', all.every((n) => n.gone && n.lies < 2.2) && all[0].lies > 1, JSON.stringify(all));
   }
   {
     const L = sloped({ holes: [{ id: 'h', x: 26, y: 50, r: 2, delay: 0.1 }] });

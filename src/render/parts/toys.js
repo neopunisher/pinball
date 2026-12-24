@@ -14,11 +14,13 @@
 //   sphere  size [radius], or [wide, deep, high] as radii
 //   torus   size [radius, thick]: a ring that faces the player
 //   turned  outline [[radius, height, rounding?], ...] from bottom to top, as on a lathe. size stretches it
-//   plate   points [[x, y], ...] cut from a sheet, size [thick]. It lies flat; rot [1.57, 0, 0] stands it up to face the player
+//   plate   points [[x, y], ...] cut from a sheet, size [thick]. It lies flat; rot [1.57, 0, 0] stands it up to face the player.
+//           More than 24 points are taken for a curve: its edges are rounded, its corners stay
 //   rod     points [[x, y, z], ...], size [radius]: a wire, a stalk, a straw
 //   spring  size [radius, wire, high, turns]
 //   rock    size [wide, deep, high], and a seed
 //   screw   size [radius]: holds the base down, like all the others on the table
+//   flame   size [radius, high]: it burns upwards, or wherever rot turns it. kind ("wood", "gas", "candle", "jet", "steam", "smoke"), light, embers: see ../flames.js
 // Whatever its shape, a piece may have
 //   round    how far its edges and corners are rounded     color, fade   its colour, and another one it takes on towards its foot
 //   grooves  { n, deep, from?, to? }: flutes and folds in anything round, between two heights if you like
@@ -35,6 +37,7 @@ import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.j
 import { box, displace, merge, outline, place, plate, rock, rod, seenFrom, spring, turned } from '../detail.js';
 import { emblem, label } from '../draw.js';
 import { TILE, noise3 } from '../pbr.js';
+import { torch } from '../flames.js';
 
 const TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -60,14 +63,18 @@ function inCm(g, around, high) {
   return g;
 }
 
-const SHAPES = {
-  box: ([w, d = w, h = w], p) => box(w, h, d, p.round, p.rough ? 1 : 2),
+export const SHAPES = {
+  __proto__: null, // so that only these answer to a name
+  box: ([w, d = w, h = w], p) => box(w, h, d, p.round, p.rough || Math.min(w, d, h) < 0.25 ? 1 : 2), // nobody sees how round the edges of a thin strip are
   cyl: ([r, top = r, h = 1], p) => lathe([[0, -h / 2], [r, -h / 2], [top, h / 2], [0, h / 2]], p),
   cone: ([r, h = 1], p) => lathe([[0, -h / 2], [r, -h / 2], [r * 0.08, h / 2], [0, h / 2]], p),
-  sphere: ([x, y = x, z = x]) => { const r = Math.max(x, y, z); const n = sides(r); return inCm(new THREE.SphereGeometry(r, n, Math.round(n / 2)), TAU * r, Math.PI * r).scale(x / r, z / r, y / r); },
+  sphere: ([x, y = x, z = x]) => { const r = Math.max(x, y, z); const n = Math.min(sides(r), Math.round(4 + 19 * Math.sqrt(r))); return inCm(new THREE.SphereGeometry(r, n, Math.round(n / 2)), TAU * r, Math.PI * r).scale(x / r, z / r, y / r); },
   torus: ([r, thick = 0.2]) => inCm(new THREE.TorusGeometry(r, thick, clamp(sides(thick), 6, 14), sides(r + thick)), TAU * r, TAU * thick),
   turned: ([x, y = x, z = 1], p) => lathe(p.outline, p).scale(x, z, y),
-  plate: ([thick], { points, round = 0.08, rough }) => plate(outline(points, round), thick, { round: Math.min(round * 0.8, thick * 0.45), steps: rough ? 1 : 2, seg: clamp(Math.round(round * 20), 2, 6) }).translate(0, -thick / 2, 0),
+  plate: ([thick], { points, round = 0.08, rough }) => {
+    const corner = points.length > 24 ? 0 : round; // so many points draw a curve, which has no corners
+    return plate(outline(points, corner), thick, { round: Math.min(round * 0.8, thick * 0.45), steps: rough ? 1 : 2, seg: clamp(Math.round(round * 20), 2, 6) }).translate(0, -thick / 2, 0);
+  },
   rod: ([r], p) => rod(p.points.map(xyz), r, { bend: p.round, seg: clamp(sides(r), 6, 14) }),
   spring: ([r, wire, h, turns]) => spring(r, wire, h, turns),
   rock: ([w, d = w, h = w], p) => rock(w, h, d, p.seed),
@@ -99,9 +106,10 @@ function slice(g, every) {
 }
 
 /** Give a shape vertices in between and move them all: a wavy rim, dents, and the finish's own depth. */
-function knead(g, p) {
+export function knead(g, p) {
   const { wave, rough = 0, deep = 0, finish = 'cast', grain = 1, seed = 1 } = p;
-  g = g.userData.ring ? slice(g, step(p)) : new TessellateModifier(0.45, 16).modify(g);
+  g.computeBoundingSphere();
+  g = g.userData.ring ? slice(g, step(p)) : new TessellateModifier(Math.max(0.45, g.boundingSphere.radius / 20), 16).modify(g); // a mountain more coarsely, or it would use up the triangles of a whole table
   if (wave || rough) {
     const at = g.attributes.position;
     const v = new THREE.Vector3();
@@ -133,7 +141,7 @@ function drawing(view, marks, finish, [x, y, w, h]) {
 }
 
 /** How dark every vertex is: hollows and dents catch less light. */
-function shades(g, { grooves: cut, rough }) {
+export function shades(g, { grooves: cut, rough }) {
   const p = g.attributes.position;
   return Float32Array.from({ length: p.count }, (_, i) => {
     const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
@@ -142,7 +150,7 @@ function shades(g, { grooves: cut, rough }) {
   });
 }
 /** The colour of every vertex: `foot` below, `top` above, times its shade. */
-function tint(g, top, foot, shade) {
+export function tint(g, top, foot, shade) {
   const p = g.attributes.position;
   g.computeBoundingBox();
   const { min, max } = g.boundingBox;
@@ -159,6 +167,7 @@ function pile(view, pieces, piles = new Map(), to = new THREE.Matrix4()) {
     const own = place([at[0], at[2], -at[1]], [rot[0] || 0, rot[2] || 0, -(rot[1] || 0)]);
     const n = clamp(one.around || 1, 1, 72);
     const spots = Array.from({ length: n }, (_, i) => new THREE.Matrix4().makeRotationY((i * TAU) / n).multiply(own));
+    if (one.shape === 'flame') continue; // see build()
     if (one.shape === 'screw') {
       for (const m of spots) { const p = new THREE.Vector3(); const q = new THREE.Quaternion(); m.premultiply(to).decompose(p, q, new THREE.Vector3()); view.fasten('screw', p, [].concat(one.size ?? 0.26)[0], q); }
       continue;
@@ -203,6 +212,9 @@ function meshes(piles) {
   });
 }
 
+/** A figure made of such pieces, standing on 0, 0, 0, for a part that wears one. */
+export const figure = (view, parts) => { const g = new THREE.Group(); g.add(...meshes(pile(view, parts))); return g; };
+
 export default {
   build(view, root) {
     const still = new Map();
@@ -215,6 +227,7 @@ export default {
       const key = JSON.stringify(def.parts);
       if (!figures.has(key)) figures.set(key, meshes(pile(view, def.parts)));
       for (const m of figures.get(key)) g.add(m.clone());
+      for (const p of [...(def.base || []), ...(def.parts || [])]) if (p.shape === 'flame') g.add(torch(view, p));
       root.add(g);
       view.dyn.toys.push({ g, def, phys: view.physics.toys.find((x) => x.def.id === def.id) });
     }

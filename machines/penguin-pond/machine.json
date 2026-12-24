@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "penguin-pond",
+  "name": "Penguin Pond",
+  "version": "1.0.0",
+  "order": 90,
+  "theme": "kids",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "A frozen pond in the morning sun, for small children and tired grown-ups. Five balls, a ski jump over the chicks, a snowman that grows, and a penguin that waddles about with its family.",
+  "plugins": [
+    "plugins/pond.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

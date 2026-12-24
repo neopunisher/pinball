@@ -1,6 +1,6 @@
 // Shooting gallery: a row of figures that a motor carries to and fro along a slot in the playfield. They are light and stand
 // on hinges: a ball knocks one over and loses little speed, and one that lies down is out of the way.
-//   { id, a: [x, y], b: [x, y], count: 4, w: 2.6, speed: 8, figure: 'duck' | 'bottle' | 'target', points: 300, back: 15 }
+//   { id, a: [x, y], b: [x, y], count: 4, w: 2.6, speed: 8, figure: 'duck' | 'chick' | 'fish' | 'bottle' | 'target', points: 300, back: 15 }
 //     a, b: the ends of the slot. The figures stand along it and look down the table, so it has to run more or less across.
 //     w: width of a figure. speed: cm/s (0 = they stand still, in the middle of the slot). points: for each; the last one of the row pays as much again as all of them together.
 //     back: seconds until one stands up again, but not under a ball. When all are down they stand up together after a moment,
@@ -13,6 +13,7 @@ import { above } from './captives.js';
 export const HIGH = 3.5; // cm: how tall they are
 export const DEPTH = 1.4; // and how thick
 const MASS = 1 / 3; // of a figure, in balls
+export const FIGURES = ['duck', 'chick', 'fish', 'bottle', 'target'];
 const FALL = 0.12; // s to fall over by itself: a ball lays it flat as fast as it goes,
 const RISE = 0.25; // to stand up,
 const TURN = 0.4; // and to turn round at the end of the slot
@@ -56,7 +57,7 @@ export default {
     if (!(c.w >= 1.6 && c.w <= 6)) err.push('w must be between 1.6 and 6');
     if (!(c.speed >= 0)) err.push('speed must be 0 or more');
     if (!(c.back >= 0)) err.push('back must be 0 or more');
-    if (!['duck', 'bottle', 'target'].includes(c.figure)) err.push(`figure "${c.figure}" is not known: use "duck", "bottle" or "target"`);
+    if (!FIGURES.includes(c.figure)) err.push(`figure "${c.figure}" is not known: use ${FIGURES.map((f) => `"${f}"`).join(', ')}`);
     if (Math.abs(c.b[1] - c.a[1]) > Math.abs(c.b[0] - c.a[0])) err.push('its slot is too steep, the figures would stand one behind the other: let it run across the table');
     if ([c.a, c.b].some(([x, y]) => x < 0 || x > L.width || y < 0 || y > L.length)) err.push('its slot ends off the table');
     const { len, need } = row(c);
@@ -145,8 +146,8 @@ export default {
     },
     // the fairground bell for a full row
     galleryClear: (a) => {
-      for (let i = 0; i < 6; i++) a.bell({ f: 1245, gain: 0.1, dur: 0.5, t: 0.14 + i * 0.085, ratios: [1, 2.4, 3.9, 5.6] });
-      a.ring({ f: a.note(7, 1), gain: 0.07, dur: 0.9, t: 0.68 });
+      for (let i = 0; i < 6; i++) a.bell({ f: a.chord(4, 1), gain: 0.08, dur: 0.5, t: 0.14 + i * 0.085, ratios: [1, 2.4, 3.9, 5.6] });
+      a.ring({ f: a.chord(6, 1), gain: 0.05, dur: 0.9, t: 0.68 });
     },
   },
   score: {

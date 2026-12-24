@@ -9,9 +9,6 @@
   "sling": {
     "kick": 215
   },
-  "nudge": {
-    "calm": 3
-  },
   "magnet": {
     "strength": 3300,
     "hold": 1.6,

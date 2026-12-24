@@ -1,35 +1,36 @@
-// Moving obstacles: a striped post with a rubber ring and a lamp in its cap. It rides in a slot with steel edges, or hangs
-// from an arm that swings about a post, high enough for a ball to roll through under it.
+// Moving obstacles: a striped post with a rubber ring and a lamp in its cap, or a figure of the table's own. It rides in a slot
+// with steel edges, or hangs from an arm that swings about a post, high enough for a ball to roll through under it.
 import * as THREE from 'three';
 import { HUB, POST, TALL } from '../../core/elements/movers.js';
 import { HARDWARE, disc, merge, place, plate, seenFrom, sweep, turned } from '../detail.js';
 import { band, emblem, rays } from '../draw.js';
+import { figure } from '../parts/toys.js';
 import { mesh, printed } from './bowls.js';
 
 const TAU = Math.PI * 2;
 const ARM = HUB - 0.28; // cm: the underside of the arm. A ball on the playfield is 2.7 cm high
 const DECK = TALL - 0.6; // the cap sits on this
 const GAP = 0.28; // half as wide as the slot
+const ENDS = Array.from({ length: 7 }, (_, k) => ((k - 3) * Math.PI) / 8); // the slot ends in a half circle: its points between the straight sides
 
 /** Points all round a line of [x, y] points, w cm away from it, anticlockwise. */
 function around(line, w) {
   const n = line.length - 1;
   const way = line.map((_, i) => { const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(n, i + 1)]]; return Math.atan2(b[1] - a[1], b[0] - a[0]); });
   const at = (i, turn) => [line[i][0] + w * Math.cos(way[i] + turn), line[i][1] + w * Math.sin(way[i] + turn)];
-  const end = [-2, -1, 0, 1, 2].map((k) => (k * Math.PI) / 6);
-  return [...line.map((_, i) => at(i, -Math.PI / 2)), ...end.map((t) => at(n, t)), ...line.map((_, i) => at(n - i, Math.PI / 2)), ...end.map((t) => at(0, Math.PI + t))];
+  return [...line.map((_, i) => at(i, -Math.PI / 2)), ...ENDS.map((t) => at(n, t)), ...line.map((_, i) => at(n - i, Math.PI / 2)), ...ENDS.map((t) => at(0, Math.PI + t))];
 }
 
 /** The slot it rides in: black, between two steel rails. */
 function slot(view, it) {
-  const n = it.cfg.path.length === 2 ? 2 : Math.ceil(it.path.length / 1.2);
+  const n = it.cfg.path.length === 2 ? 2 : Math.ceil(it.path.length / 0.9);
   const line = Array.from({ length: n + 1 }, (_, i) => { const p = it.path.at((it.path.length * i) / n); return [p.x, p.y]; });
   const wide = 0.27;
   const steel = view.stock('rail', 'chrome');
   view.still(sweep([[-wide, 0], [wide, 0], [wide, 0.07], [-wide, 0.07]], around(line, GAP + wide).map(([x, y]) => view.P(x, y)), { round: 0.05, steps: 1, closed: true }), steel, null, null, false);
   view.still(new THREE.ShapeGeometry(new THREE.Shape(around(line, GAP + 0.05).map(([x, y]) => new THREE.Vector2(x, y)))).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#050507' }), view.P(0, 0, 0.02), null, false);
   const rail = around(line, GAP + wide);
-  for (const i of [0, Math.floor(n / 2), n]) for (const k of [i, 2 * n + 6 - i]) view.fasten('screw', view.P(...rail[k], 0.05), 0.14);
+  for (const i of [0, Math.floor(n / 2), n]) for (const k of [i, 2 * n + 1 + ENDS.length - i]) view.fasten('screw', view.P(...rail[k], 0.05), 0.14);
 }
 
 /** What rides or hangs: stripes on the post, the machine's emblem on the lamp. */
@@ -93,14 +94,43 @@ function arm(view, len) {
   ]), view.mat({ color: view.skin.palette.accent2, roughness: 0.42, clearcoat: 0.4 }, {}, 'plastic'));
 }
 
+/** How a figure goes: it waddles and looks where it is going, or it drifts along above the wood, up and down. */
+function go(it, n, k, since, dt, t) {
+  const f = n.body;
+  const dx = it.x - n.x;
+  const dy = it.y - n.y;
+  const far = Math.hypot(dx, dy);
+  const pace = dt > 0 && far < 5 ? far / dt : 0; // cm/s
+  n.x = it.x;
+  n.y = it.y;
+  const drift = it.cfg.gait === 'drift';
+  n.trip += pace * dt;
+  n.busy += ((pace > 0.5 ? 1 : 0) - n.busy) * Math.min(1, dt * 6);
+  if (!drift && pace > 0.5) n.way = Math.atan2(dx, -dy);
+  if (n.busy < 0.05) n.way = 0; // it stands and looks at the player
+  const turn = Math.atan2(Math.sin(n.way - f.rotation.y), Math.cos(n.way - f.rotation.y));
+  const rock = k * Math.cos(since * 24) * 0.4;
+  f.rotation.y += turn * Math.min(1, dt * 7);
+  f.rotation.x = -rock;
+  if (drift) {
+    n.lean += ((dt > 0 ? dx / dt : 0) * -0.012 - n.lean) * Math.min(1, dt * 4); // it trails behind
+    f.rotation.z = n.lean + Math.sin(t * 1.3) * 0.05;
+    f.position.y = 0.55 + Math.sin(t * 2.1) * 0.3;
+  } else {
+    f.rotation.z = Math.sin((n.trip / it.cfg.r) * 1.6) * 0.13 * n.busy;
+    f.position.y = Math.abs(Math.sin((n.trip / it.cfg.r) * 1.6)) * 0.12 * it.cfg.r * n.busy + Math.abs(rock) * it.cfg.r * 0.4;
+  }
+}
+
 export default {
   build(view, it, root) {
     const c = it.cfg;
-    const n = bob(view, c);
+    const n = c.parts ? { body: figure(view, c.parts), x: it.x, y: it.y, trip: 0, busy: 0, way: 0, lean: 0 } : bob(view, c);
+    if (c.parts) n.body.rotation.order = 'YXZ'; // it leans and rocks as seen from where it looks
     n.group = new THREE.Group();
     n.group.add(n.body);
     root.add(n.group);
-    if (it.path) { slot(view, it); return n; }
+    if (it.path) { if (c.slot) slot(view, it); return n; }
 
     const at = view.P(c.x, c.y);
     n.group.position.copy(at);
@@ -115,11 +145,12 @@ export default {
     for (let i = 0; i < dashes; i++) view.still(new THREE.RingGeometry(c.len - 0.09, c.len + 0.09, 3, 1, c.at - c.swing + (i + 0.2) * step, 0.6 * step).rotateX(-Math.PI / 2), paint, view.P(c.x, c.y, 0.02), null, false);
     return n;
   },
-  update(view, it, n) {
+  update(view, it, n, dt, t) {
     if (it.path) n.group.position.set(it.x - view.W / 2, 0, view.L / 2 - it.y);
     else n.group.rotation.y = it.angle;
     const since = view.physics.time - it.hitT;
     const k = since < 0.6 ? Math.exp(-since * 7) * it.power : 0;
+    if (it.cfg.parts) { go(it, n, k, since, dt, t); return; }
     n.lamp.emissiveIntensity = n.glow * (it.on ? 1 : 0.3) + 2.2 * k;
     n.body.scale.y = 1 - 0.07 * k * Math.cos(since * 45); // a hard hit goes through it
   },

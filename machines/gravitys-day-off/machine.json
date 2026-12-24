@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "gravitys-day-off",
+  "name": "Gravity's Day Off",
+  "version": "1.0.0",
+  "order": 110,
+  "theme": "future",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "A professor has built a switch for gravity. Hit it, and everything in his parlour falls up: play on with the flippers that hang from the ceiling.",
+  "plugins": [
+    "plugins/switch.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award",
+      "skill-shot"
+    ]
+  }
+}

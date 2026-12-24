@@ -10,7 +10,7 @@ export default {
   build(view, it, root) {
     const { x, y, r, speed } = it.cfg;
     const pal = view.skin.palette;
-    const [a, b] = it.def.colors || [pal.accent, pal.accent2];
+    const [a = pal.accent, b = pal.accent2] = it.def.colors || [];
     const way = Math.sign(speed) || 1;
     // Long arms that trail behind as it turns: you see which way it goes even while it stands. With more of them a fast disc
     // would seem to turn backwards, like the wheels in a western

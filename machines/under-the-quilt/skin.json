@@ -1,0 +1,317 @@
+{
+  "emblem": "moon",
+  "palette": {
+    "bg1": "#2c3a78",
+    "bg2": "#141a3c",
+    "line": "#f0dfb8",
+    "accent": "#ffcb5c",
+    "accent2": "#c9b8ff",
+    "text": "#f7ecd2",
+    "ui": "#ffcb5c"
+  },
+  "playfield": {
+    "art": "art/playfield.svg",
+    "font": "\"Arial Rounded MT Bold\", \"Trebuchet MS\", sans-serif",
+    "glow": 0
+  },
+  "render": {
+    "matter": [
+      "rubber",
+      "bubble"
+    ]
+  },
+  "room": {
+    "kind": "bedroom",
+    "level": 0.95,
+    "haze": 0.12
+  },
+  "materials": {
+    "wall": {
+      "color": "#c08a55",
+      "roughness": 0.5
+    },
+    "rail": {
+      "color": "#e7c27a",
+      "roughness": 0.24,
+      "metalness": 1
+    },
+    "plastic": {
+      "color": "#7fb4e4",
+      "roughness": 0.4
+    },
+    "rubber": {
+      "color": "#d9667e",
+      "roughness": 0.85
+    },
+    "post": {
+      "color": "#f0dfb8",
+      "roughness": 0.55
+    },
+    "bumperBody": {
+      "color": "#c94f68",
+      "roughness": 0.45,
+      "metalness": 0
+    },
+    "bumperCap": {
+      "color": "#f0dfb8",
+      "roughness": 0.6,
+      "emissive": "#7a4f20"
+    },
+    "bumperRing": {
+      "color": "#ffcb5c"
+    },
+    "flipper": {
+      "color": "#f0dfb8",
+      "roughness": 0.4
+    },
+    "flipperRubber": {
+      "color": "#5aa6d6"
+    },
+    "sling": {
+      "color": "#d9667e",
+      "roughness": 0.85
+    },
+    "target": {
+      "color": "#b48bff",
+      "roughness": 0.5,
+      "emissive": "#4a2f80"
+    },
+    "dropTarget": {
+      "color": "#d9667e",
+      "roughness": 0.7
+    },
+    "cabinet": {
+      "color": "#8d5f38",
+      "roughness": 0.5
+    },
+    "ramp": {
+      "color": "#c8e7ff",
+      "roughness": 0.08,
+      "metalness": 0.2,
+      "opacity": 0.5
+    },
+    "ball": {
+      "color": "#e2e7ee",
+      "roughness": 0.03,
+      "metalness": 1
+    },
+    "plunger": {
+      "color": "#c9ccd1",
+      "roughness": 0.3,
+      "metalness": 1
+    },
+    "rubberBall": {
+      "color": "#ff9438",
+      "color2": "#ffe0b0"
+    },
+    "bubbleBall": {
+      "color": "#cfe6ff"
+    }
+  },
+  "finishes": {
+    "bumperBody": "plastic",
+    "bumperCap": "leather",
+    "sling": "quilt"
+  },
+  "lighting": {
+    "background": [
+      "#080c24",
+      "#1c2550"
+    ],
+    "exposure": 0.86,
+    "env": 0.44,
+    "ambient": {
+      "color": "#cfcfff",
+      "intensity": 0.32
+    },
+    "key": {
+      "color": "#dbe4ff",
+      "intensity": 1.15,
+      "pos": [
+        40,
+        88,
+        26
+      ]
+    },
+    "lights": [
+      {
+        "color": "#ffc36a",
+        "intensity": 130,
+        "pos": [
+          26,
+          74,
+          13
+        ],
+        "distance": 58
+      },
+      {
+        "color": "#8f9cff",
+        "intensity": 80,
+        "pos": [
+          46,
+          96,
+          16
+        ],
+        "distance": 60
+      },
+      {
+        "color": "#ffb0a0",
+        "intensity": 105,
+        "pos": [
+          24,
+          18,
+          16
+        ],
+        "distance": 60
+      }
+    ],
+    "bloom": {
+      "strength": 0.32,
+      "radius": 0.6,
+      "threshold": 0.93
+    }
+  },
+  "backbox": {
+    "title": "UNDER THE QUILT",
+    "art": "art/backglass.svg",
+    "bg": "#141a3c",
+    "fg": "#ffcb5c",
+    "font": "\"Arial Rounded MT Bold\", \"Trebuchet MS\", sans-serif",
+    "frame": "#8d5f38",
+    "display": {
+      "type": "dmd",
+      "color": "#ffb84d"
+    }
+  },
+  "sound": {
+    "style": "em",
+    "root": 65,
+    "scale": "major",
+    "bright": 0.9,
+    "reverb": 0.32,
+    "bumperPitch": 0.75,
+    "music": {
+      "bpm": 108,
+      "beats": 3,
+      "echo": 1.5,
+      "band": {
+        "lead": "musicbox",
+        "second": [
+          "glass",
+          0.5
+        ],
+        "arp": [
+          "musicbox",
+          0.45
+        ],
+        "pad": [
+          "strings",
+          0.45
+        ],
+        "bass": "contrabass",
+        "drums": "hands"
+      },
+      "parts": {
+        "wind": {
+          "chords": "I | IV | I | V",
+          "arp": "1 . 3 5 . 3",
+          "bass": "1 . ."
+        },
+        "tune": {
+          "chords": "I | vi | IV | V | I | vi | ii V | I",
+          "lead": "5 - 3 5 - - | 6 - 5 3 - . | 4 - 6 1' - - | 7 - 5 2 - . | 5 - 3 5 - - | 1' - 6 3 - . | 4 - 2 7, - 2 | 1 - - . . .",
+          "bass": "1 . 5, | 1 . .",
+          "pad": "o - -",
+          "drums": {
+            "kick": "x . .",
+            "shake": ". o o"
+          }
+        },
+        "tiptoe": {
+          "chords": "IV | I | IV | I | vi | iii | ii | V",
+          "lead": "6 . 5 4 . . | 5 . 3 1 . . | 6 . 5 4 . 6 | 5 - - . . . | 3 . 1' 6 . . | 2 . 7 5 . . | 4 . 6 4 . 2 | 5 - - . . .",
+          "second": ". . . . 1' . | . . . . 5 .",
+          "bass": "1 . . | 1 . 5,",
+          "drums": {
+            "kick": "x . . | . . .",
+            "shake": "o . o"
+          }
+        },
+        "hum": {
+          "chords": "I | vi | ii | V",
+          "arp": "1 3 5 8 5 3",
+          "second": "3 - - - - . | 1 - - - - . | 6, - - - - . | 7, - - - - .",
+          "bass": "1 - -"
+        },
+        "dream": {
+          "chords": "I | I | iv | iv | I | I | bVII | V",
+          "lead": "5 - - - - - | 3 - - 5 - - | 4 - - - - - | . . . 1 - - | 5 - - - - - | 3 - - 1' - - | 7 - - - - - | 5 - - . . .",
+          "arp": "1 . . 5 . .",
+          "pad": "o - -",
+          "bass": "1 - - | . . .",
+          "band": {
+            "pad": [
+              "choir",
+              0.4
+            ],
+            "arp": [
+              "glass",
+              0.4
+            ]
+          }
+        },
+        "deeper": {
+          "chords": "vi | vi | iii | iii | IV | iv | I | V",
+          "second": "3 - - - - - | 1' - - - - - | 7 - - - - - | 5 - - . . . | 6 - - - - - | 4 - - - - - | 3 - - - - - | 2 - - . . .",
+          "arp": "1 . . 3 . .",
+          "pad": "o - -",
+          "bass": "1 - - | . . .",
+          "band": {
+            "second": [
+              "musicbox",
+              0.8
+            ],
+            "pad": [
+              "choir",
+              0.4
+            ]
+          }
+        },
+        "fight": {
+          "chords": "I | IV | V | I | I | IV | ii V | I",
+          "lead": "5 5 3 5 1' . | 6 6 4 6 1' . | 7 7 5 7 2' . | 1' . 5 3 . . | 5 5 3 5 1' . | 6 6 4 6 1' . | 6 4 2 7 5 2 | 1 . 1' 1' . .",
+          "bass": "1 5, 5,",
+          "pad": "x . o",
+          "drums": {
+            "kick": "x . .",
+            "snare": ". x x",
+            "shake": "o o o o o o"
+          },
+          "band": {
+            "lead": "xylophone",
+            "bass": [
+              "horn",
+              0.8
+            ]
+          }
+        },
+        "asleep": {
+          "chords": "IV V | I",
+          "lead": "6 - 4 2 - 7, | 1 - - - - -",
+          "bass": "1 . 1 | 1 - -",
+          "pad": "o - -"
+        }
+      },
+      "fill": {
+        "shake": "o o x o x x"
+      },
+      "play": {
+        "wait": "wind",
+        "play": "tune tiptoe tune hum",
+        "chapter": "dream deeper",
+        "multi": "fight",
+        "over": "asleep"
+      }
+    }
+  }
+}

@@ -29,7 +29,7 @@ function pretty(obj) {
 }
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith('-'));
-const all = (await readdir(new URL('./machines/', import.meta.url))).filter((f) => f.endsWith('.mjs') && !['lib.mjs', 'toys.mjs', 'songs.mjs'].includes(f)).sort().map((f) => f.slice(0, -4));
+const all = (await readdir(new URL('./machines/', import.meta.url))).filter((f) => f.endsWith('.mjs') && !['lib.mjs', 'toys.mjs', 'songs.mjs', 'wonders.mjs'].includes(f)).sort().map((f) => f.slice(0, -4));
 for (const id of only) if (!all.includes(id)) throw new Error(`there is no tools/machines/${id}.mjs (there is: ${all.join(', ')})`);
 for (const id of only.length ? only : all) {
   const m = (await import(`./machines/${id}.mjs`)).default;

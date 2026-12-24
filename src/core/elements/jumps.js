@@ -7,7 +7,7 @@
 // Off, it lies flat in the playfield. Straight up the table a ball needs some 70 cm/s to get over the usual 2.2 cm (55 over
 // 1 cm, 85 over 3 cm). From 200 cm/s it flies 25 cm, from 280 some 48: a basket 25 cm behind the lip takes 210 to 340.
 // Events: 'jump' { ball, dist, secs }  it has landed       'basket' { ball }
-import { bump, least, rests, solid, within } from './bowls.js';
+import { bump, inBowl, least, rests, solid, stands, within } from './bowls.js';
 
 const POINT = 0.18; // a lip that lies level across the table comes to a blunt point, this much of its width long, or balls would come to rest behind it
 const HAIR = 0.01; // cm: the point is this far off the middle, where a ball could balance
@@ -33,9 +33,14 @@ function hoop(c) {
 /** Its outline seen from above, in cm along the way it is taken and to the left of that. The first side is the low one. */
 export const outline = ({ w, len, angle }) => [[0, w / 2], [0, -w / 2], [len, -w / 2], [len + (Math.sin(angle) > 0.985 ? POINT * w : 0), HAIR], [len, w / 2]];
 
+const USUAL = { angle: Math.PI / 2, w: 5, len: 6, h: 2.2, on: true };
+/** What stands under its basket: the pole, and the tube if it leads on. */
+const legs = (c, k) => [solid([k.px, k.py], undefined, POLE, c.id), ...(c.to ? [solid([k.x, k.y], undefined, k.r + WIRE, c.id)] : [])];
+stands.push((L) => (L.jumps || []).filter((d) => d.basket).flatMap((d) => legs(d, hoop({ ...USUAL, ...d }))));
+
 export default {
   list: 'jumps',
-  defaults: { angle: Math.PI / 2, w: 5, len: 6, h: 2.2, on: true },
+  defaults: USUAL,
   check(d, L) {
     const c = { ...this.defaults, ...d };
     const r = L.ballRadius;
@@ -46,7 +51,7 @@ export default {
     const way = L.ramps.find((w) => w.id === c.to);
     if (c.to && !way) err.push(`its basket leads to unknown ramp "${c.to}"`);
     if (c.to && !k) err.push('"to" is where its basket leads: it needs a basket');
-    if (k && ![k.x, k.y, k.r, k.z].every(Number.isFinite)) err.push('its basket needs x and y, and r and z must be numbers');
+    if (k && ![k.x, k.y, k.r, k.z, k.points ?? 0].every(Number.isFinite)) err.push('its basket needs x and y, and r, z and points must be numbers');
     if (err.length) return err;
     const [cos, sin] = [Math.cos(c.angle), Math.sin(c.angle)];
     const at = (u, v) => [c.x + u * cos - v * sin, c.y + u * sin + v * cos];
@@ -70,9 +75,9 @@ export default {
       if (!(k.z <= 5)) err.push('its basket is too high to be reached under the glass: z at most 5');
       const [x, y, z = 0] = way?.path?.[0] || [k.x, k.y];
       if (way && (Math.hypot(x - k.x, y - k.y) > 1 || z > k.z - 1)) err.push(`"${c.to}" must begin right under its basket`);
-      own.push(solid([k.px, k.py], undefined, POLE));
-      if (c.to) own.push(solid([k.x, k.y], undefined, k.r + WIRE));
+      own.push(...legs(c, k));
     }
+    err.push(...inBowl(L, [...outline(c).map(([u, v], i, p) => solid(at(u, v), at(...p[(i + 1) % p.length]))), ...(k ? legs(c, k) : [])]));
     const wall = rests(L, own);
     if (wall) err.push(`a ball could come to rest between it and "${wall}": leave ${least(2 * r + 0.1)} cm or more between them`);
     return err;
@@ -223,8 +228,9 @@ export default {
     // it comes down hard on the wood, and behind it the plate of the jump still rattles
     jump: (a, p) => {
       const k = Math.min(1, 0.4 + 3 * (p.secs ?? 0.15));
-      a.tone({ f: 128, f2: 58, dur: 0.2, gain: 0.38 * k, body: 0.9 });
-      a.noise({ type: 'lowpass', f: 900, dur: 0.03, gain: 0.25 * k, body: 0.6 });
+      a.tone({ f: 128, f2: 58, dur: 0.18, gain: 0.2 * k, body: 0.5 });
+      a.tone({ type: 'triangle', f: 350, f2: 200, dur: 0.09, gain: 0.55 * k, body: 0.8 });
+      a.noise({ f: 900, q: 0.6, dur: 0.05, gain: 0.6 * k, body: 0.5 });
       for (const t of [0.04, 0.09, 0.13]) {
         a.noise({ f: 1900, q: 6, dur: 0.035, gain: 0.25 * k * (1 - 4 * t), t });
         a.ring({ f: 1150, dur: 0.12, gain: 0.05 * k * (1 - 4 * t), t });

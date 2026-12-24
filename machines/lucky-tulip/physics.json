@@ -1,0 +1,17 @@
+{
+  "tiltDeg": 7.1,
+  "saucer": {
+    "captureSpeed": 450
+  },
+  "plunger": {
+    "minSpeed": 138,
+    "maxSpeed": 214,
+    "spread": 0.008
+  },
+  "sling": {
+    "kick": 185
+  },
+  "flipper": {
+    "upSpeed": 38
+  }
+}

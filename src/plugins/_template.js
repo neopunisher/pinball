@@ -1,6 +1,6 @@
 // Copy this file (rename it without the leading underscore) to add a plugin.
 // Every module in src/plugins that default-exports an object like this is loaded
-// automatically; it then appears in the Customize drawer where it can be switched
+// automatically; it then appears in the menu, where it can be switched
 // on and off live. Everything registered through `api` is removed when it's disabled.
 export default {
   id: 'my-plugin',

@@ -107,7 +107,6 @@ export function playing(parts, seed = 1) {
   const tick = (sec, fn) => {
     for (let i = 0; i < Math.round(sec * 60); i++) {
       ph.step(1 / 60);
-      game.update(1 / 60);
       lamps.update(game.t);
       if (fn && fn(i) === false) return;
     }

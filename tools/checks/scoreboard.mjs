@@ -16,7 +16,7 @@ export default async function scoreboard(check) {
   bus.on('*', (e) => { board.on(e, game.t); if (e.event === 'match') match = e; });
   const seen = []; // everything that was said, and what was true at that moment
   const watch = () => {
-    if (board.look(game.t, { skin }) != null) seen.push({ say: board.say, t: game.t, up: game.up, mode: game.state.mode, ball: game.state.ball, tilted: game.state.tilted, left: game.count?.left, entry: game.entry && { ...game.entry }, scores: game.players.map((p, i) => (i === game.up ? game.state.score : p.score)) });
+    if (board.look(game.t, { skin, bbKey: 'painted' }) != null) seen.push({ say: board.say, t: game.t, up: game.up, mode: game.state.mode, ball: game.state.ball, tilted: game.state.tilted, left: game.count?.left, entry: game.entry && { ...game.entry }, scores: game.players.map((p, i) => (i === game.up ? game.state.score : p.score)) });
   };
   game.start(3);
   tick(900, () => { if (!game.entry || seen.filter((s) => s.entry?.player === game.entry.player).length > 200) play(); watch(); return game.state.mode !== 'attract'; });

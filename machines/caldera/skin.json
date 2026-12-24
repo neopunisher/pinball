@@ -1,0 +1,295 @@
+{
+  "emblem": "flame",
+  "palette": {
+    "bg1": "#1b1518",
+    "bg2": "#0a0708",
+    "line": "#ffb03a",
+    "accent": "#ff6a24",
+    "accent2": "#ffc23a",
+    "text": "#fff1dc",
+    "ui": "#ff8a3a"
+  },
+  "playfield": {
+    "art": "art/playfield.svg",
+    "font": "Impact, \"Arial Narrow\", sans-serif",
+    "glow": 0
+  },
+  "finishes": {
+    "wall": "crater",
+    "cabinet": "cast"
+  },
+  "materials": {
+    "wall": {
+      "color": "#3a3337",
+      "roughness": 0.92
+    },
+    "rail": {
+      "color": "#d8a06a",
+      "roughness": 0.24,
+      "metalness": 1
+    },
+    "plastic": {
+      "color": "#2b2226",
+      "roughness": 0.35
+    },
+    "rubber": {
+      "color": "#17120f",
+      "roughness": 0.85
+    },
+    "post": {
+      "color": "#ffb87a",
+      "roughness": 0.5
+    },
+    "bumperBody": {
+      "color": "#2a2023",
+      "roughness": 0.45,
+      "metalness": 0.5
+    },
+    "bumperCap": {
+      "color": "#e23c14",
+      "roughness": 0.3,
+      "emissive": "#ff2c06",
+      "emissiveIntensity": 0.3
+    },
+    "bumperRing": {
+      "color": "#ff8a2a"
+    },
+    "flipper": {
+      "color": "#2b2427",
+      "roughness": 0.35
+    },
+    "flipperRubber": {
+      "color": "#ff5a1e"
+    },
+    "sling": {
+      "color": "#e04a18",
+      "roughness": 0.6
+    },
+    "target": {
+      "color": "#2fe0cf",
+      "roughness": 0.4,
+      "emissive": "#0a8a80"
+    },
+    "dropTarget": {
+      "color": "#ff7a3a",
+      "roughness": 0.45
+    },
+    "cabinet": {
+      "color": "#2a2224",
+      "roughness": 0.75
+    },
+    "ramp": {
+      "color": "#ffb07a",
+      "roughness": 0.08,
+      "metalness": 0.2,
+      "opacity": 0.42
+    },
+    "ball": {
+      "color": "#c9ced6",
+      "roughness": 0.03,
+      "metalness": 1
+    },
+    "plunger": {
+      "color": "#d8a06a",
+      "roughness": 0.3,
+      "metalness": 1
+    }
+  },
+  "lighting": {
+    "background": [
+      "#0a0405",
+      "#2a0e08"
+    ],
+    "exposure": 1.04,
+    "env": 0.4,
+    "ambient": {
+      "color": "#ffd8c0",
+      "intensity": 0.46
+    },
+    "key": {
+      "color": "#ffe9d2",
+      "intensity": 1.15,
+      "pos": [
+        24,
+        90,
+        32
+      ]
+    },
+    "lights": [
+      {
+        "color": "#ff5a1e",
+        "intensity": 85,
+        "pos": [
+          26,
+          74,
+          15
+        ],
+        "distance": 60
+      },
+      {
+        "color": "#2fe0cf",
+        "intensity": 75,
+        "pos": [
+          26,
+          24,
+          15
+        ],
+        "distance": 55
+      },
+      {
+        "color": "#ffae5a",
+        "intensity": 60,
+        "pos": [
+          26,
+          98,
+          14
+        ],
+        "distance": 45
+      }
+    ],
+    "bloom": {
+      "strength": 0.5,
+      "radius": 0.6,
+      "threshold": 1
+    }
+  },
+  "backbox": {
+    "title": "CALDERA",
+    "art": "art/backglass.svg",
+    "bg": "#0a0607",
+    "fg": "#ff8a3a",
+    "font": "Impact, \"Arial Narrow\", sans-serif",
+    "frame": "#4a3430",
+    "display": {
+      "type": "dmd",
+      "color": "#ff6a1e"
+    }
+  },
+  "sound": {
+    "style": "em",
+    "root": 50,
+    "scale": "minor",
+    "bright": 0.85,
+    "reverb": 0.34,
+    "bumperPitch": 0.6,
+    "music": {
+      "bpm": 104,
+      "beats": 4,
+      "echo": 0.75,
+      "band": {
+        "lead": "xylophone",
+        "second": [
+          "whistle",
+          0.6
+        ],
+        "arp": [
+          "xylophone",
+          0.55
+        ],
+        "pad": [
+          "choir",
+          0.5
+        ],
+        "bass": "contrabass",
+        "drums": "hands"
+      },
+      "parts": {
+        "embers": {
+          "chords": "i | i | VI | v",
+          "arp": "1 . 5 . 8 . 5 . | . . . . 3 . 1 .",
+          "pad": "o - - -",
+          "drums": {
+            "low": "x . . . o . . .",
+            "kick": "x . . . . . . ."
+          }
+        },
+        "village": {
+          "chords": "i | i | VII | VII | VI | VII | i | i",
+          "lead": "1 . 1 3 5 . 3 1 | 5 . 3 . 1 - . . | 2 . 2 4 7 . 4 2 | 7, . 2 . 4 - . . | 1' . 7 6 5 . 6 3 | 7 . 6 5 4 . 5 2 | 3 . 5 3 1 . 7, 2 | 1 - . . . . . .",
+          "bass": "1 . . 1 . . 5 . | 1 . . 1 . 5 1 .",
+          "drums": {
+            "kick": "x . . x . . x .",
+            "low": ". . o . . o . o",
+            "shake": "x o o x o o x o"
+          }
+        },
+        "slopes": {
+          "chords": "iv | iv | i | i | VI | VII | v | i",
+          "lead": "4 . 6 1' . 6 4 . | 6 . 5 4 - . . . | 3 . 5 8 . 5 3 . | 5 . 4 3 - . . . | 6 . 6 1' 6 . 5 3 | 7 . 7 2' 7 . 6 4 | 5 . 4 . 2 . 7, . | 1 - - . . . 5, .",
+          "second": ". | . . . . 6 - 5 4 | . | . . . . 5 - 4 3 | . | . | 5 - - - 2 - - - | 1 - - - - - - -",
+          "bass": "1 . 5 . 1 . 5 .",
+          "pad": "o - - -",
+          "drums": {
+            "kick": "x . . x . . x .",
+            "low": "x . o . x . o o",
+            "shake": "x o o x o o x o",
+            "snare": ". . . . x . . ."
+          }
+        },
+        "flood": {
+          "chords": "i | i | VI | VII | i | i | iv | v",
+          "lead": "1 1 . 3 . 1 5 . | 1 1 . 3 . 5 7 . | 6 6 . 1' . 6 3 . | 7 7 . 2' . 7 4 . | 1' 1' . 7 . 5 3 . | 5 5 . 4 . 3 1 . | 4 4 . 6 . 1' 6 . | 5 . 5 . 5 5 7 .",
+          "bass": "1 1 . 1 . 1 5 .",
+          "pad": "x . . x . . x .",
+          "drums": {
+            "kick": "X . o x . o X .",
+            "low": "x o x o x o x x",
+            "snare": ". . . . X . . o",
+            "shake": "x x x x x x x x"
+          },
+          "band": {
+            "pad": [
+              "choir",
+              0.45
+            ],
+            "second": "horn"
+          }
+        },
+        "eruption": {
+          "chords": "i | VI | VII | v | i | VI | iv | V",
+          "lead": "1' . 1' 7 1' . 5 . | 6 . 6 5 6 . 3 . | 7 . 7 6 7 . 4 . | 5 . 5 4 5 . 7 . | 1' . 1' 2' 3' . 1' . | 6 . 1' 6 3 . 6 . | 4 . 6 4 1 . 4 . | 5 5 5 . 7 7 7 .",
+          "second": "1 - - - 5 - - - | 6 - - - 3 - - - | 7 - - - 4 - - - | 5 - - - 7 - - -",
+          "arp": "1 3 5 8 5 3 1 5",
+          "bass": "1 1 1 1 5 5 1 1",
+          "pad": "x . . x . . x .",
+          "drums": {
+            "kick": "X . x . X . x x",
+            "low": "x x x x x x X X",
+            "snare": ". . X . . . X .",
+            "shake": "x x x x x x x x"
+          },
+          "band": {
+            "second": [
+              "horn",
+              0.8
+            ],
+            "pad": [
+              "choir",
+              0.6
+            ]
+          }
+        },
+        "ash": {
+          "chords": "VI | VII | i | i",
+          "lead": "6 . 5 . 3 . 1 . | 7 . 6 . 4 . 2 . | 1 - - - 5, - - - | 1 - - - . . . .",
+          "pad": "o - - -",
+          "bass": "1 - - - 5 - - -",
+          "drums": {
+            "low": "x . . . o . . ."
+          }
+        }
+      },
+      "fill": {
+        "low": "x x o x x o X X",
+        "snare": ". . . . x x X X"
+      },
+      "play": {
+        "wait": "embers",
+        "play": "village village slopes village slopes",
+        "chapter": "flood",
+        "multi": "eruption",
+        "over": "ash"
+      }
+    }
+  }
+}

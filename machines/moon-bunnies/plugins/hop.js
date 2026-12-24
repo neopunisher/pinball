@@ -4,7 +4,7 @@ export default {
   name: 'Bunny Helpers',
   kind: 'feature',
   description: 'Every ball gets a long ball save, bumpers throw confetti and the bunny squeaks.',
-  settings: [{ key: 'save', label: 'Ball save (s)', type: 'range', min: 0, max: 60, step: 5, default: 20 }],
+  settings: [{ key: 'save', label: 'Ball save (s)', type: 'range', min: 0, max: 60, step: 4, default: 12 }],
   setup(api) {
     const colors = ['#ff8fc7', '#7de8ff', '#ffe14a', '#9dff7a', '#c9a2ff'];
     let n = 0;

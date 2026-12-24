@@ -19,6 +19,8 @@ export class Bus {
   offOwner(owner) {
     for (const [k, l] of this.m) this.m.set(k, l.filter((h) => h.owner !== owner));
   }
+  /** Whether anybody listens to it. */
+  heard(name) { return !!this.m.get(name)?.length; }
   emit(name, ev = {}) {
     const l = this.m.get(name);
     if (l) {

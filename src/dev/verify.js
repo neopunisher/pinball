@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { store } from '../core/store.js';
 import { faults } from './faults.js';
+import { verifyPicture } from './picture.js';
 
 export async function run(P) {
   const { game, physics, bus, lamps, plugins, view, layout, machine, ui, controls } = P;
@@ -31,11 +32,13 @@ export async function run(P) {
     view.stopReplay();
     game.entry = null;
     game.state.mode = 'attract';
+    physics.cab.swing = 0; // the tilt bob still swings from the bumps of the check before
     game.start();
     P.advance(0.2);
     for (const b of [...physics.balls]) physics.removeBall(b);
     for (const m of physics.magnets) physics.setMagnet(m.def.id, false);
     game.state.mode = 'play';
+    game.state.launched = true; // or a ball that a check puts down would count as just shot, and be saved
     game.state.saveUntil = 0;
     game.state.score = 0;
     events.length = 0;
@@ -43,6 +46,15 @@ export async function run(P) {
   plugins.disable('fx-replay', false); // replays hold the game still; checked on their own below
 
   // launch
+  const { renderer } = view;
+  const { compileAsync } = renderer;
+  const made = new Set(renderer.info.programs);
+  renderer.compileAsync = (...a) => { // what is made in the background later on, for the first smoke or a table built again, holds up no picture either
+    const before = new Set(renderer.info.programs);
+    const done = compileAsync.apply(renderer, a);
+    for (const p of renderer.info.programs) if (!before.has(p)) made.add(p);
+    return done;
+  };
   game.state.mode = 'attract';
   kd('Enter'); ku('Enter'); P.advance(0.5);
   check('start game → ball on plunger', game.state.mode === 'ready' && physics.balls.length === 1, `mode=${game.state.mode}`);
@@ -75,12 +87,13 @@ export async function run(P) {
   // holes and tunnels
   for (const h of layout.holes) {
     fresh();
-    const hb = physics.spawnBall(h.x + 0.3, h.y - h.r - 1, 0, 90);
+    const from = layout.holes.some((o) => o !== h && Math.hypot(h.x + 0.3 - o.x, h.y - h.r - 1 - o.y) < o.r + 1) ? h.r / 2 : h.r + 1; // from its rim, if another one would swallow the ball on the way
+    const hb = physics.spawnBall(h.x + 0.3, h.y - from, 0, 90);
     let low = 9;
     for (let i = 0; i < 300 && !events.some((e) => (e.event === 'tunnel' && e.phase === 'exit') || e.event === 'eject'); i++) { P.tick(1 / 60); low = Math.min(low, hb.z); }
     P.advance(0.2);
     const far = Math.hypot(hb.x - h.x, hb.y - h.y);
-    check(`hole "${h.id}": ball drops below the playfield and comes back${h.to ? ' somewhere else' : ''}`, seen.hole > 0 && low < -1 && hb.z > 0 && (!h.to || far > 10), `lowest z=${low.toFixed(1)}, reappeared ${far.toFixed(0)} cm away`);
+    check(`hole "${h.id}": ball drops below the playfield and comes back${h.to ? ' somewhere else' : ''}`, events.some((e) => e.event === 'hole' && e.id === h.id) && low < -1 && hb.z > 0 && (!h.to || far > 10), `lowest z=${low.toFixed(1)}, reappeared ${far.toFixed(0)} cm away`);
   }
 
   // magnets
@@ -145,15 +158,18 @@ export async function run(P) {
   const frozen = game.t === tFrozen;
   for (let i = 0; i < 1500 && view.replay; i++) P.tick(1 / 60);
   check('losing a ball plays a slow-motion replay from the drain, then the game carries on', started && frames > 20 && frozen && camDuring === 'drain' && !view.replay && view.camMode === camBefore, `started=${started} frames=${frames} game held=${frozen} camera ${camDuring} → ${view.camMode}`);
+  let told = 0;
   const skipped = ['KeyZ', 'Space', 'Enter'].filter((code) => {
     fresh();
     physics.spawnBall(22, 40, 12, -30);
     for (let i = 0; i < 600 && !view.replay; i++) P.tick(1 / 60);
     if (!view.replay) return false;
+    ui.paint();
+    if (/SKIP/.test($('hud-msg').textContent)) told++;
     tap(code);
     return !view.replay;
   });
-  check('a flipper, the plunger and the start button skip the replay', skipped.length === 3, `skipped by ${skipped.join(', ')}`);
+  check('a flipper, the plunger and the start button skip the replay, and the page says so', skipped.length === 3 && told === 3, `skipped by ${skipped.join(', ')}, said ${told} times`);
   plugins.disable('fx-replay', false);
 
   // ball camera
@@ -224,14 +240,17 @@ export async function run(P) {
 
   // the glass shine switch in the drawer
   {
-    const flip = () => {
+    const flip = async () => {
       if (document.getElementById('drawer').classList.contains('closed')) P.ui.toggle();
+      const { playfield } = view.dyn;
       [...document.querySelectorAll('#drawer label')].find((l) => l.textContent === 'Glass shine')?.querySelector('input').click();
+      for (let i = 0; i < 300 && (view.dyn.playfield === playfield || P.ui.waits); i++) await pictures(1); // the game waits for the new shaders
+      await pictures(2); // it has been drawn
       return view.dyn.playfield.clearcoat;
     };
     const was = view.quality.glass;
-    const one = flip();
-    const two = flip();
+    const one = await flip();
+    const two = await flip();
     P.ui.toggle();
     const [on, off] = was ? [two, one] : [one, two];
     check('the Glass shine switch takes the shine off the playfield and puts it back', off === 0 && (on > 0 || !view.pbrOn) && view.quality.glass === was, `shine ${on} on, ${off} off`);
@@ -268,6 +287,11 @@ export async function run(P) {
     kd('KeyZ'); P.advance(0.02); kd('KeyC', { metaKey: true }); kd('KeyA', { ctrlKey: true }); P.advance(0.02);
     check('two keys on one flipper: it stays up until both are let go. With Cmd or Ctrl a key belongs to the browser, and nothing stays held', one && none && !raised('left') && view.camMode === camMode && !count('nudge'), `one of two let go: ${one ? 'up' : 'down'}, both: ${none ? 'down' : 'up'}; Cmd+C: camera ${view.camMode}, ${count('nudge')} bumps, flipper ${raised('left') ? 'up' : 'down'}`);
     ku('KeyZ');
+    // the Z of a German keyboard is where an English one has the Y, and that place has no use of its own
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyY', key: 'z', bubbles: true, cancelable: true })); P.advance(0.02);
+    const there = raised('left');
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyY', key: 'z', bubbles: true })); P.advance(0.02);
+    check('a letter that is elsewhere on this keyboard works there too', there && !raised('left'), `Z in the place of Y: flipper ${there ? 'up' : 'down'}, let go: ${raised('left') ? 'up' : 'down'}`);
   }
 
   // several players
@@ -279,7 +303,7 @@ export async function run(P) {
     tap('Enter'); tap('Digit1'); tap('Enter'); P.advance(0.1); // the fifth has to wait
     const four = game.players.length;
     for (const b of [...physics.balls]) physics.removeBall(b);
-    Object.assign(game.state, { mode: 'play', score: 12340, saveUntil: 0 });
+    Object.assign(game.state, { mode: 'play', launched: true, score: 12340, saveUntil: 0 });
     physics.spawnBall(26, 1.5, 0, -50);
     for (let i = 0; i < 600 && game.up === 0; i++) P.tick(1 / 60);
     P.advance(0);
@@ -381,7 +405,16 @@ export async function run(P) {
       return s;
     });
     const down = !raised('left') && !raised('right');
-    launch.setPointerCapture = Element.prototype.setPointerCapture;
+    const used = bus.heard('action') || [...physics.parts.values()].some((it) => it.el.action);
+    const seldom = !launch.hidden; // while a ball is in play
+    const heard = [];
+    const off = bus.on('action', (e) => heard.push(e.pressed));
+    P.advance(0.05);
+    const there = !launch.hidden;
+    point('pointerdown'); P.advance(0.05); point('pointerup'); P.advance(0.05);
+    off();
+    check('LAUNCH stays there while a ball is in play if the table has something for it to do, and only then', seldom === used && there && heard.join() === 'true,false', `used ${used}, there ${seldom}; with a plugin that listens ${there}, heard ${heard}`);
+    delete launch.setPointerCapture;
     check('with the mouse alone: a click starts, LAUNCH shoots, each half is a flipper and the right button the right one', began === 'ready' && shot > 0.3 && sides.join(' ') === 'left right right' && down, `click → ${began}, shot with ${shot.toFixed(2)}, flippers ${sides.join(' ')}, down afterwards ${down}`);
   }
 
@@ -464,6 +497,15 @@ export async function run(P) {
     push(7); run(); push(7, 0); push(0); run(); push(0, 0); run();
     const letter = `${game.entry.letters[0]}/${game.entry.pos}`;
     game.entry = null;
+    const { leave, sound } = ui;
+    const calls = [];
+    ui.leave = () => calls.push('arcade');
+    ui.sound = () => calls.push('sound');
+    const push1 = (i) => { push(i); run(); push(i, 0); run(); };
+    push1(2); push1(8); push1(9); push1(8); push1(0); game.state.mode = 'attract'; push1(8);
+    Object.assign(ui, { leave, sound });
+    check('with a gamepad: X switches the sound, and Back leads to the arcade, but only in a pause and between games', calls.join() === 'sound,arcade,arcade', calls.join(', '));
+    fresh();
     check('with a gamepad alone: Start, flippers on triggers and shoulders, bumps with stick and cross, the plunger as far as the stick is pulled, pause and initials', began === 'ready' && up && down && bumps === '-1,0 0,1' && Math.abs(pull - 0.6) < 0.03 && Math.abs(shot - 0.6) < 0.06 && paused && on && letter === '1/1', `Start → ${began}, flippers up ${up} and down ${down}, bumps ${bumps}, stick at 0.60: plunger at ${pull.toFixed(2)}, shot with ${shot.toFixed(2)}, paused ${paused} and on ${on}, initials ${letter}`);
 
     const rumble = () => { ui.toggle(); [...document.querySelectorAll('#drawer label')].find((l) => l.textContent.startsWith('Rumble')).querySelector('input').click(); ui.toggle(); };
@@ -475,6 +517,13 @@ export async function run(P) {
     rumble();
     push(6); run(); push(6, 0); run();
     check('a flipper can be felt in the gamepad, and the switch in the menu turns that off', buzzed > 0 && quiet === 0 && felt.length > 0, `felt ${buzzed} times, switched off ${quiet}, on again ${felt.length}`);
+
+    fresh();
+    push(6); run();
+    pad.connected = false; run();
+    const waits = ui.still && !/Start/.test($('paused').textContent + $('help').textContent);
+    ui.goOn(); run();
+    check('when the gamepad is gone the table waits and names other buttons, and nothing is held any more', waits && !raised('left'), `paused with ${ui.using} ${waits}, then the flipper is ${raised('left') ? 'up' : 'down'}`);
     delete navigator.getGamepads;
     await pictures(2);
   }
@@ -484,7 +533,8 @@ export async function run(P) {
     fresh();
     game.state.mode = 'attract';
     const { rules } = machine;
-    machine.rules = { ...rules, howTo: ['<img src=x> FEED THE CAT'] };
+    const { howTo } = layout;
+    layout.howTo = ['<img src=x> FEED THE CAT'];
     tap('KeyH');
     const open = ui.card && $('card').contains(document.activeElement);
     tap('KeyH');
@@ -496,16 +546,41 @@ export async function run(P) {
       ui.howTo();
       return text;
     });
-    machine.rules = rules;
+    layout.howTo = howTo;
     const T = plugins.isEnabled('story') && rules.story;
     const must = ['<img src=x> FEED THE CAT', ...(T ? [T.finale?.name, ...Object.values(rules.shots).map((d) => d.name)] : []), game.config.replay && game.config.replay.toLocaleString(), plugins.isEnabled('multiball') && 'Multiball', plugins.isEnabled('skill-shot') && game.topLanes.length && 'Skill shot'].filter(Boolean);
     const missing = must.filter((t) => ![keys, touch, padded].every((c) => c.includes(t)));
-    check('H opens and closes a card with the controls for what is in the hands and the rules of this machine, all of it as plain text', open && shut && !missing.length && keys.includes('Space') && touch.includes('swipe') && padded.includes('left stick') && !touch.includes('Space'), missing.length ? 'missing: ' + missing.join(', ') : `opened ${open}, closed ${shut}, ${must.length} things looked for`);
+    const twice = [...document.querySelectorAll('.shots b')].map((e) => e.textContent).filter((t, i, all) => all.indexOf(t) !== i || [...document.querySelectorAll('#card dd')].some((e) => new RegExp(`${t.replace(/\W/g, '.')}( or|,.*) ${t.replace(/\W/g, '.')}`).test(e.textContent)));
+    check('H opens and closes a card with the controls for what is in the hands and the rules of this machine, all of it as plain text', open && shut && !missing.length && !twice.length && keys.includes('Space') && touch.includes('swipe') && padded.includes('left stick') && !touch.includes('Space'), missing.length ? 'missing: ' + missing.join(', ') : twice.length ? 'said twice: ' + twice.join(', ') : `opened ${open}, closed ${shut}, ${must.length} things looked for`);
   }
 
-  // what lies over the table leaves free what has to be seen
+  {
+    fresh();
+    game.state.mode = 'attract';
+    game.start();
+    const help = $('help');
+    help.style.maxWidth = '150px'; // no room for all of it in one line
+    const torn = [];
+    const told = ['keys', 'mouse', 'touch', 'pad'].map((u) => {
+      ui.using = u;
+      torn.push(...[...help.children].filter((e) => !/^\S+ .*[a-z]$/.test(e.textContent) || e.getClientRects().length > 1).map((e) => e.textContent));
+      const said = [new Set(), new Set()];
+      for (let i = 0; i < 45; i++) { P.advance(0.1); ui.paint(); said[0].add($('hud-msg').textContent.split(',')[0]); said[1].add(view.board.say.hint); }
+      return said.map((words) => [...words].find((w) => /^HOLD/.test(w)));
+    });
+    ui.using = using;
+    help.style.maxWidth = '';
+    check('the line of keys never comes between a key and what it does', !torn.length, torn.join(', '));
+    check('the display of the machine asks for what the player has in hand, as the line in the corner does', told.every(([line, display]) => line && line === display), told.map((w) => w.join(' / ')).join(', '));
+  }
+
+  // what lies over the table leaves free what has to be seen. As the player's camera shows it: any other may be turned or closer
   {
     ui.using = 'touch';
+    const { camMode } = view;
+    const orbit = { ...view.orbit };
+    view.setCameraMode('player');
+    view.camSmooth = 100;
     fresh();
     game.state.mode = 'attract';
     game.start();
@@ -515,13 +590,33 @@ export async function run(P) {
     const at = (x, y) => { const p = view.toWorld(view.P(x, y, 1)).project(view.camera); return [r.left + ((p.x + 1) / 2) * r.width, r.top + ((1 - p.y) / 2) * r.height]; };
     const pl = physics.plunger;
     const spots = { ball: at(physics.balls[0].x, physics.balls[0].y), plunger: at((pl.x0 + pl.x1) / 2, pl.rest - 1), ...Object.fromEntries(layout.flippers.flatMap((f) => [[`${f.id} pivot`, at(f.x, f.y)], [`${f.id} tip`, at(f.x + (f.key === 'left' ? 8 : -8), f.y - 4)]])) };
+    if (!view.short) { // and the display in the backbox
+      const { min, max } = (view.screen.geometry.computeBoundingBox(), view.screen.geometry.boundingBox);
+      const p = view.screen.localToWorld(view._w.set((min.x + max.x) / 2, min.y + (max.y - min.y) * 0.3, 0)).project(view.camera);
+      spots.display = [r.left + ((p.x + 1) / 2) * r.width, r.top + ((1 - p.y) / 2) * r.height];
+    }
     game.display.show('SHIP IN DISTRESS COMPLETE  60,000', 3000, 9);
     P.advance(0.05);
-    const over = [...document.querySelectorAll('#keys > *, #hud > *')].flatMap((e) => {
+    ui.toast('Gamepad ready. The triggers are the flippers, A is the plunger', 50);
+    const over = [...document.querySelectorAll('#keys > *, #hud > *, #toast')].flatMap((e) => {
       const b = e.getBoundingClientRect();
       return b.width ? Object.entries(spots).filter(([, [x, y]]) => x > b.left - 10 && x < b.right + 10 && y > b.top - 10 && y < b.bottom + 10).map(([name]) => `${e.id || e.className} over the ${name}`) : [];
     });
-    check(`no button and no line lies over the ball, the plunger or a flipper (${window.innerWidth}x${window.innerHeight})`, !$('launch').hidden && !over.length, over.join(', '));
+    check(`no button and no line lies over the ball, the plunger, a flipper or the display (${window.innerWidth}x${window.innerHeight})`, !$('launch').hidden && !over.length, over.join(', '));
+
+    // a table may stand in a bright room: the words over it bring a dark ground of their own
+    const dot = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const light = (colors) => { // of all of them painted over something white
+      for (const c of ['#fff', ...colors]) { dot.fillStyle = c; dot.fillRect(0, 0, 1, 1); }
+      const [red, green, blue] = [...dot.getImageData(0, 0, 1, 1).data].map((v) => (v / 255) ** 2.2);
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue + 0.05;
+    };
+    const ground = (e) => { if (e === document.body) return []; const s = getComputedStyle(e); return [...ground(e.parentElement), s.backgroundColor, ...(s.backgroundImage.match(/rgba?\(.*?\)/) || [])]; };
+    const words = [...document.querySelectorAll('#hud-who, #hud-score, #hud-ball, #hud-msg, #keys button, #help')].filter((e) => e.offsetWidth).map((e) => [e.id, light([...ground(e), getComputedStyle(e).color]) / light(ground(e))]);
+    const pale = words.filter(([, k]) => k < 4.5);
+    check('all words over the table can be read, even in front of something white', words.length > 6 && !pale.length, (pale.length ? pale : words).map(([id, k]) => `${id} ${k.toFixed(1)}`).join(', '));
+    view.setCameraMode(camMode);
+    Object.assign(view.orbit, orbit);
     ui.using = using;
   }
 
@@ -547,12 +642,28 @@ export async function run(P) {
     check(`a bump moves the ball and is free; go on bumping and there ${warnings === 1 ? 'is 1 warning' : `are ${warnings} warnings`}, then TILT: dead flippers, no bonus, and the next ball is as new`, kick > 1 && free && bumps > gap && warned === warnings && dead && game.state.score === score && game.state.ball === ball + 1 && !game.state.tilted && physics.flippersEnabled, `bump Δvx=${kick.toFixed(1)}, warnings=${warned}, tilt after ${bumps} more in a row, then ball ${game.state.ball}`);
   }
 
+  renderer.compileAsync = compileAsync;
+  const late = renderer.info.programs.filter((p) => !made.has(p));
+  check('no picture of a game has to wait for a shader: all are made before the first one, or in the background', !late.length, late.map((p) => p.name || p.type).join(', '));
+
   // skins hot-swap + plugin disable/enable leaves no leaked handlers
   const skins = machine.skins.map((s) => s.id);
   const skin0 = view.skin.id;
   let skinErr = null;
   try { for (const s of skins) { P.applySkin(s); P.advance(0.1); } } catch (e) { skinErr = e.message; }
+  const { palette } = view.skin;
+  const accent = palette.ui;
+  palette.ui = 'var(--none, url(//example.com/a))'; // CSS takes this for a colour, and where it is a background the browser would call that server
+  P.applySkin(view.skin.id);
+  const passed = document.documentElement.style.getPropertyValue('--ui');
+  palette.ui = accent;
   P.applySkin(skin0);
+  const { pbrOn } = view;
+  view.pbrOn = false;
+  const plain = view.mat({ color: '#fff' }, { relief: view.relief('verify', { w: 1, px: 8, colour() {} }, () => {}) });
+  view.pbrOn = pbrOn;
+  check('what is printed on a thing can still be read when the surface detail is off', plain.map && !plain.normalMap && !plain.roughnessMap, `picture ${!!plain.map}, relief ${!!plain.normalMap}`);
+  check('only a colour gets from a skin into the styles of the page', /^#[\da-f]{6}$/.test(passed), passed);
   check(`${skins.length === 1 ? 'the skin applies' : `all ${skins.length} skins apply`} and render`, !skinErr, skinErr || skins.join(', '));
 
   P.advance(0.1);
@@ -567,8 +678,9 @@ export async function run(P) {
   view.tableRoot.traverse((o) => {
     if (!o.isMesh) return;
     meshes++;
-    const f = faults(o.geometry, [-1e3, 1e3, -1e3, 1e3, -1e3, 1e3], { closed: false });
-    if (f && (o.material.side !== THREE.DoubleSide || !f.includes('wrong side'))) wrong.push(`${f} (at ${new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).toArray().map(Math.round)})`);
+    const lit = !o.material.isShaderMaterial || /\bnormal\b/.test(o.material.vertexShader); // what shines by itself needs no normals
+    const f = faults(o.geometry, [-1e3, 1e3, -1e3, 1e3, -1e3, 1e3], { closed: false, lit });
+    if (f && (o.material.side !== THREE.DoubleSide || !f.includes('wrong side'))) wrong.push(`${f} (at ${o.localToWorld(o.geometry.boundingBox.getCenter(new THREE.Vector3())).toArray().map(Math.round)})`);
   });
   check(`all ${meshes} models on the table are sound`, !wrong.length, wrong.slice(0, 4).join('; '));
   fresh();
@@ -623,7 +735,11 @@ export async function run(P) {
   const S = plugins.isEnabled('story') && machine.rules.story;
   if (S) {
     const { shots } = machine.rules;
-    const hit = (sid) => { const d = shots[sid]; bus.emit(d.on, { id: d.id, phase: d.phase, def: { kind: d.kind }, x: 26, y: 50 }); };
+    const hit = (sid) => {
+      const d = shots[sid];
+      const item = physics.parts.get(d.id) || [...physics.parts.values()].find((it) => it.el.score?.[d.on]);
+      bus.emit(d.on, { id: d.id, phase: d.phase, kind: d.kind, item, def: item?.def || { kind: d.kind }, ball: { x: 26, y: 50, z: 1.35, r: 1.35, vx: 0, vy: 0, nx: 0, ny: 1 }, x: 26, y: 50 });
+    };
     const lit = () => S.chapters.find((c) => c.lamp && lamps.get(c.lamp)?.mode === 'blink');
     fresh();
     const other = lit();
@@ -640,7 +756,7 @@ export async function run(P) {
     const pic = st?.image && machine.image(st.image);
     check(`story: shooting "${shots[start].name || start}" starts it`, st && st.name === ch?.name && st.timeLeft > 0 && !!st.goal && lamp?.mode === 'pulse' && (!ch.image || (pic && pic.naturalWidth > 0)), st ? `${st.name}: goal "${st.goal}", ${Math.ceil(st.timeLeft)} s, lamp ${ch?.lamp}=${lamp?.mode}, picture ${pic ? pic.naturalWidth + 'px' : 'none'}` : 'no chapter started');
     const before = st?.goal;
-    if (ch) hit(ch.goals[0].shot);
+    if (ch) hit([].concat(ch.goals[0].shot)[0]);
     P.advance(0.1);
     check('story: making the lit shot advances the goal', game.story ? game.story.goal !== before : seen.chapter >= 2, `"${before}" → "${game.story?.goal ?? 'chapter complete'}"`);
   }
@@ -660,23 +776,31 @@ export async function run(P) {
   physics.spawnBall(26, 1.5, 0, -50);
   for (let i = 0; i < 900 && !game.entry; i++) P.tick(1 / 60);
   const asked = !!game.entry;
+  const instead = asked ? '' : ` (${game.state.mode}, score ${game.state.score}, extra balls ${game.state.extraBalls}, balls ${game.left}, replay ${!!view.replay})`;
   kd('Slash'); ku('Slash'); kd('Space'); ku('Space'); // B
-  kd('KeyZ'); ku('KeyZ'); kd('Space'); ku('Space'); // Z (one back from A wraps)
-  kd('Space'); ku('Space'); // A
+  kd('KeyZ'); ku('KeyZ'); kd('Space'); ku('Space'); // a blank: one back from A
+  const { toast } = ui;
+  const said = [];
+  ui.toast = (text) => said.push(text);
+  if (asked) for (const [code, key] of [['KeyQ', 'й'], ['KeyE', 'e']]) { kd(code, { key }); ku(code); } // typed. The first is no letter of ours, and in a game both ask whether you want to go to another machine
+  ui.toast = toast;
   P.advance(0.5);
   const top = game.scores[0];
   const stored = JSON.parse(store.getItem(game.key + '.scores') || '[]')[0];
-  check('high score: flippers pick initials, launch sets them, the table is saved for this machine', asked && !game.entry && top?.score === 987654 && stored?.score === 987654 && /^[A-Z ]{3}$/.test(top.name), `asked=${asked} top=${top?.name} ${top?.score} key=${game.key}.scores`);
+  check('high score: flippers pick initials, launch sets them, or they are typed, and no key leads away meanwhile; the table is saved for this machine', asked && !game.entry && top?.score === 987654 && stored?.score === 987654 && top.name === 'B E' && !said.length, `asked=${asked}${instead} top=${top?.name} ${top?.score} key=${game.key}.scores ${said.join(' ')}`);
   // put the player's real table back
   if (savedScores === null) store.removeItem(game.key + '.scores');
   else store.setItem(game.key + '.scores', savedScores);
   game.scores = game.loadScores();
   game.state.high = game.scores[0]?.score || 0;
 
-  // audio: every voice renders audible output offline
+  await verifyPicture(P, check, fresh);
+
+  // audio: every voice can be heard on speakers as small as a laptop's, and what a player steers by is loud there
   const r = await P.selfTest();
-  const silent = Object.entries(r).filter(([, v]) => v.peak < 0.01).map(([k]) => k);
-  check(`audio: all ${Object.keys(r).length} voices render sound`, silent.length === 0, silent.length ? 'silent: ' + silent : 'ok');
+  const steer = /^(flipperUp|bumper|sling|standup|dropHit|kicker|eject|vuk|magnetOn)$/;
+  const soft = Object.entries(r).filter(([k, v]) => v.peak > 1 || !(v.laptop > (steer.test(k) ? -34 : -46))).map(([k, v]) => `${k} ${v.laptop} dB, peak ${v.peak}`);
+  check(`audio: all ${Object.keys(r).length} voices are heard, also on a laptop`, !soft.length, soft.length ? soft.join('; ') : 'ok');
 
   bus.offOwner('verify');
   ui.using = using;

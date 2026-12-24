@@ -1,5 +1,7 @@
 import { benchLayout } from '../../sim-lib.mjs';
 import part, { DRAG, dish } from '../../../src/core/elements/bowls.js';
+import { faults } from '../../../src/dev/faults.js';
+import { hollow } from '../../../src/render/elements/bowls.js';
 import { anySize, goodAdvice, heard, honest, soak } from './discs.mjs';
 
 export const example = { bowls: [{ id: 'b', x: 26, y: 62, r: 9 }] };
@@ -84,6 +86,17 @@ export default async function bowls(check, { bench, run }) {
       }
     }
     check('a ball never goes through its wall or its dish', through === 0, `${through} times`);
+    const high = [{}, { r: 6, depth: 5, hole: 2.5 }, { r: 7.5, depth: 5, hole: 4 }].map((more) => { // fast round along the wall
+      const { ph } = one(more);
+      const { cfg } = ph.parts.get('b');
+      const b = ph.spawnBall(X + cfg.r - 1.36, Y, 0, 0);
+      Object.assign(b, { z: -1, vy: 200, uy: 200 });
+      let top = -9;
+      run(ph, 0.6, () => { if (ph.time > 0.1) top = Math.max(top, b.z); return true; });
+      return top;
+    });
+    check('and at the wall it stays below the rim, however steep the dish is', high.every((z) => z < -0.1), `its middle comes up to ${high.map((z) => z.toFixed(2)).join(', ')} cm`);
+    for (const more of [{ r: 8 }, { r: 6, depth: 5 }]) honest(check, { bench }, { bowls: [{ id: 'b', x: X, y: Y, ...more }] }, { x: X, y: Y, r: more.r });
   }
 
   // --- a fast ball flies across: it falls ½ g t² on the way to the far wall, and is caught there if that is below the rim
@@ -171,7 +184,90 @@ export default async function bowls(check, { bench, run }) {
   const back = (x, y) => [{ id: 't', kind: 'tunnel', speed: 95, path: [[X, Y, -5.6], [40, 70, -5], [x, y, -4.4]], exit: { pop: true, vx: 0, vy: -25 } }];
   check('it names what is wrong with a bowl', says({ hole: 1.5 }, /does not fit/) && says({ r: 5 }, /too narrow/) && says({ r: 30 }, /r must be/) && says({ depth: 2 }, /too shallow/) && says({ depth: 7 }, /depth must be between 0 and 5/) && says({ r: '8' }, /r must be/) && says({ eject: { angleDeg: 1e999 } }, /angleDeg, a number/)
     && says({ to: 'nowhere' }, /unknown ramp "nowhere"/) && says({ eject: { angleDeg: 85, speed: 150 } }, /straight back in/) && says({ to: 't' }, /straight back in/, back(26, 76)) && says({ to: 't', x: X + 5 }, /must begin under it/, back(40, 40)) && says({ to: 't' }, null, back(40, 60)) && says({}, null));
+
+  // --- it has its place for itself: whatever reaches 1 cm into it is refused, by name, and 1 cm away from it is fine
+  {
+    const L = (parts) => { try { benchLayout({ bowls: [{ id: 'b', x: X, y: Y }, ...(parts.bowls || [])], ...Object.fromEntries(Object.entries(parts).filter(([k]) => k !== 'bowls')) }); return ''; } catch (e) { return e.message; } };
+    const things = {
+      'a wall': (d) => ({ walls: [{ id: 'x', pts: [[14, Y], [X - d, Y]] }] }),
+      'a one-way wall': (d) => ({ walls: [{ id: 'x', pts: [[X - d, Y - 3], [X - d, Y + 3]], oneWay: true, front: [-1, 0] }] }),
+      'a post': (d) => ({ posts: [{ id: 'x', x: X + d + 0.5, y: Y, r: 0.5 }] }),
+      'a sling': (d) => ({ slings: [{ id: 'x', mat: 'rubber', tri: [[X + d, Y], [X + d + 4, Y + 4], [X + d + 4, Y - 4]] }] }),
+      'a bumper': (d) => ({ bumpers: [{ id: 'x', x: X, y: Y + d + 3, r: 3 }] }),
+      'a saucer': (d) => ({ kickers: [{ id: 'x', x: X, y: Y - d - 2, r: 2 }] }),
+      'a cannon': (d) => ({ cannons: [{ id: 'x', x: X, y: Y - d - 2.4 }] }),
+      'an upper flipper': (d) => ({ flippers: [{ id: 'x', key: 'left', x: X - d - 8, y: Y, len: 7, restDeg: 0, upDeg: 50 }] }),
+      'another bowl': (d) => ({ bowls: [{ id: 'x', x: X, y: Y - d - 6, r: 6 }] }),
+      'a disc': (d) => ({ discs: [{ id: 'x', x: X, y: Y - d - 7 }] }),
+      'a belt': (d) => ({ zones: [{ id: 'x', kind: 'belt', angleDeg: 90, pts: [[X - 5, Y - d - 9], [X + 5, Y - d - 9], [X + 5, Y - d], [X - 5, Y - d]] }] }),
+      'ice': (d) => ({ zones: [{ id: 'x', kind: 'ice', x: X + d + 6, y: Y, r: 6 }] }),
+      'the fan of a wind': (d) => ({ zones: [{ id: 'x', kind: 'wind', angleDeg: 90, x: X, y: Y - d + 3.6, r: 9 }] }),
+      'a jump': (d) => ({ jumps: [{ id: 'x', x: X, y: Y - d - 6.9 }] }),
+      'the pole of a basket': (d) => ({ jumps: [{ id: 'x', x: X, y: Y - 30, basket: { x: X, y: Y + d - 3.4 } }] }),
+      'the post of a pendulum': (d) => ({ movers: [{ id: 'x', x: X, y: Y + d + 0.45 }] }),
+    };
+    const bad = Object.entries(things).filter(([, at]) => { const [near, far] = [L(at(7)), L(at(9))]; return !(/bowls "b": "x" stands in it|takes up the place of the bowl "(b|x)"/.test(near) && !/stands in it|place of the bowl/.test(far)); });
+    check('nothing else may stand in it or lie over it', !bad.length, bad.map(([what, at]) => `${what}: ${L(at(7)) || 'accepted'}`).join('; '));
+  }
+  // --- and what blows above it does not reach the ball in it
+  {
+    const secs = (parts) => { const { ph } = bench({ bowls: [{ id: 'b', x: X, y: Y }], ...parts }); const b = ph.spawnBall(X + 5, Y); b.z = -1; run(ph, 9, () => !b.held); return ph.time; };
+    const [still, windy] = [secs({}), secs({ zones: [{ id: 'z', kind: 'wind', x: X, y: Y, r: 14, angleDeg: 0, force: 700 }] })];
+    check('in it a ball is out of the wind', windy === still, `it drops after ${f1(windy)} s, and after ${f1(still)} s without a wind`);
+  }
+  // --- several holes on a ring: which one it drops into is up to the ball, how often the winner gets it is up to their sizes
+  {
+    const three = (win, rest) => ({ r: 9, depth: 3.4, holes: [{ id: 'win', angleDeg: 270, r: win, points: 9000 }, { id: 'l', angleDeg: 150, r: rest }, { id: 'r', angleDeg: 30, r: rest, eject: { angleDeg: 330, speed: 100 } }] });
+    /** 240 balls from everywhere, at 60 to 200 cm/s, up to 7 cm beside the middle. */
+    const odds = (more) => {
+      const n = {};
+      const secs = [];
+      let left = '';
+      for (let i = 0; i < 240; i++) {
+        const w = one(more, {}, i + 1);
+        const s = shoot(w, 2 * Math.PI * w.ph.rand(), 60 + 140 * w.ph.rand(), 14 * (w.ph.rand() - 0.5));
+        if (s.drop) { n[s.drop.hole] = (n[s.drop.hole] || 0) + 1; secs.push(s.drop.t - s.enter.t); } else if (s.enter) left ||= `run ${i}: it went in and never dropped`;
+      }
+      return { win: n.win / secs.length, n, left, secs: secs.sort((a, b) => a - b)[secs.length >> 1] };
+    };
+    const [seldom, even, often] = [[1.65, 2.2], [1.8, 1.8], [2.1, 1.75]].map((k) => odds(three(...k)));
+    check('with several holes every ball drops into one of them', !(seldom.left || even.left || often.left) && Object.keys(even.n).length === 3, seldom.left || even.left || often.left || `it takes half of them ${f1(even.secs)} s or more`);
+    check('the winner gets one ball in 7 or 8, one in 3, or every second one, as the holes are cut', seldom.win > 0.08 && seldom.win < 0.2 && even.win > 0.22 && even.win < 0.42 && often.win > 0.42 && often.win < 0.62, [seldom, even, often].map((o) => `${Math.round(100 * o.win)} %`).join(', '));
+    const w = one(three(1.8, 1.8));
+    const hole = w.ph.parts.get('b').holes.find((o) => o.id === 'r');
+    const [p, q] = [w.ph.spawnBall(hole.x, hole.y), w.ph.spawnBall(X, Y - 3)];
+    p.z = q.z = -1.5;
+    let both = false;
+    run(w.ph, 6, () => { both ||= !!p.held && !!q.held; return w.count('eject') < 2; });
+    const drops = w.log.filter((e) => e.phase === 'drop');
+    const outs = w.log.filter((e) => e.n === 'eject');
+    check('each hole holds a ball of its own, pays its own points and has its own way out', both && drops.length === 2 && drops.some((e) => e.hole === 'r') && part.score.bowl({ phase: 'drop', points: 9000, def: {} }).points === 9000 && outs.length === 2 && !w.ph.parts.get('b').queue.length, drops.map((e) => e.hole).join());
+    const bad = (holes, re, more = {}) => says({ r: 9, holes, ...more }, re);
+    check('it names what is wrong with its holes', says(three(1.8, 1.8), null) && bad([{ id: 'a', angleDeg: 0 }], /list of 2 to 5/) && bad([{ id: 'a', angleDeg: 0 }, { id: 'b', angleDeg: 40 }], /too near to/) && bad([{ id: 'a', angleDeg: 0, r: 1.4 }, { id: 'b', angleDeg: 180 }], /r must be between/)
+      && bad([{ id: 'a', angleDeg: 0, to: 'x' }, { id: 'b', angleDeg: 180 }], /unknown ramp "x"/) && bad([{ id: 'a', angleDeg: 0 }, { id: 'b', angleDeg: 180 }], /no room for a ball/, { ring: 6 }));
+    honest(check, { bench }, { bowls: [{ id: 'b', x: X, y: Y, ...three(1.8, 1.8) }] }, { x: X, y: Y, r: 9 });
+    soak(check, { bench, run }, { bowls: [{ id: 'a', x: 34, y: 60, ...three(1.7, 2) }, { id: 'b', x: 13, y: 78, r: 10, ridge: 0.6, holes: [0, 72, 144, 216, 288].map((angleDeg, i) => ({ id: `h${i}`, angleDeg, r: 1.7 })), ring: 4, eject: { angleDeg: 280, speed: 110 } }] }, { runs: 60 });
+  }
   goodAdvice(check, 'bowls', [[{ hole: 1.5 }, 'hole', 'at least'], [{ r: 5, hole: 1.93 }, 'r', 'r at least'], ...[6, 7.7, 9, 11].map((r) => [{ r, depth: 1 }, 'depth', 'depth at least'])]);
+
+  // --- the model of every bowl that is allowed is a whole shape, lit from the side you see, and lies where a ball rolls on it
+  {
+    const wrong = [];
+    for (let r = 5; r <= 14; r += 0.5) for (const depth of [2.5, 3, 4, 5]) for (const hole of [1.7, 2.5, 4]) {
+      if (!says({ r, depth, hole })) continue;
+      const it = one({ r, depth, hole }).ph.parts.get('b');
+      const { bowl } = hollow(it);
+      const bad = faults(bowl, [-r, r, -9, -1.25, -r, r], { closed: false });
+      const at = bowl.attributes.position;
+      let off = 0;
+      for (let i = 0; i < at.count; i++) {
+        const q = Math.hypot(at.getX(i), at.getZ(i));
+        if (q > hole + 0.01 && q < r - 1.35 + (1.35 * it.k) / Math.hypot(r - 1.35, it.k)) off = Math.max(off, Math.abs(at.getY(i) - dish(it, q, -at.getZ(i))));
+      }
+      if (bad || off > 0.16) wrong.push(`r ${r}, depth ${depth}, hole ${hole}: ${bad || `${off.toFixed(2)} cm beside it`}`);
+    }
+    check('its model is a whole shape, however small or deep it is, and lies where the ball rolls', !wrong.length, wrong.length ? `${wrong.length} are not, as ${wrong[0]}` : '');
+  }
 
   const tunnel = [{ id: 't', kind: 'tunnel', speed: 95, path: [[13, 78, -5.6], [13, 60, -5], [9, 48, -4.4]], exit: { pop: true, vx: 20, vy: 40 } }];
   heard(check, part, [['bowl', { phase: 'enter', turns: 0 }], ['bowl', { phase: 'drop', turns: 4 }]]);

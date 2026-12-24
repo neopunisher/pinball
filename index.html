@@ -9,7 +9,6 @@
 </head>
 <body>
   <div id="stage"></div>
-  <div id="flash"></div>
   <div id="loading">Switching on…</div>
   <div id="hud">
     <div class="hud-score"><span class="lbl" id="hud-who">SCORE</span><span id="hud-score">0</span></div>
@@ -17,6 +16,7 @@
     <div id="hud-players"></div>
     <div id="hud-msg"></div>
   </div>
+  <aside id="drawer" class="closed" aria-label="Menu" inert></aside>
   <div id="paused" hidden>
     <b>PAUSED</b>
     <p></p>
@@ -32,7 +32,6 @@
   </div>
   <div id="toast" role="status"></div>
   <div id="arcade-ui"></div>
-  <aside id="drawer" class="closed" aria-label="Menu" inert></aside>
   <dialog id="card" aria-label="How to play"></dialog>
   <script type="module" src="/src/main.js"></script>
 </body>

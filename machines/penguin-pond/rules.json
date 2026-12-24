@@ -1,0 +1,259 @@
+{
+  "howTo": [
+    "Any lit arrow starts a game.",
+    "Take your time: there is plenty.",
+    "Snowballs build the snowman.",
+    "After four games comes the Fish Party."
+  ],
+  "game": {
+    "balls": 5,
+    "replay": 1500000,
+    "skill": {
+      "top1": 5000,
+      "top2": 10000,
+      "top3": 10000
+    }
+  },
+  "shots": {
+    "slide": {
+      "on": "ramp",
+      "id": "slide",
+      "phase": "exit",
+      "lamp": "shotSlide",
+      "name": "SNOW SLIDE"
+    },
+    "igloo": {
+      "on": "hole",
+      "id": "igloo",
+      "lamp": "shotIgloo",
+      "name": "IGLOO"
+    },
+    "fishing": {
+      "on": "basket",
+      "id": "jump",
+      "lamp": "shotFish",
+      "name": "GO FISHING"
+    },
+    "run": {
+      "on": "rollover",
+      "id": "runL",
+      "lamp": "shotRunL",
+      "name": "SLEDGE RUN"
+    },
+    "run2": {
+      "on": "rollover",
+      "id": "runR",
+      "lamp": "shotRunR",
+      "name": "SLEDGE RUN"
+    },
+    "chick": {
+      "on": "gallery",
+      "lamp": "shotChicks",
+      "name": "CHICKS"
+    },
+    "fish": {
+      "on": "standup",
+      "name": "FISH"
+    },
+    "penguin": {
+      "on": "mover",
+      "id": "penguin",
+      "name": "HELLO PENGUIN"
+    },
+    "snowball": {
+      "on": "bumper",
+      "name": "SNOWBALLS"
+    }
+  },
+  "story": {
+    "name": "A Day on the Pond",
+    "description": "The igloo, the slide or the fishing hole starts a game. There is plenty of time, and a game goes on with the next ball. After all four games the whole pond has a party.",
+    "start": [
+      "igloo",
+      "slide",
+      "fishing"
+    ],
+    "qualify": {
+      "shot": [
+        "fish",
+        "chick",
+        "penguin",
+        "run",
+        "run2"
+      ],
+      "count": 3,
+      "say": "PLAY A NEW GAME"
+    },
+    "chapters": [
+      {
+        "id": "chicks",
+        "name": "FEED THE CHICKS",
+        "lamp": "ch1",
+        "image": "art/chapters/chicks.svg",
+        "intro": [
+          "HUNGRY CHICKS",
+          "BRING THEM FISH"
+        ],
+        "time": 240,
+        "shotScore": 2000,
+        "award": 30000,
+        "goals": [
+          {
+            "shot": "chick",
+            "count": 4,
+            "say": "FEED THE CHICKS"
+          },
+          {
+            "shot": [
+              "fish",
+              "fishing"
+            ],
+            "count": 2,
+            "say": "CATCH MORE FISH"
+          }
+        ],
+        "onStart": [
+          {
+            "sound": "cheep"
+          }
+        ]
+      },
+      {
+        "id": "snowman",
+        "name": "BUILD A SNOWMAN",
+        "lamp": "ch2",
+        "image": "art/chapters/snowman.svg",
+        "intro": [
+          "LOTS OF SNOW",
+          "ROLL SNOWBALLS"
+        ],
+        "time": 240,
+        "shotScore": 500,
+        "award": 30000,
+        "goals": [
+          {
+            "shot": "snowball",
+            "count": 15,
+            "say": "ROLL SNOWBALLS"
+          }
+        ]
+      },
+      {
+        "id": "race",
+        "name": "SLEDGE RACE",
+        "lamp": "ch3",
+        "image": "art/chapters/race.svg",
+        "intro": [
+          "READY STEADY GO",
+          "DOWN THE HILL"
+        ],
+        "time": 240,
+        "shotScore": 5000,
+        "award": 40000,
+        "goals": [
+          {
+            "shot": "slide",
+            "count": 1,
+            "say": "UP THE SNOW SLIDE"
+          },
+          {
+            "shot": [
+              "run",
+              "run2"
+            ],
+            "count": 3,
+            "say": "RIDE YOUR SLEDGE"
+          }
+        ],
+        "onStart": [
+          {
+            "sound": "bells"
+          }
+        ]
+      },
+      {
+        "id": "hide",
+        "name": "HIDE AND SEEK",
+        "lamp": "ch4",
+        "image": "art/chapters/hide.svg",
+        "intro": [
+          "WHERE IS EVERYONE",
+          "LOOK IN THE IGLOO"
+        ],
+        "time": 240,
+        "shotScore": 4000,
+        "award": 40000,
+        "goals": [
+          {
+            "shot": "penguin",
+            "count": 3,
+            "say": "SAY HELLO"
+          },
+          {
+            "shot": "igloo",
+            "count": 1,
+            "say": "LOOK IN THE IGLOO"
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "party",
+      "name": "FISH PARTY",
+      "lamp": "finale",
+      "image": "art/chapters/party.svg",
+      "intro": [
+        "FISH FOR ALL",
+        "EVERY LIT SHOT PAYS"
+      ],
+      "time": 60,
+      "multiball": 2,
+      "jackpot": {
+        "shots": [
+          "slide",
+          "igloo",
+          "fishing",
+          "run",
+          "run2"
+        ],
+        "value": 25000,
+        "step": 2000
+      },
+      "onStart": [
+        {
+          "ballSave": 20
+        },
+        {
+          "part": "floe",
+          "on": true
+        },
+        {
+          "sound": "bells"
+        }
+      ],
+      "every": {
+        "sec": 5,
+        "do": [
+          [
+            {
+              "sound": "cheep"
+            },
+            {
+              "flash": "top",
+              "dur": 0.4
+            }
+          ],
+          [
+            {
+              "sound": "bells"
+            },
+            {
+              "flash": "mid",
+              "dur": 0.4
+            }
+          ]
+        ]
+      }
+    }
+  }
+}
