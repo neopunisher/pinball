@@ -1,0 +1,26 @@
+{
+  "tiltDeg": 6.5,
+  "flipper": {
+    "upSpeed": 38
+  },
+  "bumper": {
+    "kick": 225
+  },
+  "sling": {
+    "kick": 200
+  },
+  "nudge": {
+    "strength": 29,
+    "limit": 4,
+    "window": 4,
+    "warnings": 1
+  },
+  "magnet": {
+    "strength": 2700,
+    "hold": 1.2,
+    "fling": 200
+  },
+  "hole": {
+    "captureSpeed": 360
+  }
+}

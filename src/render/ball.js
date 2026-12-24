@@ -813,7 +813,7 @@ export class Balls {
     s.at.copy(m.position);
     this.wobble(s, b, dt * this.view.physics.pace * (this.view.replay?.speed ?? 1));
     this.pour(s, b);
-    m.material = of === 'steel' && !s.old ? this.view.ballMat() : s.now.mat;
+    m.material = of === 'steel' && !s.old ? this.view.ballMat(b.id) : s.now.mat;
     m.castShadow = !s.now.L.clear && s.now.of !== 'star'; // light goes through it, or it outshines its own shadow
   }
   /** The new matter flows down over the old one, first where the ball is going. */
@@ -965,7 +965,7 @@ export class Balls {
       for (const l of [s.now, s.old, s.rest]) this.shed(l);
       for (const d of [s.half, s.twin]) if (d) this.group.remove(d);
       if (lost) continue;
-      m.material = view.ballMat();
+      m.material = view.ballMat(m.userData.ball);
       m.matrixAutoUpdate = m.castShadow = true;
     }
     this.glow();

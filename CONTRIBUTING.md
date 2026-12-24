@@ -56,6 +56,7 @@ npm run shoot -- my-machine --at 26,49,30 # a picture from the game, close up; -
 
 ```bash
 npm run verify    # plays it: every ramp, hole and magnet, 30 balls, and the whole story
+npm run heatmap -- my-machine   # a picture of where the ball goes, in heatmaps/my-machine.svg
 npm run scan      # the safety check your pull request has to pass
 ```
 

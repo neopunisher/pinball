@@ -11,6 +11,7 @@
     "dev": "vite --port 5173",
     "build": "vite build",
     "preview": "vite preview --port 4173",
+    "heatmap": "node tools/heatmap.mjs",
     "verify": "node tools/verify.mjs",
     "playtest": "node tools/playtest.mjs",
     "shoot": "node tools/shoot.mjs",

@@ -94,6 +94,7 @@ export function machineFromFiles(all, packed = false) {
     const s = json(p, 'skin');
     note(p, checkSkin(s));
     for (const key of ['playfield', 'backbox']) if (s[key]?.art) needs(p, `"${key}.art"`, s[key].art, PICTURE);
+    for (const f of [].concat(s.materials?.ball?.faces ?? [])) needs(p, '"materials.ball.faces"', f, PICTURE);
     return dress(s, man);
   });
   for (const p of man.plugins || []) needs('machine.json', '"plugins"', p, CODE);

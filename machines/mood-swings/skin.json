@@ -1,0 +1,166 @@
+{
+  "palette": {
+    "bg1": "#1f5fff",
+    "bg2": "#0b1f66",
+    "line": "#ffffff",
+    "accent": "#ffd21f",
+    "accent2": "#ff4d8d",
+    "text": "#ffffff",
+    "ui": "#ffd21f"
+  },
+  "playfield": {
+    "art": "art/playfield.svg",
+    "font": "\"Arial Rounded MT Bold\", \"Trebuchet MS\", system-ui, sans-serif",
+    "glow": 0
+  },
+  "materials": {
+    "wall": {
+      "color": "#2a4fd8",
+      "roughness": 0.45
+    },
+    "rail": {
+      "color": "#d9dde3",
+      "roughness": 0.18,
+      "metalness": 1
+    },
+    "plastic": {
+      "color": "#ffffff",
+      "roughness": 0.3
+    },
+    "rubber": {
+      "color": "#ff4d8d",
+      "roughness": 0.8
+    },
+    "post": {
+      "color": "#ffffff",
+      "roughness": 0.5
+    },
+    "bumperBody": {
+      "color": "#4a2a0c",
+      "roughness": 0.4
+    },
+    "bumperCap": {
+      "color": "#ffffff",
+      "roughness": 0.3
+    },
+    "bumperRing": {
+      "color": "#ffffff"
+    },
+    "flipper": {
+      "color": "#ffd21f",
+      "roughness": 0.35
+    },
+    "flipperRubber": {
+      "color": "#ff4d8d"
+    },
+    "sling": {
+      "color": "#ff4d8d",
+      "roughness": 0.7
+    },
+    "target": {
+      "color": "#3b9bff",
+      "roughness": 0.4,
+      "emissive": "#1a6fe0"
+    },
+    "dropTarget": {
+      "color": "#ffffff",
+      "roughness": 0.25
+    },
+    "cabinet": {
+      "color": "#ffc91f",
+      "roughness": 0.4,
+      "finish": null
+    },
+    "ramp": {
+      "color": "#ffd9ec",
+      "roughness": 0.08,
+      "metalness": 0.1,
+      "opacity": 0.45
+    },
+    "ball": {
+      "color": "#ffc91f",
+      "roughness": 0.28,
+      "metalness": 0,
+      "faces": [
+        "art/balls/grin.svg",
+        "art/balls/cool.svg",
+        "art/balls/love.svg",
+        "art/balls/joy.svg",
+        "art/balls/wink.svg"
+      ]
+    },
+    "plunger": {
+      "color": "#c9ccd1",
+      "roughness": 0.3,
+      "metalness": 1
+    }
+  },
+  "lighting": {
+    "background": [
+      "#081247",
+      "#1a3fae"
+    ],
+    "exposure": 0.88,
+    "env": 0.32,
+    "ambient": {
+      "color": "#ffffff",
+      "intensity": 0.32
+    },
+    "key": {
+      "color": "#fff9ec",
+      "intensity": 0.95,
+      "pos": [
+        -18,
+        94,
+        30
+      ]
+    },
+    "lights": [
+      {
+        "color": "#ffd9a0",
+        "intensity": 35,
+        "pos": [
+          26,
+          74,
+          18
+        ],
+        "distance": 70
+      },
+      {
+        "color": "#ff8fc7",
+        "intensity": 35,
+        "pos": [
+          26,
+          28,
+          16
+        ],
+        "distance": 60
+      }
+    ],
+    "bloom": {
+      "strength": 0.14,
+      "radius": 0.45,
+      "threshold": 1
+    }
+  },
+  "backbox": {
+    "title": "MOOD SWINGS",
+    "art": "art/backglass.svg",
+    "bg": "#0b1f66",
+    "fg": "#ffd21f",
+    "font": "\"Arial Rounded MT Bold\", \"Trebuchet MS\", sans-serif",
+    "frame": "#ff4d8d",
+    "display": {
+      "type": "dmd",
+      "color": "#ffd21f"
+    }
+  },
+  "sound": {
+    "style": "synth",
+    "root": 65,
+    "scale": "major",
+    "bright": 1.1,
+    "reverb": 0.14,
+    "bumperPitch": 1.25
+  }
+}

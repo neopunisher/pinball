@@ -18,6 +18,7 @@ npm run dev          # http://localhost:5173  (the arcade room; ?machine=<id> go
 npm run new -- my-machine "My Machine" "Your Name"   # a small table that works, to make your own from
 npm run verify       # headless checks: engine, rules, every part, every machine and its story, the zip format
 npm run playtest     # bots play whole games: how long a ball lasts, where it drains, which shots they make
+npm run heatmap      # a picture of where the ball goes on every machine (heatmaps/)
 npm run shoot        # pictures of a machine from the game itself, or its in-browser checks (needs Chrome)
 npm run plan         # the outline and name of every part, and the shots, drawn over a machine's playfield art
 npm run scan         # look for anything hostile in machines/, a zip, or a pull request (see below)
@@ -56,6 +57,7 @@ turned away, and the card says what to do about it. If one machine is broken, th
 | **Hollow Manor** | scary | Beacon's layout mirrored, a ghost that wanders and can be hit, poltergeist magnet, crypt tunnel, dot-matrix display |
 | **Moon Bunnies** | kids | gentle slope, five balls, long ball save, four big bumpers, carrots that pop up, rabbit hole that pops you out at the top, blue LED display |
 | **Rocket Diner** | fun, fast | jukebox saucer, burger to bash, a mixer that spins the ball about, wire-rail ramp, score reels |
+| **Mood Swings** | emoji | the table is a face: eyes that follow the ball, five teeth to knock out, a mouth that swallows the ball and a poop it comes out by; it changes mood with each chapter, and the balls are emoji too |
 | **County Fair** | a dusk in 1964 | five balls, bells, score reels and an organ waltz, no ramps: ducks to shoot in front of a turning carousel, a high striker, a wheel of fortune, ring tosses and moles that pop up |
 | **Night Train** | a film-noir heist | two ramps that cross above a locomotive; knock out the couplings, and the points turn before your eyes and send the next ball into a mail car that keeps three of them |
 | **Clockwork City** | brass and steam | three gears in the floor that turn against each other, a pendulum across the street, and a tower whose hands show the time you have left, until it strikes thirteen |
@@ -339,8 +341,12 @@ put themselves in the lane before or behind the rollover's lamp, where all of a 
 `lit()` and `shine()` in `src/render/parts/lamps.js` draw many copies of one shape in one go, each with a light of its own; 1
 is as bright as white paper on every skin.
 
-The ball is polished steel: it reflects the actual table through a live cube camera that follows it (plus
+Polished steel balls (Mood Swings' are not) are mirrors: such a ball reflects the actual table through a live cube camera that follows it (plus
 studio softboxes only the reflection sees), with micro-scratches so you can see it spin.
+
+A skin can give its balls faces instead: `"ball": { "color": "#ffc91f", "metalness": 0, "faces": ["art/balls/grin.svg", …] }`
+paints each picture on the front and back of a ball of that colour, so you see it roll. Every new ball takes the next face,
+and `glow` (default 0.4) lights it from inside.
 
 Silver Ball: three pop bumpers, slingshots, a drop-target bank (lights LOCK), a saucer (lock, or a mystery award), a spinner
 lane (an inlane lights it for nine seconds), a ramp, three top lanes (bonus multiplier), standups, in and out lanes, a skill
@@ -535,6 +541,12 @@ Change it and both the physics and the 3D model follow.
 * `npm run playtest`: bots of any skill play whole games with the rules on. It says how long a ball lasts, where balls drain,
   which shots are made, how each chapter fares and which parts are never hit, and marks what is out of range. `--try "<js>"`
   plays the table a second time with a change made in memory, to compare.
+* `npm run heatmap`: a simple bot plays 150 balls on every machine (up to 600 while something has not been reached) and
+  `heatmaps/<id>.svg` shows the time spent in each spot over the machine's own playfield, with the hits per ball. Add
+  `-- moon-bunnies` for one machine, `--balls=600` for more balls, `--grid` for the numbers. It is seeded, so a change in
+  the result comes from the table or the physics. Rules and plugins are not running, so on a machine that needs them to
+  open a part, or that lets the ball fly out of the table, it says so without anything being wrong: `npm run playtest`
+  plays with them.
 * `npm run shoot -- beacon-point --at 26,49,30`: a picture from the real game, from any distance and side;
   `npm run shoot -- beacon-point --verify` runs the in-browser checks below without anybody at the screen, and
   `npm run shoot -- arcade --verify` walks through the arcade with keys, wheel, mouse, fingers and a gamepad.

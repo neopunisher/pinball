@@ -87,6 +87,7 @@ export async function run(P) {
   // holes and tunnels
   for (const h of layout.holes) {
     fresh();
+    for (const d of physics.drops) d.down = true; // a hole can stand behind drop targets
     const from = layout.holes.some((o) => o !== h && Math.hypot(h.x + 0.3 - o.x, h.y - h.r - 1 - o.y) < o.r + 1) ? h.r / 2 : h.r + 1; // from its rim, if another one would swallow the ball on the way
     const hb = physics.spawnBall(h.x + 0.3, h.y - from, 0, 90);
     let low = 9;
@@ -749,6 +750,7 @@ export async function run(P) {
     check('story: a chapter is lit, and not the same one in every game', ch && (S.firstLit === false || S.chapters.length < 2 || other !== ch), `${other?.name}, then ${ch?.name}`);
     const start = [].concat(S.start)[0];
     const tgt = [...layout.holes, ...layout.kickers].find((x) => x.id === shots[start].id);
+    for (const d of physics.drops) d.down = true;
     if (tgt) physics.spawnBall(tgt.x + 0.3, tgt.y - tgt.r - 1, 0, 90); else hit(start);
     for (let i = 0; i < 240 && !game.story; i++) P.tick(1 / 60);
     const st = game.story;

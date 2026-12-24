@@ -1,0 +1,307 @@
+{
+  "howTo": [
+    "Feed the mouth: it sets off a mood.",
+    "Five teeth down light the next one.",
+    "Do what the mood asks before time is up.",
+    "After five moods comes the party."
+  ],
+  "game": {
+    "balls": 3,
+    "replay": 350000
+  },
+  "shots": {
+    "ramp": {
+      "on": "ramp",
+      "id": "ramp",
+      "phase": "exit",
+      "lamp": "shotRamp",
+      "name": "OVER ITS HEAD"
+    },
+    "mouth": {
+      "on": "hole",
+      "id": "mouth",
+      "lamp": "shotMouth",
+      "name": "FEED THE FACE"
+    },
+    "orbit": {
+      "on": "spinner",
+      "lamp": "shotOrbit",
+      "name": "HEAD SPIN"
+    },
+    "tooth": {
+      "on": "drop",
+      "name": "KNOCK OUT TEETH"
+    },
+    "bank": {
+      "on": "bank:complete"
+    },
+    "poke": {
+      "on": "bumper",
+      "name": "POKE THE FACE"
+    },
+    "like": {
+      "on": "standup",
+      "name": "LIKE"
+    },
+    "poop": {
+      "on": "bash",
+      "id": "poop",
+      "name": "HIT THE POOP"
+    },
+    "hug": {
+      "on": "magnet",
+      "phase": "grab",
+      "name": "THE HEART"
+    }
+  },
+  "story": {
+    "name": "All the Feels",
+    "description": "Feed the face to set off a mood. Knock out all five teeth to line up the next. Five moods, then the party.",
+    "start": "mouth",
+    "qualify": {
+      "shot": "bank",
+      "count": 1,
+      "say": "IT IS HUNGRY"
+    },
+    "chapters": [
+      {
+        "id": "tickled",
+        "name": "TICKLED",
+        "lamp": "ch1",
+        "image": "art/chapters/tickled.svg",
+        "intro": [
+          "STOP IT",
+          "POKE THE FACE"
+        ],
+        "time": 45,
+        "shotScore": 800,
+        "award": 40000,
+        "goals": [
+          {
+            "shot": "poke",
+            "count": 15,
+            "say": "POKE THE FACE"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.9,
+            "color": "#ffe14a"
+          },
+          {
+            "sound": "giggle"
+          }
+        ]
+      },
+      {
+        "id": "lovestruck",
+        "name": "LOVESTRUCK",
+        "lamp": "ch2",
+        "image": "art/chapters/lovestruck.svg",
+        "intro": [
+          "IT LIKES YOU",
+          "GET HUGGED TWICE"
+        ],
+        "time": 50,
+        "shotScore": 8000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": "hug",
+            "count": 2,
+            "say": "INTO THE HEART"
+          }
+        ],
+        "onStart": [
+          {
+            "magnet": "heart",
+            "on": true
+          },
+          {
+            "gi": 0.6,
+            "color": "#ff8fc7"
+          }
+        ],
+        "onShot": {
+          "hug": [
+            {
+              "sound": "kiss"
+            },
+            {
+              "flash": "slings",
+              "dur": 0.6
+            }
+          ]
+        }
+      },
+      {
+        "id": "blown",
+        "name": "MIND BLOWN",
+        "lamp": "ch3",
+        "image": "art/chapters/blown.svg",
+        "intro": [
+          "WAIT WHAT",
+          "GO OVER ITS HEAD"
+        ],
+        "time": 50,
+        "shotScore": 6000,
+        "award": 65000,
+        "goals": [
+          {
+            "shot": "ramp",
+            "count": 2,
+            "say": "OVER ITS HEAD"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.55,
+            "color": "#ff9d2e"
+          }
+        ],
+        "onShot": {
+          "ramp": [
+            {
+              "shake": 1.2
+            },
+            {
+              "flash": "all",
+              "dur": 0.6
+            }
+          ]
+        }
+      },
+      {
+        "id": "furious",
+        "name": "SEEING RED",
+        "lamp": "ch4",
+        "image": "art/chapters/furious.svg",
+        "intro": [
+          "WHO DID THAT",
+          "BLAME THE POOP"
+        ],
+        "time": 50,
+        "shotScore": 5000,
+        "award": 70000,
+        "goals": [
+          {
+            "shot": "poop",
+            "count": 3,
+            "say": "HIT THE POOP"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.4,
+            "color": "#ff3a2a"
+          },
+          {
+            "shake": 1
+          }
+        ],
+        "every": {
+          "sec": 5,
+          "do": [
+            {
+              "shake": 0.6
+            },
+            {
+              "flash": "top",
+              "dur": 0.3
+            }
+          ]
+        }
+      },
+      {
+        "id": "dizzy",
+        "name": "HEAD SPIN",
+        "lamp": "ch5",
+        "image": "art/chapters/dizzy.svg",
+        "intro": [
+          "ROUND AND ROUND",
+          "THEN FEED IT"
+        ],
+        "time": 55,
+        "ordered": true,
+        "shotScore": 700,
+        "award": 80000,
+        "goals": [
+          {
+            "shot": "orbit",
+            "count": 12,
+            "say": "SPIN IT"
+          },
+          {
+            "shot": "mouth",
+            "count": 1,
+            "say": "FEED THE FACE"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.5,
+            "color": "#c9a2ff"
+          }
+        ],
+        "every": {
+          "sec": 1.4,
+          "do": [
+            {
+              "show": "chase",
+              "dur": 1.4,
+              "hz": 7
+            }
+          ]
+        }
+      }
+    ],
+    "finale": {
+      "id": "party",
+      "name": "GROUP CHAT",
+      "lamp": "finale",
+      "image": "art/chapters/party.svg",
+      "intro": [
+        "EVERYONE IS HERE",
+        "JACKPOTS ALL ROUND"
+      ],
+      "time": 60,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "ramp",
+          "mouth",
+          "poop"
+        ],
+        "value": 25000,
+        "step": 5000
+      },
+      "onStart": [
+        {
+          "ballSave": 20
+        },
+        {
+          "show": "sparkle",
+          "dur": 3
+        }
+      ],
+      "every": {
+        "sec": 3,
+        "do": [
+          {
+            "flash": "all",
+            "dur": 0.2
+          },
+          {
+            "show": "sparkle",
+            "dur": 1
+          }
+        ]
+      },
+      "onEnd": [
+        {
+          "gi": 1
+        }
+      ]
+    }
+  }
+}

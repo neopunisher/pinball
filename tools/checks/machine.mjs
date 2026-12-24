@@ -59,6 +59,7 @@ export default async function machine(check, id) {
   // holes: the ball drops in, and either rides the tunnel to its exit or is kicked back out
   for (const h of L.holes) {
     const { ph, log } = world(L);
+    for (const d of ph.drops) d.down = true; // a hole can stand behind drop targets: this shot comes after they are down
     const from = L.holes.some((o) => o !== h && Math.hypot(h.x + 0.4 - o.x, h.y - h.r - 1 - o.y) < o.r + 1) ? h.r / 2 : h.r + 1; // from its rim, if another one would swallow the ball on the way
     const b = ph.spawnBall(h.x + 0.4, h.y - from, 0, 90);
     const out = () => log.find((e) => (e.n === 'tunnel' && e.phase === 'exit') || e.n === 'eject');

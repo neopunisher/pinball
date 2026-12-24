@@ -117,9 +117,9 @@ export class View extends Cameras {
     this.pbrOn = this.quality.pbr !== false && skin.render?.pbr !== false;
     if (this.texRes !== this.quality.texRes) forgetTextures(); // made for another texture detail
     this.texRes = this.quality.texRes;
-    const ball = this._bm;
-    if (ball) this.gone.push(() => { for (const t of [ball.map, ball.roughnessMap, ball]) t.dispose(); });
-    this._bm = null; // made anew for this skin and quality when it is needed
+    const balls = this._faces || (this._bm ? [this._bm] : []);
+    if (balls.length) this.gone.push(() => { for (const b of balls) for (const t of [b.map, b.roughnessMap, b]) t?.dispose(); });
+    this._bm = this._faces = null; // made anew for this skin and quality when it is needed
     const lt = skin.lighting;
     const q = skin.render || {};
     this.pixelScale = q.pixelScale || 1;
@@ -460,7 +460,9 @@ export class View extends Cameras {
     for (const b of balls) {
       let m = this.ballMeshes.get(b.id);
       if (!m) {
-        m = new THREE.Mesh(this.ballGeo(), this.ballMat());
+        m = new THREE.Mesh(this.ballGeo(), this.ballMat(b.id));
+        m.userData.ball = b.id;
+        if (this._faces) m.rotation.x = -0.9; // a new ball looks at the player
         m.castShadow = true;
         this.field.add(m);
         this.ballMeshes.set(b.id, m);
@@ -554,9 +556,38 @@ export class View extends Cameras {
     color.colorSpace = THREE.SRGBColorSpace;
     return { rough, color };
   }
-  ballMat() {
+  /**
+   * Balls with faces (skin.materials.ball.faces): a painted ball with the picture on its front and its back,
+   * so one of them keeps coming round as it rolls.
+   */
+  faceMats(spec) {
+    return spec.faces.map((p) => {
+      const c = document.createElement('canvas');
+      c.width = 1024; // once round the ball: a quarter turn is 256
+      c.height = 512;
+      const x = c.getContext('2d');
+      x.fillStyle = spec.color || '#ffffff';
+      x.fillRect(0, 0, 1024, 512);
+      const img = this.getImage?.(p);
+      if (img) for (const cx of [256, 768]) x.drawImage(img, cx - 195, 61, 390, 390);
+      const map = new THREE.CanvasTexture(c);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 4;
+      return new THREE.MeshStandardMaterial({ roughness: spec.roughness ?? 0.3, metalness: spec.metalness ?? 0, map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: spec.glow ?? 0.4 }); // lit a little from inside, or the picture is lost in the ball's own shade
+    });
+  }
+  /** What ball `id` is made of. Steel balls share one material; of balls with faces, each new one has the next face. */
+  ballMat(id = 0) {
+    if (this._faces) return this._faces[id % this._faces.length];
     if (this._bm) return this._bm;
     const spec = this.skin.materials.ball;
+    if (spec.faces?.length) {
+      this.useReflections = false; // it is no mirror
+      this._faces = this.faceMats(spec);
+      this._bm = this._faces[0];
+      for (const b of this.ballMeshes.values()) b.material = this.ballMat(b.userData.ball);
+      return this.ballMat(id);
+    }
     const sk = this.scratchTexture(spec.roughness ?? 0.04);
     this.useReflections = this.quality.reflections !== false && this.skin.render?.reflections !== false;
     const m = (this._bm = new THREE.MeshStandardMaterial({ color: spec.color || '#ffffff', metalness: spec.metalness ?? 1, roughness: 1, roughnessMap: sk.rough, map: sk.color }));
