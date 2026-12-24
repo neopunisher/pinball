@@ -172,6 +172,7 @@ for (const id of ids) {
   // holes: the ball drops in, and either rides the tunnel to its exit or is kicked back out
   for (const h of L.holes) {
     const { ph, log } = world(L);
+    for (const d of ph.drops) d.down = true; // a hole can stand behind drop targets: this shot comes after they are down
     const b = ph.spawnBall(h.x + 0.4, h.y - h.r - 1, 0, 90);
     let low = 9;
     run(ph, 5, () => { low = Math.min(low, b.z); return !log.some((e) => (e.n === 'tunnel' && e.phase === 'exit') || e.n === 'eject'); });

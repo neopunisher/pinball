@@ -111,7 +111,7 @@ export class View {
   setSkin(skin) {
     this.skin = skin;
     this.pbrOn = this.quality.pbr !== false && skin.render?.pbr !== false;
-    this._bm = null; // rebuild the ball material for this skin / quality
+    this._bm = this._bmSkin = null; // rebuild the ball material for this skin / quality
     const lt = skin.lighting;
     const q = skin.render || {};
     this.pixelScale = q.pixelScale || 1;
@@ -1094,7 +1094,9 @@ export class View {
     for (const b of balls) {
       let m = this.ballMeshes.get(b.id);
       if (!m) {
-        m = new THREE.Mesh(this.ballGeo(), this.ballMat());
+        m = new THREE.Mesh(this.ballGeo(), this.ballMat(b.id));
+        m.userData.id = b.id;
+        if (this.skin.materials.ball.faces?.length) m.rotation.x = -0.9; // a new ball looks up at the player
         m.castShadow = true;
         this.field.add(m);
         this.ballMeshes.set(b.id, m);
@@ -1252,8 +1254,46 @@ export class View {
     color.colorSpace = THREE.SRGBColorSpace;
     return { rough, color };
   }
-  ballMat() {
+  /**
+   * Balls with faces (skin.materials.ball.faces): a painted ball with the picture on its front and its back,
+   * so one of them keeps coming round as it rolls.
+   */
+  faceMats(spec) {
+    return spec.faces.map((p) => {
+      const c = document.createElement('canvas');
+      c.width = 1024; // once round the ball: a quarter turn is 256
+      c.height = 512;
+      const x = c.getContext('2d');
+      x.fillStyle = spec.color || '#ffffff';
+      x.fillRect(0, 0, 1024, 512);
+      const img = this.getImage?.(p);
+      if (img) for (const cx of [256, 768]) x.drawImage(img, cx - 195, 61, 390, 390);
+      const map = new THREE.CanvasTexture(c);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 4;
+      const m = this.mat({ color: '#ffffff', roughness: spec.roughness ?? 0.3, metalness: spec.metalness ?? 0 }, { map, emissive: new THREE.Color('#ffffff'), emissiveMap: map, emissiveIntensity: spec.glow ?? 0.4 }); // lit a little from inside, or the picture is lost in the ball's own shade
+      m.userData.ownMap = true;
+      return m;
+    });
+  }
+  /** The material for ball `id`. Steel balls share one; balls with faces take the next face each time. */
+  ballMat(id = 0) {
     const spec = this.skin.materials.ball;
+    if (this._bmSkin !== this.skin) {
+      for (const m of this._faces || []) { m.map.dispose(); m.dispose(); }
+      this._faces = null;
+    }
+    if (spec.faces?.length) {
+      if (!this._faces) {
+        this.useReflections = false; // nothing on the table is a mirror
+        this._faces = this.faceMats(spec);
+        this._bm?.dispose();
+        this._bm = null;
+        this._bmSkin = this.skin;
+        for (const m of this.ballMeshes.values()) m.material = this.ballMat(m.userData.id);
+      }
+      return this._faces[id % this._faces.length];
+    }
     if (!this._bm || this._bmSkin !== this.skin) {
       const sk = this.scratchTexture(spec.roughness ?? 0.04);
       this._bm?.dispose();

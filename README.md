@@ -37,6 +37,7 @@ the page) and adds it to the row; it is kept in the browser (IndexedDB).
 | **Hollow Manor** | scary | Beacon's layout mirrored, a ghost you can hit, poltergeist magnet, crypt tunnel, dot-matrix display |
 | **Moon Bunnies** | kids | gentle slope, five balls, long ball save, four big bumpers, rabbit hole that pops you out at the top, blue LED display |
 | **Rocket Diner** | fun, fast | jukebox saucer, burger to bash, mixer magnet, wire-rail ramp, score reels |
+| **Mood Swings** | emoji | the table is a face: eyes that follow the ball, five teeth to knock out, a mouth that swallows the ball and a poop it comes out by; it changes mood with each chapter, and the balls are emoji too |
 
 ## A machine is a zip
 
@@ -149,6 +150,10 @@ with `alpha` (14-segment), `led` (7-segment), `dmd` (dot matrix, shows chapter p
 Each machine keeps its own five-row high-score table; a qualifying score asks for initials (flippers change the
 letter, launch sets it).
 
+**Balls** are polished steel unless the skin gives them faces: `"ball": { "color": "#ffc91f", "metalness": 0, "faces":
+["art/balls/grin.svg", …] }` paints each picture on the front and back of a ball of that colour, so you see it roll.
+Every new ball takes the next face, and `glow` (default 0.4) lights it from inside.
+
 **Art** is whatever files you put in `art/`. The bundled machines' art is drawn by small scripts in `tools/art/`
 (`lib.mjs` is the drawing kit, one painter per machine), but a painted PNG works the same.
 
@@ -179,7 +184,7 @@ White and polished parts are held just under clipping, and a skin's `bloom.stren
 washing out the art.
 Sound starts **off**; toggle it in the drawer or with M (remembered).
 
-The ball is polished steel: it reflects the actual table through a live cube camera that follows it (plus
+A steel ball (every table's but Mood Swings') is polished: it reflects the actual table through a live cube camera that follows it (plus
 studio softboxes only the reflection sees), with micro-scratches so you can see it spin.
 
 Table: three pop bumpers, slingshots, drop-target bank (lights LOCK), saucer (lock / mystery award),

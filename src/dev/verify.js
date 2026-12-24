@@ -60,6 +60,7 @@ export async function run(P) {
   // holes and tunnels
   for (const h of layout.holes) {
     fresh();
+    for (const d of physics.drops) d.down = true; // a hole can stand behind drop targets
     const hb = physics.spawnBall(h.x + 0.3, h.y - h.r - 1, 0, 90);
     let low = 9;
     for (let i = 0; i < 300 && !events.some((e) => (e.event === 'tunnel' && e.phase === 'exit') || e.event === 'eject'); i++) { P.advance(1 / 60); low = Math.min(low, hb.z); }
@@ -268,6 +269,7 @@ export async function run(P) {
     const shot = machine.rules.shots[S.start];
     if (S.qualify && !S.autoLight) bus.emit(machine.rules.shots[S.qualify.shot].on, { bank: 'A' });
     const tgt = [...layout.holes, ...layout.kickers].find((x) => x.id === shot.id);
+    for (const d of physics.drops) d.down = true;
     if (tgt) physics.spawnBall(tgt.x + 0.3, tgt.y - tgt.r - 1, 0, 90);
     for (let i = 0; i < 240 && !game.story; i++) P.advance(1 / 60);
     const ch = S.chapters[0];

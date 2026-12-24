@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "mood-swings",
+  "name": "Mood Swings",
+  "version": "1.0.0",
+  "order": 50,
+  "theme": "emoji",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "The table is one big emoji and it has feelings. Its eyes follow the ball, you knock out its teeth to feed it, and what goes in comes out. Even the balls are emoji.",
+  "plugins": [
+    "plugins/moods.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

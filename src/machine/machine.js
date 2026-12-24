@@ -48,7 +48,7 @@ export function machineFromFiles(files) {
   const errors = validateLayout(layout);
   for (const p of manifest.plugins || []) if (!files.has(p)) errors.push(`plugin file "${p}" is missing`);
   for (const [voice, p] of Object.entries(manifest.sounds || {})) if (!files.has(p)) errors.push(`sound "${voice}" → "${p}" is missing`);
-  for (const s of skins) for (const p of [s.playfield?.art, s.backbox?.art]) if (p && !files.has(p)) errors.push(`art file "${p}" is missing`);
+  for (const s of skins) for (const p of [s.playfield?.art, s.backbox?.art, ...(s.materials?.ball?.faces || [])]) if (p && !files.has(p)) errors.push(`art file "${p}" is missing`);
   const lamps = new Set(layout.lamps.map((l) => l.id));
   for (const [id, sh] of Object.entries(rules?.shots || {})) if (sh.lamp && !lamps.has(sh.lamp)) errors.push(`shot "${id}" uses unknown lamp "${sh.lamp}"`);
   for (const ch of [...(rules?.story?.chapters || []), rules?.story?.finale].filter(Boolean)) {
