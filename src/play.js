@@ -12,6 +12,7 @@ import { store, recall } from './core/store.js';
 import { View } from './render/view.js';
 import { createUI } from './ui.js';
 import { loadMachine, machinePlugins } from './machine/load.js';
+import { stat } from './stats.js';
 
 export async function boot(id) {
   const prefs = recall('pinball.prefs', {});
@@ -30,6 +31,27 @@ export async function boot(id) {
   const lamps = new Lamps(layout.lamps);
   const physics = new Physics(layout, (n, e) => bus.emit(n, e));
   const game = new Game({ bus, physics, lamps, layout, storage: store });
+  // What the site counts: games, balls lost, restarts, and how each game ended
+  const facts = { game: 'pinball', level: id, mode: rules?.story ? 'story' : 'classic' };
+  let run = null; // the game being played: { at, players, ball, score, lost }
+  const over = (end) => {
+    if (!run) return;
+    const { at, players, score, lost } = run;
+    run = null;
+    stat('game_over', { ...facts, end, players, score, balls_lost: lost, secs: Math.round((Date.now() - at) / 1000) });
+  };
+  bus.on('game:start', () => {
+    if (run) { stat('game_reset', { ...facts, ball: run.ball }); over('restart'); } // "new game" from the menu in the middle of one
+    run = { at: Date.now(), players: game.players.length, ball: 1, score: 0, lost: 0 };
+    stat('game_start', { ...facts, players: run.players });
+  }, 'stats');
+  bus.on('player:joined', ({ players }) => { if (run) run.players = players; }, 'stats');
+  bus.on('score', () => { if (run) run.score = game.state.score; }, 'stats');
+  bus.on('ball:ready', () => { if (run) run.ball = game.state.ball; }, 'stats');
+  bus.on('ball:end', () => { if (run) { run.lost++; stat('game_fail', { ...facts, ball: game.state.ball }); } }, 'stats');
+  bus.on('game:over', ({ score }) => { if (run) run.score = score; over('over'); }, 'stats');
+  addEventListener('pagehide', () => over('quit'));
+
   const audio = new AudioEngine();
   if (prefs.volume != null) audio.volume = prefs.volume;
   if (prefs.music != null) audio.musicVolume = prefs.music;
