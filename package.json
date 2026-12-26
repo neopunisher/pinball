@@ -20,6 +20,7 @@
     "perf": "node tools/perf.mjs",
     "meter": "node tools/meter.mjs",
     "opening": "node tools/opening.mjs",
+    "full": "node tools/full.mjs",
     "plan": "node tools/plan.mjs",
     "scan": "node tools/scan.mjs",
     "pack": "node tools/pack-machine.mjs",

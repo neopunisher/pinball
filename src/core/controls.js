@@ -144,6 +144,7 @@ export function bindControls({ game, view, audio, ui, prefs = {}, savePrefs = ()
     KeyQ: () => ui.beside(-1, 'Q'), KeyE: () => ui.beside(1, 'E'), // the arrows are flippers
     KeyC: () => camera(), KeyB: () => camera('ball'), KeyF: () => camera('follow'),
     KeyM: () => ui.sound(), KeyH: () => ui.howTo(), Tab: () => ui.toggle(), Escape: () => ui.toggle(),
+    KeyG: () => ui.full.toggle(), // full screen, and back (src/full.js)
   };
   for (const n of [1, 2, 3, 4]) KEYS['Digit' + n] = KEYS['Numpad' + n] = () => startFor(n);
   for (const [code, way] of Object.entries(BUMPS)) KEYS[code] = (e) => bump(e, ...way);

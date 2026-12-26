@@ -275,5 +275,24 @@ export async function run(A) {
   shelf().delete('broken-one');
   db.close();
   if (prefs === null) store.removeItem('pinball.prefs'); else store.setItem('pinball.prefs', prefs);
+  // full screen (src/full.js): G asks for it here too, and the hint says so. The browser's side is played, as at a table
+  {
+    const root = document.documentElement;
+    let [el, asked] = [null, 0];
+    const tell = () => document.dispatchEvent(new Event('fullscreenchange'));
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => el });
+    root.requestFullscreen = () => { asked++; el = root; tell(); return Promise.resolve(); };
+    document.exitFullscreen = () => { el = null; tell(); return Promise.resolve(); };
+    sessionStorage.removeItem('pinball.full');
+    kd('KeyG'); ku('KeyG');
+    const on = A.full.on && asked === 1 && sessionStorage.getItem('pinball.full') === '1';
+    const hint = $('.arcade-hint').textContent.replace(/\s+/g, ' ');
+    kd('KeyG'); ku('KeyG');
+    await wait(320);
+    const off = !A.full.on && sessionStorage.getItem('pinball.full') === null;
+    for (const [of, name] of [[document, 'fullscreenElement'], [root, 'requestFullscreen'], [document, 'exitFullscreen']]) delete of[name];
+    check('G fills the screen and gives it back, a table that is walked up to will have it too, and the hint names the key', on && off && /G\s+full screen/.test(hint), `on ${on}, off ${off}, hint "${hint}"`);
+  }
+
   return out;
 }

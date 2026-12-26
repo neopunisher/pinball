@@ -554,6 +554,65 @@ export async function run(P) {
       `mouse: taken ${waits.toFixed(2)}, pulled to ${half.toFixed(2)}, ${whole.toFixed(2)} and back to ${eased.toFixed(2)}, shot with ${byMouse.toFixed(2)}, flippers ${flips ? 'up' : 'down'}, table turned ${turned}; finger: ${pulled.toFixed(2)}, shot with ${byFinger.toFixed(2)}; taken away: ${taken ? 'shot' : 'eased back'}; LAUNCH held: ${alone.toFixed(2)}, then ${room ? 'pulled down' : 'no room to pull, held on'}: ${more.toFixed(2)}, shot with ${byButton.toFixed(2)}; with a ball in play that place is the ${side || 'no'} flipper`);
   }
 
+  // Full screen (src/full.js): G and the menu ask for it, and there the mouse pointer goes while the keys play. A browser
+  // gives it only in answer to a real key, so its side is played here; `npm run full` goes the whole way with real ones.
+  {
+    const nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const { full } = ui;
+    const root = document.documentElement;
+    const WISH = 'pinball.full';
+    let [el, asked] = [null, 0];
+    const tell = () => document.dispatchEvent(new Event('fullscreenchange'));
+    Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, get: () => true });
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => el });
+    root.requestFullscreen = () => { asked++; el = root; tell(); return Promise.resolve(); };
+    document.exitFullscreen = () => { el = null; tell(); return Promise.resolve(); };
+    const moves = (x) => window.dispatchEvent(new MouseEvent('mousemove', { screenX: x, screenY: 300, clientX: x, clientY: 300, bubbles: true }));
+    const gone = () => getComputedStyle(view.el).cursor === 'none';
+    const rest = full.rest;
+    full.rest = 0.06;
+    fresh();
+    if (ui.over) ui.goOn();
+    sessionStorage.removeItem(WISH);
+    moves(200);
+    const before = !full.on && !gone();
+    kd('KeyG'); ku('KeyG');
+    await nap(20);
+    const filled = full.on && asked === 1 && sessionStorage.getItem(WISH) === '1';
+    const byKey = gone(); // asked for with a key: the pointer has gone with it
+    moves(260);
+    const back = !gone();
+    await nap(160);
+    const rested = gone();
+    kd('KeyZ'); ku('KeyZ'); moves(320); kd('Tab');
+    await nap(20);
+    const says = [...document.querySelectorAll('#drawer button')].map((b) => b.textContent).filter((t) => /full screen/i.test(t)).join();
+    const menu = ui.menu && !gone();
+    await nap(160);
+    const stays = !gone();
+    kd('Escape');
+    await nap(20);
+    const closed = !ui.menu && gone();
+    document.exitFullscreen(); // as Esc does it in a browser
+    const left = !full.on && !gone();
+    await nap(320);
+    const forgot = sessionStorage.getItem(WISH) === null;
+    // the page before this one was in full screen: the first key or click has it again
+    sessionStorage.setItem(WISH, '1');
+    asked = 0;
+    window.dispatchEvent(new Event('touchend'));
+    const again = asked === 1 && full.on;
+    kd('KeyG'); ku('KeyG');
+    await nap(320);
+    const out = !full.on && sessionStorage.getItem(WISH) === null;
+    for (const [of, name] of [[document, 'fullscreenEnabled'], [document, 'fullscreenElement'], [root, 'requestFullscreen'], [document, 'exitFullscreen']]) delete of[name];
+    full.rest = rest;
+    fresh();
+    check('full screen: G asks for it and the menu says which way it goes; there the mouse pointer goes with a key and when the mouse lies still, is back when it moves, and stays while the menu is open; a wish from the page before is granted with the first key or click, and leaving it is one too',
+      before && filled && byKey && back && rested && menu && says === 'Leave full screen' && stays && closed && left && forgot && again && out,
+      `before ${before}, G: ${filled}, pointer gone ${byKey}, moved: back ${back}, rested: gone ${rested}, menu "${says}" with a pointer ${menu}, which stays ${stays}, closed: gone ${closed}, left: pointer back ${left} and forgotten ${forgot}, wished: asked again ${again}, G out ${out}`);
+  }
+
   // with a gamepad alone (a made-up one)
   {
     const felt = [];

@@ -1,6 +1,7 @@
 // What lies over the table: the score strip and the buttons, the pause sign, the card that tells how to play, and the menu.
 // While a ball is played and one of the last three is open, the table stands still (api.still, and the event pause {on}). So it
 // does while nothing can be drawn.
+import { fullScreen } from './full.js';
 import { catalog, addUserMachine, removeUserMachine } from './machine/load.js';
 import { byline } from './machine/machine.js';
 import { brought, goes } from './way.js';
@@ -57,6 +58,7 @@ const HANDS = {
       [['click'], 'A mouse will do, too: each half of the table is a flipper, and the plunger can be taken and pulled back'],
       [['drag', 'wheel'], 'Turn the table and come closer. The keys for it: [ ] - = and 0, which puts it back'],
       [['M', 'Tab'], 'Sound, menu'],
+      [['G'], 'Full screen, and back. There the mouse pointer goes away while you play, and comes back when the mouse moves'],
     ],
   },
   mouse: {
@@ -334,13 +336,8 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
   }
 
   // ---- the menu -----------------------------------------------------------------
-  const full = () => document.fullscreenElement || document.webkitFullscreenElement;
-  const canFill = document.fullscreenEnabled || document.webkitFullscreenEnabled;
-  function fill() {
-    const root = document.documentElement;
-    const r = full() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
-    r?.catch?.(() => api.toast('The browser does not allow it here'));
-  }
+  // Full screen (src/full.js): G and the button here. With something open over the table the mouse pointer stays
+  const full = api.full = fullScreen({ busy: () => api.over, say: (text) => api.toast(text) });
   for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (api.menu) render(); });
 
   const button = (textContent, onclick, className = '') => el('button', { textContent, onclick, className });
@@ -386,7 +383,7 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
     if (api.still) add(button('Go on', () => api.goOn(), 'main'));
     const fresh = [1, 2, 3, 4].map((n) => Object.assign(button(n, () => { api.goOn(); audio.resume(); view.stopReplay(); game.restart(n); }), { ariaLabel: `New game for ${n}` }));
     add(el('div', { className: 'row' }, el('span', { textContent: 'New game for' }), ...fresh));
-    add(el('div', { className: 'row wide' }, button('How to play', () => api.howTo()), ...(canFill ? [button(full() ? 'Leave full screen' : 'Full screen', fill)] : [])));
+    add(el('div', { className: 'row wide' }, button('How to play', () => api.howTo()), ...(full.can ? [button(full.on ? 'Leave full screen' : 'Full screen', () => full.toggle())] : [])));
 
     // Every game is written down as it is played (core/tape.js): the last one can be watched again, and kept as a file
     if (tapes) {

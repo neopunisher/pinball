@@ -20,6 +20,7 @@ import { Meter } from './render/meter.js';
 import { furniture } from './render/miniature.js';
 import { TILE, pbrSet, texture } from './render/pbr.js';
 import { addMachineFile, CAN_ADD, credit, machineUrl, TRUST_NOTE } from './ui.js';
+import { fullScreen } from './full.js';
 import { byline } from './machine/machine.js';
 import { letDraw, reach } from './loading.js';
 import { flush, stat } from './stats.js';
@@ -784,7 +785,7 @@ function kiosk({ x, z }) {
 
 /** What the screen says, by what the player has in hand. */
 const HANDS = {
-  keys: { hint: 'Walk along the row &nbsp; <kbd>←</kbd> <kbd>→</kbd> &nbsp; or click a machine', rows: '<kbd>↑</kbd> <kbd>↓</kbd> &nbsp; another row', play: 'Play  (Enter)', add: 'Choose a zip…  (Enter)' },
+  keys: { hint: 'Walk along the row &nbsp; <kbd>←</kbd> <kbd>→</kbd> &nbsp; or click a machine', rows: '<kbd>↑</kbd> <kbd>↓</kbd> &nbsp; another row', full: '<kbd>G</kbd> &nbsp; full screen', play: 'Play  (Enter)', add: 'Choose a zip…  (Enter)' },
   touch: { hint: 'Tap a machine, or swipe along the row', rows: 'swipe up or down for another row', play: 'Play', add: 'Choose a zip…' },
   pad: { hint: 'Walk along the row with the left stick', rows: 'up and down to another row', play: 'Play  (A)', add: 'Choose a zip…' },
 };
@@ -797,6 +798,7 @@ const FINE = [2, 1.5, 1, 0.75]; // pixels drawn for one of the page: see keepPac
  */
 export async function startArcade() {
   document.body.classList.add('arcade');
+  const full = fullScreen(); // G fills the screen, and a table that is walked up to from here has it too (src/full.js)
   document.title = 'The Arcade · Pinball 3D';
   const stage = document.getElementById('stage');
   const uiEl = document.getElementById('arcade-ui');
@@ -1033,7 +1035,7 @@ export async function startArcade() {
   function tell() {
     card.classList.toggle('hidden', !sel);
     hint.classList.toggle('hidden', !!sel);
-    hint.innerHTML = [HANDS[hand].hint, ...(many > 1 ? [HANDS[hand].rows] : [])].join(' &nbsp;·&nbsp; ');
+    hint.innerHTML = [HANDS[hand].hint, ...(many > 1 ? [HANDS[hand].rows] : []), ...(HANDS[hand].full && full.can ? [HANDS[hand].full] : [])].join(' &nbsp;·&nbsp; ');
     which.textContent = `Row ${me.lane.n + 1} of ${many}`;
     further.disabled = me.lane.n === many - 1;
     nearer.disabled = !me.lane.n;
@@ -1114,7 +1116,7 @@ export async function startArcade() {
   // ---- keys ----
   const held = new Set(); // what points left or right, for as long as it is held
   const [on, back] = [() => cross(1), () => cross(-1)];
-  const KEYS = { Enter: play, NumpadEnter: play, Space: play, ArrowUp: on, KeyW: on, ArrowDown: back, KeyS: back, Escape: stepBack, Backspace: stepBack };
+  const KEYS = { Enter: play, NumpadEnter: play, Space: play, ArrowUp: on, KeyW: on, ArrowDown: back, KeyS: back, Escape: stepBack, Backspace: stepBack, KeyG: () => full.toggle() };
   window.addEventListener('keydown', (e) => {
     // With these it is a shortcut of the browser. A Mac never tells when a key goes up while Cmd is down, so let go of all.
     if (e.metaKey || e.ctrlKey || e.altKey) { held.clear(); return; }
@@ -1523,7 +1525,7 @@ export async function startArcade() {
 
   // for automated checks: walk without a keyboard, read what is selected
   window.__arcade = {
-    spots, lanes, me, scene, camera, renderer, came, cross,
+    spots, lanes, me, scene, camera, renderer, came, cross, full,
     get selected() { return sel?.id || null; },
     get still() { return still; },
     /** Take a machine away and let it come once more, for the checks. */

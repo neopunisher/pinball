@@ -8,6 +8,8 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 body.playing #stage { cursor: grab; }
 body.playing #stage.dragging { cursor: grabbing; }
 body.playing #stage.pulls { cursor: ns-resize; }
+/* in full screen the pointer goes while the keys play, and when the mouse lies still (src/full.js) */
+html.pointerless, html.pointerless * { cursor: none !important; }
 
 /* before the first picture there is nothing to play with yet, so there is nothing to press either */
 #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; font-size: 18px; letter-spacing: .2em; text-transform: uppercase; opacity: .7; }

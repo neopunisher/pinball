@@ -23,6 +23,7 @@ npm run heatmap      # a picture of where the ball goes on every machine (heatma
 npm run shoot        # pictures of a machine from the game itself, or its in-browser checks (needs Chrome)
 npm run perf         # what a picture of a machine costs to draw on a phone (needs Chrome)
 npm run meter        # how well every machine keeps up, by the game's own count of its pictures (needs Chrome)
+npm run full         # full screen from the arcade to a table and out again, with real keys and a real mouse (needs Chrome)
 npm run plan         # the outline and name of every part, and the shots, drawn over a machine's playfield art
 npm run scan         # look for anything hostile in machines/, a zip, or a pull request (see below)
 npm run pack         # machines/<id>/ -> packed/<id>.pinball.zip
@@ -333,8 +334,13 @@ at this machine. It opens by itself on your first visit.
 | Turn, zoom, put back | `[` `]`, `-` `=`, `0` | drag, wheel, menu | | |
 | The machine before, after | `Q`, `E` (twice while a game is on) | menu | menu | cross left, right, between games |
 | Sound, menu, help | `M`, `Tab` or `Esc`, `H` | buttons, menu | buttons, menu | |
+| Full screen, and back | `G`, in the arcade too | menu | menu, where the browser has it (not on an iPhone) | |
 
 * A soft pull of the plunger falls back, a full one goes round the top.
+* In full screen (`src/full.js`) the mouse pointer goes away when a key is played and when the mouse has lain still for a
+  moment, and is back as soon as the mouse moves or the menu is open. Every machine is a page of its own, and a browser
+  drops full screen with the page: so the game remembers that you asked for it, and the first key or click at the machine
+  you walk up to fills the screen again. Leaving it with `Esc`, `G` or the menu is remembered the same way.
 * Bump the table too often and it warns you, then it is a TILT. Each machine has its own tolerance. A swipe can bring a warning, never the tilt.
 * The game also waits while the menu or the card is open, and when you go to another window or tab. Going on never shoots a ball by itself.
 * The menu has new games for one to four, sound and music, the camera, the other machines, the look, plugins and graphics, and one switch for rumble and vibration.
@@ -741,9 +747,13 @@ the dice for; and which of the machine's games it was (`nth`), which the page sa
   busy building. `-- beacon-point` for a table, `--last <machine>` as somebody who comes back to one, `--from <name>` as
   somebody who comes from the arcade (and `--side` from the machine beside it, which slides in when it is done and is not
   shown before), `--phone --cpu 4` for a slow phone, `--calm` for less motion.
+* `npm run full`: full screen as a player gets it, with real keys and a real mouse: `G` in the arcade, up to a machine (a
+  new page, on which the first key has it again), the pointer that goes and comes back, and out with `G`. Chrome without
+  a window gives full screen to nobody, so the browser's side is played by a stand-in that is as strict: only in answer to
+  a key or click, and gone with the page. `-- night-train` for another machine, `--built` on the built site.
 * With the dev server running, open a machine (`?machine=beacon-point`) and run `await __pinball.verify()` in the
   console: drives the real game with real key events (launch, bumpers, ramps, holes, magnets, every flipper, ball
-  save, drain, drain replay and skipping it, the plunger pulled by mouse and by finger, ball camera, turning and zooming the camera, follow camera, glass switch, bump and tilt, skins, plugin unload/reload, story start,
+  save, drain, drain replay and skipping it, the plunger pulled by mouse and by finger, full screen and its mouse pointer, ball camera, turning and zooming the camera, follow camera, glass switch, bump and tilt, skins, plugin unload/reload, story start,
   scoreboard pixels, a game written down and watched again from its tape, the menu's last game with its tape and its picture, the clock that a
   tape sets back, the sums of this browser, initials entry and the
   saved high-score table, and renders every sound voice offline to check it is audible). `__pinball.advance(seconds)` steps the simulation deterministically; in the arcade,
