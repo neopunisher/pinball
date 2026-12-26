@@ -605,12 +605,25 @@ export async function run(P) {
     kd('KeyG'); ku('KeyG');
     await nap(320);
     const out = !full.on && sessionStorage.getItem(WISH) === null;
+    // a browser inside another program, which neither gives it nor refuses: no answer is a no, and it is not asked for again
+    const [patience, toast] = [full.patience, ui.toast];
+    const said = [];
+    full.patience = 0.05;
+    ui.toast = (text) => said.push(text);
+    root.requestFullscreen = () => { asked++; return new Promise(() => {}); };
+    asked = 0;
+    kd('KeyG'); ku('KeyG');
+    const hoped = asked === 1 && sessionStorage.getItem(WISH) === '1';
+    await nap(120);
+    window.dispatchEvent(new Event('touchend'));
+    const silent = hoped && asked === 1 && !full.on && sessionStorage.getItem(WISH) === null && said.length === 1 && /does not allow/.test(said[0]);
+    Object.assign(full, { patience, rest });
+    ui.toast = toast;
     for (const [of, name] of [[document, 'fullscreenEnabled'], [document, 'fullscreenElement'], [root, 'requestFullscreen'], [document, 'exitFullscreen']]) delete of[name];
-    full.rest = rest;
     fresh();
-    check('full screen: G asks for it and the menu says which way it goes; there the mouse pointer goes with a key and when the mouse lies still, is back when it moves, and stays while the menu is open; a wish from the page before is granted with the first key or click, and leaving it is one too',
-      before && filled && byKey && back && rested && menu && says === 'Leave full screen' && stays && closed && left && forgot && again && out,
-      `before ${before}, G: ${filled}, pointer gone ${byKey}, moved: back ${back}, rested: gone ${rested}, menu "${says}" with a pointer ${menu}, which stays ${stays}, closed: gone ${closed}, left: pointer back ${left} and forgotten ${forgot}, wished: asked again ${again}, G out ${out}`);
+    check('full screen: G asks for it and the menu says which way it goes; there the mouse pointer goes with a key and when the mouse lies still, is back when it moves, and stays while the menu is open; a wish from the page before is granted with the first key or click, and leaving it is one too; a browser that never answers is told of once and not asked again',
+      before && filled && byKey && back && rested && menu && says === 'Leave full screen' && stays && closed && left && forgot && again && out && silent,
+      `before ${before}, G: ${filled}, pointer gone ${byKey}, moved: back ${back}, rested: gone ${rested}, menu "${says}" with a pointer ${menu}, which stays ${stays}, closed: gone ${closed}, left: pointer back ${left} and forgotten ${forgot}, wished: asked again ${again}, G out ${out}, no answer: ${silent ? 'said once' : `asked ${asked} times, said ${JSON.stringify(said)}`}`);
   }
 
   // with a gamepad alone (a made-up one)

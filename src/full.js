@@ -34,11 +34,13 @@ function ask(on) {
 
 /**
  * busy(): something to click is open (the menu, a card), so the pointer stays.   say(text): a word to the player.
- * → { on, can, hidden, rest: seconds the mouse lies still before its pointer goes, toggle(), wake() }
+ * → { on, can, hidden, rest: seconds the mouse lies still before its pointer goes, patience: seconds a browser has to
+ *     answer, toggle(), wake() }
  */
 export function fullScreen({ busy = () => false, say = () => {} } = {}) {
   const api = {
     rest: 2.5,
+    patience: 4,
     get on() { return !!filled(); },
     get can() { return canFill(); },
     /** Whether the pointer is hidden just now. */
@@ -47,11 +49,25 @@ export function fullScreen({ busy = () => false, say = () => {} } = {}) {
       if (!canFill()) return;
       const on = !filled();
       wish.on = on;
-      ask(on).catch(() => { if (on) { wish.on = false; say('The browser does not allow full screen here'); } });
+      request(on, () => say('The browser does not allow full screen here'));
     },
     /** Show the pointer, as a mouse that moves does. */
     wake() { show(); rests(); },
   };
+
+  // A browser inside another program may neither give full screen nor refuse it. No answer in time is a no: the wish is
+  // forgotten, or every key after it would ask again. If full screen comes after all, it is wished for again (below).
+  let asking = false;
+  function request(on, refused = () => {}) {
+    const no = () => {
+      if (!asking) return;
+      asking = false;
+      if (on && !filled()) { wish.on = false; refused(); }
+    };
+    asking = true;
+    const late = setTimeout(no, api.patience * 1000);
+    ask(on).then(() => { asking = false; clearTimeout(late); }, () => { clearTimeout(late); no(); });
+  }
 
   // ---- the pointer ----------------------------------------------------------
   let timer = 0;
@@ -88,7 +104,11 @@ export function fullScreen({ busy = () => false, say = () => {} } = {}) {
   for (const n of ['fullscreenchange', 'webkitfullscreenchange']) {
     document.addEventListener(n, () => {
       clearTimeout(left);
-      if (filled()) { if (keyed > moved) hide(); else rests(); return; } // asked for with a key: the hands are not on the mouse
+      if (filled()) {
+        wish.on = true; // also when it comes later than it was waited for
+        if (keyed > moved) hide(); else rests(); // asked for with a key: the hands are not on the mouse
+        return;
+      }
       show();
       // Left by Esc, or by the browser for a page that goes away? A page that is still here a moment later was left by hand.
       if (!going) left = setTimeout(() => { wish.on = false; }, 250);
@@ -97,10 +117,10 @@ export function fullScreen({ busy = () => false, say = () => {} } = {}) {
   window.addEventListener('pagehide', () => clearTimeout(left));
   window.addEventListener('pageshow', () => { going = false; }); // back on a page that was kept: it is the player's again
   const again = (e) => {
-    if (!wish.on || filled() || !canFill()) return;
+    if (!wish.on || filled() || !canFill() || asking) return;
     // not with a shortcut of the browser, and not with Esc, which a browser never takes for an answer. G asks by itself
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.key === 'Escape' || e.code === 'KeyG' || /^g$/i.test(e.key || '')) return;
-    ask(true).catch(() => { /* not in answer to this one: the next will do */ });
+    request(true);
   };
   for (const n of ['keydown', 'mousedown', 'touchend']) window.addEventListener(n, again, true);
 
