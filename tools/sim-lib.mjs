@@ -1,13 +1,10 @@
 // Helpers for headless checks and play tests: load a table into a Physics instance and run it.
+import '../src/core/sums.js'; // sums that come out the same everywhere: before anything here is worked out
 import { readFile, readdir } from 'node:fs/promises';
 import { Physics, seeded } from '../src/core/physics.js';
-import { Bus } from '../src/core/events.js';
-import { Lamps } from '../src/core/lamps.js';
-import { Game } from '../src/core/game.js';
-import { PluginManager } from '../src/core/plugins.js';
-import { storyPlugin } from '../src/core/story.js';
 import { normalizeLayout, validateLayout } from '../src/machine/normalize.js';
 import { machineFromFiles } from '../src/machine/machine.js';
+import { wire } from './headless.mjs';
 import { MACHINES_DIR, readMachineDir } from './machines-lib.mjs';
 import { layout as classic } from '../src/table/layout.js';
 import { bench } from '../src/table/bench.js';
@@ -45,32 +42,14 @@ async function builtinPlugins() {
  * A whole machine without a picture or sound: physics, lamps, rules, story and plugins, wired as in play.js.
  * tick(sec) runs it. The fx-* plugins, which only draw, are left out. The same seed plays the same game.
  * change(machine) can alter its layout and rules before it is built, to try something out.
+ * tape: it writes its games down and can play one again (src/core/tape.js): then run it with frame(), not with tick().
  */
-export async function headlessGame(id, { seed = 1, storage = null, change = null } = {}) {
-  Math.random = seeded(seed * 31 + 7); // plugins roll their dice with it
+export async function headlessGame(id, { seed = 1, storage = null, change = null, tape = false } = {}) {
+  Math.random = seeded(seed * 31 + 7); // what still rolls with it is the same from run to run
   const files = id === 'classic' ? null : await readMachineDir(id);
   const m = files ? machineFromFiles(files) : { layout: await loadLayout('classic'), manifest: {}, rules: null };
   change?.(m);
-  const bus = new Bus();
-  const lamps = new Lamps(m.layout.lamps);
-  const physics = new Physics(m.layout, (n, e) => bus.emit(n, e), { seed });
-  const game = new Game({ bus, physics, lamps, layout: m.layout, storage });
-  const sounds = [];
-  const voices = new Map(); // what the plugins bring along
-  const audio = { play: (name) => { sounds.push(name); }, define: (name, voice) => { voices.set(name, voice); }, removeOwner() {}, music: { want() {} } };
-  const plugins = new PluginManager({ bus, game, physics, lamps, audio, layout: m.layout, getView: () => null }, null);
-  const off = new Set(m.manifest.builtinPlugins?.disable || []);
-  for (const def of await builtinPlugins()) if (!off.has(def.id) && !def.id.startsWith('fx-')) plugins.register(def);
-  if (m.rules?.story) plugins.register(storyPlugin(m.rules));
-  if (files) for (const p of files.keys()) if (/^plugins\/.*\.js$/.test(p)) plugins.register((await import(new URL(`../machines/${id}/${p}`, import.meta.url))).default);
-  /** Run `sec` seconds in 1/60 s frames; fn(i) can stop it early by returning false. */
-  const tick = (sec, fn) => {
-    for (let i = 0; i < Math.round(sec * 60); i++) {
-      physics.step(1 / 60);
-      lamps.update(game.t);
-      bus.emit('frame', { dt: 1 / 60, t: game.t });
-      if (fn && fn(i) === false) return;
-    }
-  };
-  return { id, layout: m.layout, rules: m.rules, manifest: m.manifest, bus, lamps, physics, game, plugins, sounds, voices, tick };
+  const own = [];
+  if (files) for (const p of files.keys()) if (/^plugins\/.*\.js$/.test(p)) own.push((await import(new URL(`../machines/${id}/${p}`, import.meta.url))).default);
+  return wire(id, m, { seed, storage, tape, builtins: await builtinPlugins(), own });
 }

@@ -1,0 +1,477 @@
+{
+  "howTo": [
+    "Shoot the middle: the Shear cuts the ball in two.",
+    "Beads run up the pipes and load the injectors.",
+    "LAUNCH fires them. Cut beads again, down to eight.",
+    "Let every bead flow back into one ball to cash in."
+  ],
+  "action": "fires the injectors",
+  "game": {
+    "balls": 3,
+    "extraBalls": 1,
+    "replay": 1600000,
+    "skill": {
+      "top1": 8000,
+      "top2": 20000,
+      "top3": 8000
+    }
+  },
+  "shots": {
+    "cut": {
+      "on": "splitter",
+      "phase": "cut",
+      "lamp": "shotShear",
+      "name": "THE SHEAR"
+    },
+    "capL": {
+      "on": "hole",
+      "id": "capL",
+      "lamp": "shotCapL",
+      "name": "PORT PIPE"
+    },
+    "capR": {
+      "on": "hole",
+      "id": "capR",
+      "lamp": "shotCapR",
+      "name": "STARBOARD PIPE"
+    },
+    "breakers": {
+      "on": "drop",
+      "lamp": "shotBreakers",
+      "name": "BREAKERS"
+    },
+    "ramp": {
+      "on": "ramp",
+      "id": "bypass",
+      "phase": "exit",
+      "lamp": "shotRamp",
+      "name": "BYPASS"
+    },
+    "loop": {
+      "on": "spinner",
+      "id": "turbine",
+      "lamp": "shotLoop",
+      "name": "TURBINE"
+    },
+    "gaugeL": {
+      "on": "standup",
+      "kind": "port",
+      "lamp": "shotGaugeL",
+      "name": "PORT GAUGE"
+    },
+    "gaugeR": {
+      "on": "standup",
+      "kind": "starboard",
+      "lamp": "shotGaugeR",
+      "name": "STARBOARD GAUGE"
+    },
+    "fireL": {
+      "on": "cannon",
+      "id": "gunL",
+      "phase": "fire",
+      "lamp": "injL",
+      "name": "PORT INJECTOR"
+    },
+    "fireR": {
+      "on": "cannon",
+      "id": "gunR",
+      "phase": "fire",
+      "lamp": "injR",
+      "name": "STARBOARD INJECTOR"
+    },
+    "coil": {
+      "on": "magnet",
+      "id": "coil",
+      "phase": "grab",
+      "lamp": "shotCoil",
+      "name": "THE COIL"
+    },
+    "pumps": {
+      "on": "bumper",
+      "lamp": "shotPumps",
+      "name": "PUMPS"
+    },
+    "three": {
+      "on": "beads",
+      "phase": "three",
+      "lamp": "bead3",
+      "name": "THREE BEADS"
+    },
+    "eight": {
+      "on": "beads",
+      "phase": "eight",
+      "lamp": "bead8",
+      "name": "EIGHT BEADS"
+    },
+    "whole": {
+      "on": "beads",
+      "phase": "reunion",
+      "lamp": "shotWhole",
+      "name": "ALL TOGETHER"
+    }
+  },
+  "story": {
+    "name": "Seal The Loop",
+    "description": "Three cuts, breakers, gauges or beads up a pipe light the bypass and the turbine, which start the next job in the engine room. After five jobs the loop is sealed and the drive burns at full.",
+    "start": [
+      "ramp",
+      "loop"
+    ],
+    "qualify": {
+      "shot": [
+        "cut",
+        "breakers",
+        "capL",
+        "capR",
+        "gaugeL",
+        "gaugeR"
+      ],
+      "count": 3,
+      "say": "BYPASS AND TURBINE LIT"
+    },
+    "chapters": [
+      {
+        "id": "leak",
+        "name": "FIND THE LEAK",
+        "lamp": "ch1",
+        "image": "art/chapters/leak.svg",
+        "intro": [
+          "THE LOOP IS LOSING METAL",
+          "CUT THE BALL TO TRACE IT"
+        ],
+        "time": 50,
+        "shotScore": 4000,
+        "award": 40000,
+        "goals": [
+          {
+            "shot": "cut",
+            "count": 2,
+            "say": "TWO CUTS AT THE SHEAR"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.7,
+            "color": "#ffb23a"
+          },
+          {
+            "room": {
+              "color": "#ffb23a",
+              "level": 0.8,
+              "strobe": 1
+            }
+          },
+          {
+            "smoke": 0.35,
+            "at": "shear",
+            "color": "#cfe6ff",
+            "sec": 2
+          }
+        ],
+        "onEnd": [
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          }
+        ]
+      },
+      {
+        "id": "pipes",
+        "name": "PRIME THE INJECTORS",
+        "lamp": "ch2",
+        "image": "art/chapters/pipes.svg",
+        "intro": [
+          "ONLY A BEAD FITS THE PIPES",
+          "LAUNCH FIRES WHAT COMES OUT"
+        ],
+        "time": 55,
+        "shotScore": 4000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": [
+              "capL",
+              "capR"
+            ],
+            "count": 2,
+            "say": "TWO BEADS UP THE PIPES"
+          },
+          {
+            "shot": [
+              "fireL",
+              "fireR"
+            ],
+            "count": 2,
+            "say": "FIRE BOTH INJECTORS"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.75,
+            "color": "#bfe9ff"
+          },
+          {
+            "room": {
+              "color": "#9fd0ff",
+              "level": 0.8,
+              "haze": 0.4
+            }
+          }
+        ],
+        "onEnd": [
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          }
+        ]
+      },
+      {
+        "id": "panel",
+        "name": "BREAKER PANEL",
+        "lamp": "ch3",
+        "image": "art/chapters/panel.svg",
+        "intro": [
+          "THE LIGHTS ARE OUT",
+          "ONLY A WHOLE BALL TRIPS A BREAKER"
+        ],
+        "time": 55,
+        "shotScore": 5000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": "breakers",
+            "count": 3,
+            "say": "TRIP THREE BREAKERS"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.4,
+            "color": "#8fa8ff"
+          },
+          {
+            "room": {
+              "color": "#5f78c8",
+              "level": 0.35
+            }
+          }
+        ],
+        "onComplete": [
+          {
+            "flash": "all",
+            "dur": 0.8
+          },
+          {
+            "show": "sweepUp"
+          }
+        ],
+        "onEnd": [
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          }
+        ]
+      },
+      {
+        "id": "flux",
+        "name": "FLUX STORM",
+        "lamp": "ch4",
+        "image": "art/chapters/flux.svg",
+        "intro": [
+          "THE COIL SNATCHES STEEL",
+          "BEADS SLIP THE FIELD"
+        ],
+        "time": 55,
+        "shotScore": 5000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": [
+              "coil",
+              "cut"
+            ],
+            "count": 4,
+            "say": "FEED THE COIL AND THE SHEAR"
+          }
+        ],
+        "onStart": [
+          {
+            "magnet": "coil",
+            "on": true
+          },
+          {
+            "gi": 0.6,
+            "color": "#3ff0d8"
+          },
+          {
+            "room": {
+              "color": "#3ff0d8",
+              "level": 0.9,
+              "sweep": 0.25,
+              "haze": 0.4
+            }
+          },
+          {
+            "quake": 0.4,
+            "sec": 1.2
+          }
+        ],
+        "every": {
+          "sec": 7,
+          "do": [
+            [
+              {
+                "flash": "all",
+                "dur": 0.3
+              },
+              {
+                "shake": 0.4
+              }
+            ],
+            [
+              {
+                "show": "radial"
+              }
+            ]
+          ]
+        },
+        "onEnd": [
+          {
+            "magnet": "coil",
+            "on": false
+          },
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          }
+        ]
+      },
+      {
+        "id": "muster",
+        "name": "ALL HANDS",
+        "lamp": "ch5",
+        "image": "art/chapters/muster.svg",
+        "intro": [
+          "SPLIT IT IN THREE",
+          "THEN BRING THEM ALL HOME"
+        ],
+        "time": 75,
+        "shotScore": 6000,
+        "award": 90000,
+        "ordered": true,
+        "goals": [
+          {
+            "shot": "three",
+            "count": 1,
+            "say": "THREE BEADS AT ONCE"
+          },
+          {
+            "shot": "whole",
+            "count": 1,
+            "say": "ALL BACK IN ONE BALL"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.7,
+            "color": "#ffffff"
+          },
+          {
+            "room": {
+              "color": "#dfe9ff",
+              "level": 1.1
+            }
+          }
+        ],
+        "onEnd": [
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "burn",
+      "name": "FULL BURN",
+      "lamp": "finale",
+      "image": "art/chapters/burn.svg",
+      "intro": [
+        "THE LOOP IS SEALED",
+        "EVERY LIT SHOT IS A JACKPOT"
+      ],
+      "time": 60,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "cut",
+          "ramp",
+          "loop",
+          "breakers",
+          "capL",
+          "capR"
+        ],
+        "value": 8000,
+        "step": 500
+      },
+      "onStart": [
+        {
+          "ballSave": 9
+        },
+        {
+          "quake": 0.7,
+          "sec": 2
+        },
+        {
+          "gi": 0.8,
+          "color": "#3ff0d8"
+        },
+        {
+          "room": {
+            "color": "#3ff0d8",
+            "level": 1,
+            "haze": 0.55,
+            "lasers": {
+              "n": 14,
+              "form": "fan"
+            }
+          }
+        }
+      ],
+      "every": {
+        "sec": 6,
+        "do": [
+          [
+            {
+              "show": "sweepUp"
+            }
+          ],
+          [
+            {
+              "flash": "all",
+              "dur": 0.3
+            }
+          ]
+        ]
+      },
+      "onEnd": [
+        {
+          "gi": 1
+        },
+        {
+          "room": null
+        }
+      ]
+    }
+  }
+}

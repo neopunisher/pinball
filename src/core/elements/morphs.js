@@ -4,6 +4,7 @@
 //     sec: the change wears off after so long; 0, it stays until the ball is lost
 //     back: true  only balls that go this way are changed, and those that come back through it are ordinary balls again
 // Events: 'morph' { phase: 'change' | 'undo' | 'worn', ball, size, of }
+import { pow } from '../sums.js'; // sums that come out the same everywhere (the build would turn Math.pow into **, each browser's own)
 import { resolvePhysics } from '../physics-config.js';
 import { within } from './bowls.js';
 
@@ -65,7 +66,7 @@ export default {
     // a big ball gets a falling voice, a small one a rising one
     morph: (a, p) => {
       const k = Math.max(0.5, Math.min(2.2, p.size ?? 1));
-      for (let i = 0; i < 4; i++) a.tone({ type: 'triangle', f: 520 / k ** (i / 2), f2: 560 / k ** ((i + 1) / 2), t: i * 0.05, dur: 0.12, gain: 0.17 });
+      for (let i = 0; i < 4; i++) a.tone({ type: 'triangle', f: 520 / pow(k, i / 2), f2: 560 / pow(k, (i + 1) / 2), t: i * 0.05, dur: 0.12, gain: 0.17 });
     },
   },
 };

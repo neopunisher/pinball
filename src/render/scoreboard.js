@@ -620,7 +620,11 @@ export class Scoreboard {
     });
     return this.reels.flat().map((p) => p.toFixed(2)).join();
   }
+  /** The glass is 1024 x 660, whatever the canvas has: a smaller one shows the same picture on fewer pixels. */
   draw(canvas, t, { skin, getImage }) {
-    drawBackbox(canvas.getContext('2d'), canvas.width, canvas.height, { skin, game: this.game, t, getImage, say: this.say, reels: this.reels });
+    const c = canvas.getContext('2d');
+    const k = canvas.width / 1024;
+    c.setTransform(k, 0, 0, k, 0, 0);
+    drawBackbox(c, 1024, 660, { skin, game: this.game, t, getImage, say: this.say, reels: this.reels });
   }
 }

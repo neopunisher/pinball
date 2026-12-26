@@ -192,7 +192,7 @@ export default {
       if (e.id === 'draught') { api.score.add(12000, 'draught', { x: 12, y: 84 }); return; }
       if (e.id !== 'claws') return;
       const held = ph.flippers.find((f) => f.pressed);
-      const side = held ? -held.def.dir : Math.random() < 0.5 ? -1 : 1;
+      const side = held ? -held.def.dir : api.rand() < 0.5 ? -1 : 1;
       e.ball.vx = side * 62;
       e.ball.vy = -40;
       api.score.add(15000, 'flight', { x: e.x, y: e.y });

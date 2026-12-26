@@ -1,7 +1,10 @@
 // One machine, end to end without a picture: every part works from where it sits on this table, thirty balls
 // play it without escaping or getting stuck, its story runs from the first chapter to the finale, and the ball
 // save gives one ball back.
+import { readMachineDir } from '../machines-lib.mjs';
 import { headlessGame, loadLayout, run, world } from '../sim-lib.mjs';
+import { botGame, verify } from '../tape-lib.mjs';
+import { powers } from './sums.mjs';
 
 const info = (o) => Object.entries(o).map(([k, v]) => `${k}=${typeof v === 'number' ? +v.toFixed(2) : v}`).join(' ');
 
@@ -150,7 +153,7 @@ export default async function machine(check, id) {
     const fire = (shot) => {
       const d = rules.shots[[].concat(shot)[0]];
       const item = physics.parts.get(d.id) || [...physics.parts.values()].find((it) => it.el.score?.[d.on]);
-      bus.emit(d.on, { id: d.id, phase: d.phase, kind: d.kind, item, def: item?.def || { kind: d.kind }, x: 26, y: 50 });
+      bus.emit(d.on, { id: d.id, phase: d.phase, kind: d.kind, name: d.of, item, def: item?.def || { kind: d.kind }, x: 26, y: 50 }); // name: what a shot's `of` asks for
     };
     const tick = (sec) => { for (let i = 0; i < sec * 60; i++) { game.tick(1 / 60); lamps.update(game.t); bus.emit('frame', { dt: 1 / 60, t: game.t }); } };
     game.start();
@@ -239,5 +242,21 @@ export default async function machine(check, id) {
     const allowed = Math.max(...[...plugins.defs.values()].flatMap((d) => d.settings || []).filter((s) => ['seconds', 'save'].includes(s.key)).map((s) => s.default));
     const lasted = endedAt === null ? Infinity : endedAt - firstLaunch;
     check('ball save: gives a quick drain back once, then the ball is lost', saves === 1 && lasted < allowed, `${saves} saves, ball lost ${lasted.toFixed(1)}s after launch (save lasts ${allowed}s)`);
+  }
+
+  // A game on it is written down, and played again from the tape on a machine that knows nothing of the first: the same
+  // score on the same step. What breaks this is a rule that rolls with Math.random instead of api.rand(), or keeps something
+  // outside setup() (in the file itself, in the layout) that a game changes.
+  {
+    const first = await botGame(id, { seed: 11, us: (n) => 12000 + ((n * 7919) % 9000), longest: 600 });
+    const v = await verify(JSON.parse(JSON.stringify(first)));
+    check('a game written down plays again from its tape to the same score (roll with api.rand(), keep what a game changes inside setup())', v.ok && v.score === Math.max(...first.result.scores), `${first.result.scores} in ${first.result.secs} s, ${first.end}; again ${v.score}. ${v.why || ''}`);
+  }
+  // Its sines and powers come out the same in every browser, because the game does those sums itself (src/core/sums.js).
+  // The one power that cannot be reached is the ** operator: each browser's own, and not the same in all of them.
+  if (id !== 'classic') {
+    const found = [];
+    for (const [p, bytes] of await readMachineDir(id)) if (/^plugins\/.*\.js$/.test(p)) Buffer.from(bytes).toString('utf8').split('\n').forEach((line, i) => { if (powers(line)) found.push(`${p}:${i + 1}`); });
+    check('its plugins leave powers to Math.pow(a, b), or multiply: a ** b is not the same sum in every browser, and then a score cannot be checked', !found.length, found.slice(0, 5).join(', '));
   }
 }

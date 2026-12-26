@@ -1,0 +1,350 @@
+{
+  "howTo": [
+    "Paddles swing the needle: a race is called.",
+    "Sweep the ballots, then hit the box.",
+    "Tip the plate: next state. There are fifty.",
+    "Yellow wins 1 in 100, and all of the JACKPOT."
+  ],
+  "game": {
+    "balls": 3,
+    "extraBalls": 1,
+    "replay": 700000,
+    "skill": {
+      "top1": 5000,
+      "top2": 15000,
+      "top3": 10000
+    }
+  },
+  "shots": {
+    "desk": {
+      "on": "kicker",
+      "id": "desk",
+      "lamp": "shotDesk",
+      "name": "ELECTION DESK"
+    },
+    "paddleL": {
+      "on": "needle",
+      "phase": "hit",
+      "paddle": "left",
+      "lamp": "shotRight",
+      "name": "PUSH IT RED"
+    },
+    "paddleR": {
+      "on": "needle",
+      "phase": "hit",
+      "paddle": "right",
+      "lamp": "shotLeft",
+      "name": "PUSH IT BLUE"
+    },
+    "callL": {
+      "on": "needle",
+      "phase": "call",
+      "side": "left",
+      "lamp": "shotLeft"
+    },
+    "callR": {
+      "on": "needle",
+      "phase": "call",
+      "side": "right",
+      "lamp": "shotRight"
+    },
+    "cast": {
+      "on": "ballot",
+      "phase": "cast",
+      "lamp": "shotBox",
+      "name": "BALLOT BOX"
+    },
+    "pack": {
+      "on": "ballot",
+      "phase": "pack",
+      "lamp": "shotBox"
+    },
+    "plate": {
+      "on": "seesaw",
+      "id": "plate",
+      "phase": "tip",
+      "lamp": "shotTexas",
+      "name": "TIP THE STATE"
+    },
+    "plateBlue": {
+      "on": "seesaw",
+      "id": "plate",
+      "phase": "tip",
+      "side": "left",
+      "lamp": "shotTexas"
+    },
+    "polls": {
+      "on": "drop",
+      "lamp": "shotPolls",
+      "name": "PRECINCTS"
+    },
+    "bridge": {
+      "on": "ramp",
+      "id": "bridge",
+      "phase": "exit",
+      "lamp": "shotBridge",
+      "name": "THE BRIDGE"
+    },
+    "turnstile": {
+      "on": "spinner",
+      "id": "turnstile",
+      "lamp": "shotTurnstile",
+      "name": "TURNOUT"
+    },
+    "exit": {
+      "on": "standup",
+      "lamp": "shotExit",
+      "name": "EXIT POLLS"
+    }
+  },
+  "story": {
+    "name": "Election Night",
+    "description": "Any three of the lit shots make a race too close to call, and the election desk takes it up. Five races have a chapter of their own; between them every swing of the needle calls another one. When all five are in, the last call goes out with three balls.",
+    "start": "desk",
+    "qualify": {
+      "shot": [
+        "polls",
+        "exit",
+        "cast",
+        "plate",
+        "bridge",
+        "callL",
+        "callR"
+      ],
+      "count": 3,
+      "say": "TOO CLOSE TO CALL  SHOOT THE DESK"
+    },
+    "chapters": [
+      {
+        "id": "texas",
+        "name": "TEXAS TIPS",
+        "lamp": "ch1",
+        "image": "art/chapters/texas.svg",
+        "intro": [
+          "TEXAS SENATE",
+          "LAST BLUE WIN 1988"
+        ],
+        "time": 55,
+        "shotScore": 5000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": "plateBlue",
+            "count": 3,
+            "say": "TIP TEXAS BLUE  THREE TIMES"
+          }
+        ],
+        "onComplete": [
+          {
+            "part": "kickL",
+            "on": true
+          }
+        ]
+      },
+      {
+        "id": "florida",
+        "name": "FLORIDA BY A POINT",
+        "lamp": "ch2",
+        "image": "art/chapters/florida.svg",
+        "intro": [
+          "FLORIDA GOVERNOR",
+          "50.0 TO 48.7"
+        ],
+        "time": 55,
+        "shotScore": 5000,
+        "award": 50000,
+        "onStart": [
+          {
+            "part": "forecast",
+            "on": true,
+            "home": -0.45,
+            "free": true
+          }
+        ],
+        "goals": [
+          {
+            "shot": "callR",
+            "count": 1,
+            "say": "PUSH THE NEEDLE ALL THE WAY RED"
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "forecast",
+            "on": true,
+            "home": 0
+          }
+        ],
+        "onComplete": [
+          {
+            "part": "kickR",
+            "on": true
+          }
+        ]
+      },
+      {
+        "id": "alaska",
+        "name": "STILL COUNTING",
+        "lamp": "ch3",
+        "image": "art/chapters/alaska.svg",
+        "intro": [
+          "ALASKA SENATE",
+          "TWO WEEKS OF BALLOTS"
+        ],
+        "time": 60,
+        "shotScore": 5000,
+        "award": 55000,
+        "ordered": true,
+        "onStart": [
+          {
+            "part": "votes",
+            "on": true,
+            "pour": 26
+          }
+        ],
+        "goals": [
+          {
+            "shot": "pack",
+            "count": 1,
+            "say": "SWEEP UP TEN BALLOTS"
+          },
+          {
+            "shot": "cast",
+            "count": 1,
+            "say": "NOW HIT THE BALLOT BOX"
+          }
+        ]
+      },
+      {
+        "id": "louisiana",
+        "name": "OVER THE BRIDGE",
+        "lamp": "ch4",
+        "image": "art/chapters/louisiana.svg",
+        "intro": [
+          "LOUISIANA SENATE",
+          "50.9 TO 49.1"
+        ],
+        "time": 60,
+        "shotScore": 5000,
+        "award": 55000,
+        "goals": [
+          {
+            "shot": [
+              "bridge",
+              "turnstile"
+            ],
+            "count": 2,
+            "say": "BRIDGE OR TURNSTILE  TWICE"
+          },
+          {
+            "shot": "polls",
+            "count": 1,
+            "say": "AND ONE PRECINCT"
+          }
+        ]
+      },
+      {
+        "id": "mississippi",
+        "name": "EVERY VOTE COUNTS",
+        "lamp": "ch5",
+        "image": "art/chapters/mississippi.svg",
+        "intro": [
+          "MISSISSIPPI SENATE",
+          "LESS THAN ONE POINT"
+        ],
+        "time": 75,
+        "shotScore": 6000,
+        "award": 70000,
+        "onStart": [
+          {
+            "part": "votes",
+            "on": true,
+            "pour": 26
+          },
+          {
+            "part": "forecast",
+            "on": true,
+            "home": 0.3,
+            "free": true
+          }
+        ],
+        "goals": [
+          {
+            "shot": "cast",
+            "count": 1,
+            "say": "CAST THE BALLOTS"
+          },
+          {
+            "shot": "plate",
+            "count": 1,
+            "say": "TIP THE PLATE"
+          },
+          {
+            "shot": "paddleR",
+            "count": 1,
+            "say": "NUDGE THE NEEDLE BLUE"
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "forecast",
+            "on": true,
+            "home": 0
+          }
+        ],
+        "onComplete": [
+          {
+            "extraBall": true
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "lastcall",
+      "name": "THE LAST CALL",
+      "lamp": "finale",
+      "image": "art/chapters/lastcall.svg",
+      "intro": [
+        "ALL PRECINCTS ARE IN",
+        "LIT SHOTS ARE JACKPOTS"
+      ],
+      "time": 60,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "desk",
+          "cast",
+          "plate",
+          "bridge",
+          "callL",
+          "callR"
+        ],
+        "value": 9000,
+        "step": 500
+      },
+      "onStart": [
+        {
+          "part": "votes",
+          "on": true,
+          "pour": 26
+        },
+        {
+          "flash": "all",
+          "dur": 1
+        }
+      ],
+      "every": {
+        "sec": 8,
+        "do": [
+          [
+            {
+              "part": "votes",
+              "on": true,
+              "pour": 26
+            }
+          ]
+        ]
+      }
+    }
+  }
+}

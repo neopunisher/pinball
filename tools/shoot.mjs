@@ -46,12 +46,20 @@ async function shoot(s, argv) {
   await s.goto(id === 'arcade' ? '' : id, parts ? 'parts=' + encodeURIComponent(parts) : '');
   if (verify) {
     const res = await s.eval(id === 'arcade' ? "const { run } = await import('/src/dev/room.js'); return await run(__arcade)" : 'return await __pinball.verify()');
+    if (id !== 'arcade' && id !== 'bench') {
+      // The game that the checks played in the browser, with keys, once more here where there is none: what a server does
+      // with a score that is sent to it. The same game has to come out, or no score of this machine could be checked.
+      const tape = await s.eval('return __pinball.checkedTape || null');
+      const { verify: again } = await import('./tape-lib.mjs');
+      const v = tape ? await again(tape) : { ok: false, why: 'the checks left no tape' };
+      res.push({ name: 'the game that was written down in this browser is the same game without one, as a server plays it to check a score', ok: v.ok && JSON.stringify(v.scores ?? [v.score]) === JSON.stringify(tape.result.scores), info: v.ok ? `${v.scores ?? v.score} on step ${v.steps}, played again in ${v.ms} ms` : v.why });
+    }
     for (const r of res) lines.push(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}  ${r.info}`);
     bad = res.filter((r) => !r.ok).length;
     own = res.filter((r) => r.name.includes('graphics card is taken away')).length;
     lines.push(bad ? `\n${bad} FAILED` : `\nall ${res.length} passed`);
   } else {
-    if (id === 'arcade') await s.eval('__arcade.advance(1); return 1');
+    if (id === 'arcade') await s.eval('__arcade.advance(3); return 1'); // the last machines have only just been loaded, and are still on their way down
     else {
       if (o.skin) await s.eval(`__pinball.applySkin('${o.skin}'); return 1`);
       if (+o.play) {
@@ -73,8 +81,8 @@ async function shoot(s, argv) {
     }
   }
   if (cost && id !== 'arcade') {
-    const c = await s.eval(`const v = __pinball.view; const r = v.renderer; const info = r.info; const shadow = r.shadowMap.autoUpdate; info.autoReset = r.shadowMap.autoUpdate = false; info.reset(); r.render(v.scene, v.camera);
-      const out = { calls: info.render.calls, tris: info.render.triangles }; info.reset(); info.autoReset = true; r.shadowMap.autoUpdate = shadow; let n = 0; v.tableRoot.traverse((o) => { if (o.isMesh) n++; }); return { ...out, n, textures: info.memory.textures }`);
+    const c = await s.eval(`const v = __pinball.view; const r = v.renderer; const info = r.info; const shadow = r.shadowMap.autoUpdate; const auto = info.autoReset; info.autoReset = r.shadowMap.autoUpdate = false; info.reset(); r.render(v.scene, v.camera);
+      const out = { calls: info.render.calls, tris: info.render.triangles }; info.reset(); info.autoReset = auto; r.shadowMap.autoUpdate = shadow; let n = 0; v.tableRoot.traverse((o) => { if (o.isMesh) n++; }); return { ...out, n, textures: info.memory.textures }`);
     lines.push(`cost of this view, without shadows: ${c.calls} draw calls, ${c.tris} triangles; ${c.n} meshes on the table, ${c.textures} textures`);
   }
   for (const e of s.errors().filter((e) => !(verify && e.includes('broken-one')))) { lines.push('page error: ' + e); bad++; } // that one is broken on purpose: see src/dev/room.js

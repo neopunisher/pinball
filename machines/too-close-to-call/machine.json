@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "too-close-to-call",
+  "name": "Too Close to Call",
+  "version": "1.0.0",
+  "order": 210,
+  "theme": "news",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "Election night, November 2026. Knock the forecast needle to the blue side or the red, sweep the ballots into the box, tip all fifty states, and let the desk call the midterm races for the people who really won them.",
+  "plugins": [
+    "plugins/decision-desk.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

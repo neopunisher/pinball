@@ -91,9 +91,9 @@ for (let k = 0; k < games; k++) {
   const play = player(g, { skill, seed: k + 1, maps });
   let launched = null;
   for (const n of new Set(['bumper', 'standup', 'drop', 'kicker', 'hole', 'spinner', 'bash', 'ramp', ...Object.values(ph.el).flat().flatMap((it) => Object.keys(it.el.score || {}))])) {
-    bus.on(n, (e) => { if (!e.phase || /^(exit|grab|in|change|touch|hit|enter|back|load|keep|pass|pop|fake)$/.test(e.phase)) hits[e.id] = (hits[e.id] || 0) + 1; });
+    bus.on(n, (e) => { if (!e.phase || /^(exit|grab|in|change|touch|hit|enter|back|load|keep|pass|pop|fake|tip|cast|box|cut|bar|break)$/.test(e.phase)) hits[e.id] = (hits[e.id] || 0) + 1; });
   }
-  for (const [n, phase] of [['magnet', 'grab'], ['magnasave', 'on']]) bus.on(n, (e) => { if (e.phase === phase) hits[e.id] = (hits[e.id] || 0) + 1; });
+  for (const [n, phase] of [['magnet', 'grab'], ['magnasave', 'on'], ['echo', 'start']]) bus.on(n, (e) => { if (e.phase === phase) hits[e.id] = (hits[e.id] || 0) + 1; });
   bus.on('score', (e) => { points[e.source] = (points[e.source] || 0) + e.points; });
   bus.on('ball:launch', () => { launched ??= game.t; });
   bus.on('ball:saved', () => saves++);

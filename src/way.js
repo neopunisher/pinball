@@ -18,10 +18,9 @@ export function comes() {
   if (!said?.name) return;
   brought = said.hand;
   const box = document.getElementById('loading');
-  const small = document.createElement('small');
-  small.textContent = box.textContent;
   const name = document.createElement('b');
   name.textContent = said.name;
-  box.replaceChildren(name, small);
+  box.prepend(name); // over what it is doing and how far it is
+  box.classList.add('named');
   if (said.way) slide('comes', said.way);
 }

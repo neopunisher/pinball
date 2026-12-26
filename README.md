@@ -2,15 +2,16 @@
 
 # Pinball
 
-An arcade of 3D pinball machines that runs in the browser (Three.js + a custom physics engine + synthesised sound).
+An arcade of 3D pinball machines that runs in the browser (Three.js + a custom physics engine + sound that follows it).
 You walk along a row of cabinets, step up to one and play it. Every machine is **one zip file**: table layout,
 a small physics config, art, rules (shots and a story told in chapters) and its own plugins.
 
 **Play it: [cartercole.net/pinball/app](https://cartercole.net/pinball/app)**
 
 **Make a machine and send it in**: [CONTRIBUTING.md](CONTRIBUTING.md) takes you from a copy of a working table to a
-pull request. The machines are free to share, change and sell with credit; the game that runs them is free to play,
-embed and change, but not to sell ([Licence](#licence)).
+pull request, and in [Claude Code](https://claude.com/claude-code) `/make-a-machine` asks what you want and builds it.
+The machines are free to share, change and sell with credit; the game that runs them is free to play, embed and
+change, but not to sell ([Licence](#licence)).
 
 ```bash
 npm install
@@ -20,9 +21,12 @@ npm run verify       # headless checks: engine, rules, every part, every machine
 npm run playtest     # bots play whole games: how long a ball lasts, where it drains, which shots they make
 npm run heatmap      # a picture of where the ball goes on every machine (heatmaps/)
 npm run shoot        # pictures of a machine from the game itself, or its in-browser checks (needs Chrome)
+npm run perf         # what a picture of a machine costs to draw on a phone (needs Chrome)
+npm run meter        # how well every machine keeps up, by the game's own count of its pictures (needs Chrome)
 npm run plan         # the outline and name of every part, and the shots, drawn over a machine's playfield art
 npm run scan         # look for anything hostile in machines/, a zip, or a pull request (see below)
 npm run pack         # machines/<id>/ -> packed/<id>.pinball.zip
+npm run sounds       # make the engine's recorded sounds anew (needs ComfyUI and ffmpeg, see "How the sound works")
 npm run machines     # regenerate the bundled machines' data and art from tools/make-machines.mjs
 npm run build        # static site in dist/ (machines are zipped into dist/machines/)
 ```
@@ -30,8 +34,13 @@ npm run build        # static site in dist/ (machines are zipped into dist/machi
 ## The arcade
 
 Open the page and you are standing in the arcade, in front of the machine you played last. The machines stand in rows, one row
-behind the other, and are switched on one after the other, the nearest first: you can walk about and play while the others are
-still dark.
+behind the other. The room opens empty: every machine falls from the ceiling into its place as soon as it is loaded, the nearest
+first, and is switched on when it has landed, while a bar in the corner counts how many stand. You can walk about and play
+while the others are still on their way. Whoever has asked their device for less motion finds them standing there.
+
+The machine you choose is built in front of you. While it loads you see it in outline, in its own colour: the playfield
+first, then walls, bumpers, flippers, ramps and the cabinet as each is made, with its name and a bar in the corner. When all
+of it stands, its lights come on.
 
 | | Keys | Mouse | Fingers | Gamepad |
 | --- | --- | --- | --- | --- |
@@ -64,8 +73,9 @@ turned away, and the card says what to do about it. If one machine is broken, th
 | **Caldera** | nerves | a crater the ball circles in, a lava tube, and a cannon that shoots it straight back up. Every hit raises the pressure: let it off for points, before she blows and floods the road |
 | **Penguin Pond** | small children, tired grown-ups | five balls, slippery ice, a ski jump over a row of chicks into a fishing hole, an igloo, a snowman that grows, and a penguin whose family does too |
 | **Lucky Tulip** | half pachinko | brass nails, three tulips that open one another, a bowl with three holes, a Ferris wheel, a bamboo tipper, and reels: three alike open the trapdoor for the Tulip Rush |
+| **Too Close to Call** | election night, November 2026 | knock the forecast needle blue or red and the desk calls a race of the US midterms for whoever really won it, from James Talarico to Byron Donalds; sweep the ballots into the box, tip Texas over, 5 chapters of close races, then the last call with three balls |
 
-The last six could not be built, or only with a trick. The first five of them stand in rooms of their own, which play along:
+The last ten could not be built, or only with a trick. The first five of them stand in rooms of their own, which play along:
 
 | Machine | For | What is on it |
 | --- | --- | --- |
@@ -75,6 +85,10 @@ The last six could not be built, or only with a trick. The first five of them st
 | **The Runaway Orrery** | travellers | planets that catch the ball in orbit, a sun that sends it round the room to worlds where it weighs more or next to nothing, and a pinball table inside a keyhole for a ball the size of a pea |
 | **What's Under the Quilt?** | bedtime | something friendly crawls about under the patchwork: stroke it awake, and it carries the ball to the moon. Balls like oranges and like soap bubbles, and a pillow fight |
 | **Ghost Pepper** | spicy, spooky | a monitor hangs upside down over tilted glass, and its picture lands on the playfield: see-through peppers that the ball really hits. Some are only reflections. 5 chapters + the Scoville Showdown |
+| **Quicksilver** | jugglers | a starship's engine room: a blade cuts the ball into halves, quarters and eighths of quicksilver that flow back together, pipes carry the halves to two cannons, and only a whole ball trips the breakers |
+| **Back in Five Minutes** | second chances | a shop outside time: a pocket watch in the floor makes an echo of your ball that goes the same way again and hits it all again, and meeting yourself is a paradox |
+| **The Creature in Row G** | midnight movies | a 3-D monster picture whose creature has got out: the launch button changes the lens from red to cyan, and walls, bumpers and targets come and go with it |
+| **Liberty Out Loud** | speaking up | a town square and the five freedoms of the First Amendment: the ball has a voice that shouts down the black bars of the Bureau of Hush, a cracked bell, a printing press and five lanterns |
 
 ## A machine is a zip
 
@@ -209,6 +223,9 @@ with all its options and events, one model in `src/render/elements/` and one che
 | `reels` | `{ "id": "reels", "x": 26, "y": 74, "spunBy": ["target"], "win": 0.12 }` | three drums of pictures behind a window: a hit spins them, two alike keep everybody waiting, three alike win. `"lie": true` sinks them into the playfield |
 | `races` | `{ "id": "derby", "x": 26, "y": 80, "runners": [{ "name": "Clover", "figure": "horse", "by": ["rampL"] }, { "name": "Rusty", "figure": "snail", "pace": 6 }] }` | a derby: every hit on a shot of theirs moves a figure one step on towards the flag, and a rival trots along by itself |
 | `chimes` | `{ "id": "bells", "style": "bells", "a": [14, 74], "b": [30, 78], "notes": ["C5", "E5", "G5"], "tune": [[0, 1, 2]] }` | bars, bells or the strings of a harp that play a note when a ball strikes them, and a tune to play on them |
+| `needles` | `{ "id": "forecast", "x": 26, "y": 62, "spanDeg": 28, "sure": 0.8, "colors": ["#2f7bff", "#ff3b45"] }` | the needle of a gauge, with two paddles: a ball that hits one swings it to the other side, where it stays for a moment and says so, before it trembles its way home |
+| `ballots` | `{ "id": "votes", "x": 23, "y": 58, "w": 28, "h": 8, "count": 26, "box": [13.5, 65], "pack": 10 }` | sheets of paper lying about: a ball that rolls over them sweeps them into a glass box, which counts them, and a hit on the box hands the count in |
+| `seesaws` | `{ "id": "texas", "x": 26, "y": 46, "r": 8, "leanDeg": 5, "side": "right", "picture": [[-1, 0.2], [0.4, 1], ...] }` | a round plate on a ridge, let into the floor, that is never level: a ball that crosses to the high half tips it over |
 
 Any part may have numbers of its own that differ from the defaults, and `physics.json` can set them for all of a kind
 (`"discs": { "grip": 0.6 }`). `{ "part": "disc", "on": false }` in the rules switches one. To add a kind to the game itself, write
@@ -216,7 +233,7 @@ those three files and list the first two in the `index.js` beside them. The arca
 `src/arcade.js`) and a few plain shapes for the small copy on the cabinet (`src/render/miniature.js`); the checks tell you if you
 forget.
 
-**Parts that nobody can build.** Nine more kinds, made the same way, are for tables that need not obey the laws of nature:
+**Parts that nobody can build.** Thirteen more kinds, made the same way, are for tables that need not obey the laws of nature:
 
 | Part | Example | What it does |
 | --- | --- | --- |
@@ -228,10 +245,14 @@ forget.
 | `clocks` | `{ "id": "clock", "x": 26, "y": 42, "back": 2.5 }` | while it is lit, a lost ball goes back in time to where it was still in play |
 | `lurkers` | `{ "id": "lump", "x": 26, "y": 60, "roam": 14, "r": 7, "h": 1.3 }` | something that crawls about under the floor, and lifts and pushes whatever rolls there |
 | `shields` | `{ "id": "field", "a": [8, 4], "b": [44, 4], "floor": true }` | a force field; with `floor` it closes the drain by itself while gravity is upside down |
+| `splitters` | `{ "id": "blade", "x": 26, "y": 64, "angleDeg": 270, "most": 8 }` | a blade that cuts a ball in two: halves of quicksilver, then quarters, then eighths. Pieces that touch flow together again, and a piece that drains while others are in play costs no ball |
+| `echoes` | `{ "id": "ring", "x": 26, "y": 62, "sec": 8, "loops": 3 }` | a ring that makes an echo of the ball that rolls through it: the last seconds of its way are played again, and whatever it hit then is hit again now, and pays. A ball that meets its own echo makes a paradox |
+| `veils` | `{ "id": "gate", "world": "b", "a": [12, 68], "b": [24, 62] }` | a wall, post, bumper (`kick`) or target (`"kind": "target"`) that is there in one of two worlds only. The launch button changes the world; in the other one it is a drawing in the air that balls go through |
+| `shouts` | `{ "id": "box", "x": 26, "y": 44 }`, `{ "id": "bar1", "kind": "bar", "a": [8, 70], "b": [18, 75], "hits": 3 }` | the ball has a voice: it grows with every hit and is full at once on a soapbox, and then the launch button makes every ball shout: a ring of sound that hits whatever it reaches, and breaks the black bars that the rules lay over the table |
 | `contraptions` | `{ "id": "clock", "x": 80, "y": 70, "z": 24, "nodes": [...], "poses": { ... } }` | a mechanism that hangs in the air: gears that mesh, chains, eyes, hands, a swarm of tiles that writes. `tools/machines/wonders.mjs` has six whole ones, a dragon among them |
 
 Cues in the rules bend the rest, for a while: `{ "ball": { "size": 0.55, "of": "bubble" } }` (0.5 to 2.2 times as big, made of
-`steel`, `star`, `gold`, `rubber`, `glass`, `ice`, `bubble` or `molten`, each with a weight, bounce and grip of its own in
+`steel`, `star`, `gold`, `rubber`, `glass`, `ice`, `bubble`, `molten` or `mercury`, each with a weight, bounce and grip of its own in
 `physics-config.js`), `{ "gravity": { "pull": -1, "turn": 30, "weight": 0.3 }, "sec": 1 }`, `{ "slow": 0.4, "sec": 2 }`, `{
 "quake": 1, "sec": 2 }`, `{ "room": { "color": "#ff5a2a", "sweep": 0.2 }, "sec": 4 }` for the light around the machine, `{
 "room": { "haze": 0.5, "lasers": { "form": "tunnel", "n": 20 } }, "sec": 6 }` for a light show in it, and `{ "smoke": 1, "at":
@@ -304,7 +325,7 @@ at this machine. It opens by itself on your first visit.
 | --- | --- | --- | --- | --- |
 | Start | `Enter` or `Space` | click the table | tap the table | Start |
 | Flippers | `Z` `←` left `Shift`, and `/` `.` `→` right `Shift` | left and right half of the table; the right button is always the right flipper | left and right half of the screen | triggers or shoulder buttons |
-| Plunger: hold, let go | `Space` `↓` | LAUNCH | LAUNCH | A, or pull the right stick as far as you like and let it snap back |
+| Plunger: hold, let go | `Space` `↓` | LAUNCH, or take the plunger itself and pull it back as far as you like | LAUNCH, or a finger on the plunger that pulls it back as far as you like | A, or pull the right stick as far as you like and let it snap back |
 | Bump the table | `A` `D` `W` | a flick with the right button down | a quick swipe | left stick or cross |
 | 2 to 4 players | `2` to `4` to start; `Enter` or `1` during ball 1 to join | + player | + player | Back, during ball 1 |
 | Pause, go on | `P` | Pause, then click the table | Pause, then tap the table | Start |
@@ -317,6 +338,7 @@ at this machine. It opens by itself on your first visit.
 * Bump the table too often and it warns you, then it is a TILT. Each machine has its own tolerance. A swipe can bring a warning, never the tilt.
 * The game also waits while the menu or the card is open, and when you go to another window or tab. Going on never shoots a ball by itself.
 * The menu has new games for one to four, sound and music, the camera, the other machines, the look, plugins and graphics, and one switch for rumble and vibration.
+* It also has the last game: watch it again, keep its tape as a file, keep a picture of where every ball went, or play a tape somebody gave you (see *A game on tape*).
 * Sound starts **off**. `M` or the Sound button turns it on, and it is remembered.
 
 Lose a ball and the last moments replay in slow motion from a camera down at the drain (any flipper skips it;
@@ -369,7 +391,14 @@ shot. The first lock is lit from the start, and two locked balls start multiball
 * White is white, and only lamps and flashes glow. The ball stays bright steel on the dark tables too.
 * Sparks, rings and score numbers are drawn around the ball, never over it, and numbers do not lie on top of each other.
 * If your system asks for less motion, nothing shakes, flashes are weak, and lamps fade instead of blinking.
-* On a slow computer the picture gets a little coarser instead of jerky. A resolution you pick in the menu stays.
+* A phone is asked to draw less than a computer, and a slow phone less than that (`src/render/quality.js`): smaller shadows
+  and textures, a smaller mirror in the ball and a smaller picture on the scoreboard, light that spreads on half-size
+  pictures, no clear lacquer where it costs most.
+  Nothing is left out: every part, lamp, shadow, reflection and effect is there on all of them. The menu's Graphics page has
+  it as Detail (Automatic, High, Medium, Low), and `?tier=low` in the address tries one without saving it.
+* On a device that cannot keep up, the picture gets a little coarser instead of jerky, step by step, and finer again when
+  there is time to spare; where that is no help (the phone saves its battery), it is left as it was. The game remembers the
+  step for the next visit. A resolution you pick in the menu stays.
 * When a phone takes the graphics card away for a moment, the game waits, and the table comes back as it was. If it never comes back, the page starts afresh.
 
 ## How the physics works (`src/core/physics.js`)
@@ -396,12 +425,25 @@ shot. The first lock is lit from the start, and two locked balls start multiball
 
 ## How the sound works (`src/core/audio.js`, `sfx.js`, `music.js`)
 
-No samples. Every voice is a small Web Audio synth, `(a, p) => …`. How loud and bright it is and where it comes from follows
+Every voice is a small Web Audio synth, `(a, p) => …`. How loud and bright it is and where it comes from follows
 from the physics: how fast the ball was, what it hit and where. A rolling ball is a loop of noise that runs as fast as the
 ball, with a sound of its own on wood, ramps, wire rails and in tunnels. `sfx.js` says which event makes which sound, and gives
 the drain replay its sound. `music.js` plays the soundtrack: it plans a quarter of a second ahead on the audio clock, so a late
 picture is not heard, and makes its instruments once, in small slices between the pictures. Laptops and phones play next to
 nothing below 250 Hz, so what a player steers by lies above that; the in-browser checks measure every voice that way.
+
+What is mechanical (coils, targets, rails, a ball on wood, metal, rubber, plastic or glass) is recorded as well: 70 sounds in
+`src/sounds/`, three to eight takes of each, so no two hits are the same. `src/core/takes.js` says which voice has a recording
+and how a take follows the event: a soft hit is quieter and duller, a big ball deeper, slow motion slower. They are fetched
+when the sound goes on, and only those the table can make; until then, or if one is missing, the synth is heard. What has a
+tune stays with the synth, because it has to fit the machine's key. *Recorded sounds* in the menu turns them off. The
+recordings a machine brings along and the voices of a skin or plugin go before them, and a plugin can use them:
+`a.take('bumper', { gain, rate, hard })` is false if there is none.
+
+`npm run sounds` makes them, from the descriptions in `tools/sounds.json`, with Stable Audio 3 in a ComfyUI on your own
+computer: `make` draws ten takes of each, `pack` cuts them and makes each as loud as the synth it stands in for, `page` writes
+a page to listen to them all. To swap a take, name the good ones, `"use": ["first-2", "first-7"]`, or the bad ones,
+`"not": ["first-3"]`, and pack it again.
 
 ### The sound of a machine
 
@@ -502,7 +544,8 @@ export default {
 `fx.burst / ring / popup / shake / flash`, `fx.toy(id, (piece) => { piece.rotation.y = … })` (moves the pieces of a toy),
 `addObject(three.js object)` + `pos(x, y, z)`,
 `ball.spawn / serve / remove`, `table.addForce(fn)` (magnets, wind…), `camera.addMode(name, fn)`,
-`store` (persistent), `settings` (live values), `part(id).on / off` (any part of the table), `own(() => ({ … }))` (what the
+`store` (persistent), `settings` (live values), `rand()` (the game's dice, 0 to 1: roll with these and never with
+`Math.random`, or a game cannot be played again from its tape), `part(id).on / off` (any part of the table), `own(() => ({ … }))` (what the
 plugin remembers for the player at the table; in a game for several each has their own), `THREE`. `ball.serve(n)` sends n more
 balls to the plunger, where the machine shoots them out one by one, and `ball.extra()` gives an extra ball.
 
@@ -527,16 +570,149 @@ Mystery Awards, Skill Shot, Combos (two big shots within five seconds, and every
 `src/table/layout.js` is plain data (walls, posts, bumpers, slings, flippers, targets, ramps, lamps, labels).
 Change it and both the physics and the 3D model follow.
 
+## A game on tape
+
+Every game is written down while it is played (`src/core/tape.js`). Not what happened, only what came from outside: the
+dice (one seed), how long the table ran between one picture and the next, and what the player's hands did, each on the
+physics step on which it arrived: flippers, the plunger, a shove, one more player, a plugin switched in mid-game. Played
+again from the same beginning that is the same game, ball for ball, so a tape is both a recording to watch and the proof of
+a score. A minute of play is about 35 KB of JSON, 5 KB zipped.
+
+* **In the game**, the menu's *The last game* has *Watch it again*, *Keep its tape* (`<machine>-<score>.tape.json`), *Keep a
+  picture of where its balls went* (`.track.svg`, see below) and *Play a tape*. While a tape plays the keys do nothing to
+  it, and starting a game of your own ends it; a tape that is stopped halfway does not become the last game. In the
+  console, `__pinball.tape` is the last game, `__pinball.track` its history, and `__pinball.watch(tape)` plays one.
+* **On a server**, `verify(tape)` from `tools/tape-lib.mjs` plays it again without a picture, a two-minute game in a few
+  tenths of a second, and returns `{ ok, why, machine, score, scores, steps, secs, end, changed, gift, sameTable, sameMath }`.
+  `ok` means: every input arrived on the step the tape says, every ball ended on its step with its score, and the game
+  ended as the tape claims. Believe `score`, which is what came out here, not what was sent along. `why` says in words what is
+  wrong with a tape that is not ok. `{ strict: true }` refuses a game with a plugin switched off or set otherwise
+  (`changed` lists those either way), `{ track: true }` also returns the game's history, and `{ limits }` says how long a
+  game it is willing to play (four hours as it comes). It runs the machine's rules from this folder, never code from a tape.
+* **By hand**, `npm run replay -- game.tape.json` says `TRUE` or `FALSE` for each tape (also `.json.gz`; exit code 1 if one
+  is false). `--track` writes the history beside the tape, `--strict` and `--json` as above, `--bot classic --seed 3` has a
+  bot play a game so that there is a tape, `--browser classic` plays one in a real browser at its own speed with real keys
+  and checks that tape here (`--built`: on the game as it is built for a site, minified, which is what players get), and
+  `--elsewhere` plays each again in JavaScriptCore, the engine of Safari.
+
+What is on a tape, and how to read it, is at the top of `src/core/tape.js`. Three things make the second playing the same
+as the first:
+
+* **The same beginning.** A machine that writes its games down is switched off and on before each (`Game.power`): the
+  table goes back to how it was built, every plugin is set up anew, and the dice are seeded from the tape. So a plugin keeps
+  what a game changes inside `setup()`, not in the file around it. A game has two things of the games before it, and both
+  stand on the tape: how many the machine had begun (`nth`, for a plugin `api.game.nth`: a story begins every game with
+  another chapter by it) and whether the match gave an extra ball (`gift`).
+* **The same dice.** Rules roll with `api.rand()` (in the engine, `physics.rand()`), which the seed decides.
+* **The same sums.** A browser's own `Math.sin`, `cos`, `atan2`, `exp`, `log` and their kind are not the same to the last
+  digit from one browser to the next, not even between Chrome and Node on one computer, and one digit sends a ball another
+  way. So the game does those sums itself (`src/core/sums.js`, from nothing but adding, multiplying, dividing and the
+  square root, which are the same everywhere) and puts them in `Math`'s place for the whole page, plugins included. The one
+  power it cannot reach is the `**` operator, which stays each browser's own: a machine's plugin writes `Math.pow(a, b)`, or
+  multiplies. The game's own files go one step further and take `pow` by name (`import { pow } from './sums.js'`), because
+  the build turns every `Math.pow` it can see into a `**`. A tape carries a print of its sums (`math`) and of its table
+  (`table`: layout, rules and plugins), and `verify` says which of the two differs when a game comes out otherwise.
+
+What a true tape does not say: that a person played it (a program can press the keys as well), or that an extra ball
+carried over from the match of the game before was earned (`gift`, which `verify` reports), or that it was the machine's
+third game and not its first (`nth`). The seed is the player's machine's own unless a server hands one out:
+`game.start(players, { seed })` takes it, and *Scores that count* below is the server that does. It has to run the same
+version of the game as the page the tape came from, since the print covers the table, not the engine.
+
+**The history of a game** (`src/core/track.js`) is made from a game while it is played, `follow({ game, physics, bus })`,
+or from its tape afterwards, which gives the same: every ball from where it came up to where it was lost (`balls[].way`,
+its place sixty times a second and at every hard hit, in hundredths of a centimetre), every score with what paid it and where
+(`scores`), and everything that was hit, on its step (`events`). `npm run replay -- game.tape.json --track` writes it as
+`.track.json`, and as `.track.svg`: the table from above with every ball's way over its own playfield. The page follows
+every game the same way, and the menu keeps that picture of the last one.
+
+## Scores that count
+
+A true tape proves its score to anybody who plays it again. A score *counts* when a server has done that itself, for a game
+whose dice it handed out: then nobody can try seeds at home and send the best one, or send a number that was never played.
+`tools/scores-lib.mjs` is that server. It has two operations:
+
+1. **A ticket.** Before a game the page asks for one: `POST …/ticket` with `{ machine, game, table }`, the machine and
+   the prints the page has of its game and its table. The answer is `{ ticket, seed, ttl }`: a seed of the server's own
+   choosing, and a ticket that holds it with a number of its own, the machine, the two prints and the time it runs out (an
+   hour as it comes), signed with the server's key. The server keeps nothing for a ticket. A page of another make than the
+   server gets none and is told to load anew, before anybody plays and not after their best game.
+2. **The tape.** When the game is over the page sends its tape: `POST …/tape`, the ticket in the header `Pinball-Ticket`,
+   the body the tape's JSON or the same zipped (gzip). First the server looks at what costs nothing: the ticket is its own,
+   has not run out and has no score yet; the tape is no larger than it reads; `flaws()` finds nothing; machine, seed and the
+   table's print are the ticket's and the sums' print is the server's; the game was played to its end, begins without an
+   extra ball from the game before (`gift`), and is not longer than the time since its ticket was given out, because nobody
+   plays faster than the clock. Then it plays the tape, `verify(tape, { strict: true })`. If that is `ok`, with `sameTable`
+   and `sameMath`, the score that came out *on the server* is written down under the ticket's number. Every refusal says
+   why, in `{ ok: false, why }`.
+
+`GET …/top?machine=classic&n=10` gives the best scores that were counted. Only the last word of the address is looked at,
+so the server can stand behind any path.
+
+* **A ticket counts once.** The ticket's number is the key under which the score is kept, so a second score for it is
+  refused, also when two servers get it at the same moment. A tape that is refused does not use its ticket up: whoever sends
+  false tapes learns nothing they could not find out at home, where the same game runs, and a player whose line dropped can
+  send again.
+* **What a hostile tape can cost.** No more than 8 MB are taken off the line, zipped or unzipped. A game is no longer than a
+  ticket lasts and no longer than its ticket is old, and it is played again about a thousand times as fast as it was played:
+  so a tape cannot ask for more of the server's time than a thousandth of the time its sender waited. Tapes are unpacked, read and played on other threads (`tools/scores-worker.mjs`), two at a time with eight
+  waiting, and whoever comes then is told to come back; one that takes more than 20 s or 512 MB is stopped. One address gets
+  30 tickets and 12 tapes a minute.
+* **What counts.** A whole game on the machine as it comes. `--allow changed,gift` also counts games with plugins switched
+  or set otherwise and games that begin with the match's extra ball; the row then says so (`changed`, `gift`).
+* **The same make.** The page carries a print of the files that decide how a game goes (`import.meta.env.VITE_GAME`, made
+  by `tools/game-print.mjs` from `src/core`, `src/machine`, `src/table` and `src/plugins` when the site is built), and the
+  server makes the same print of its own files. So the server has to be put up from the same commit as the site, and
+  together with it: after a change to the game, pages that are still open get no tickets until they are loaded again.
+
+**The page** takes part only when it is built or served with `VITE_SCORES`, the address of the server
+(`VITE_SCORES=/scores npx vite build` on the site's own address, or `https://scores.example.com`; only then may the built
+page call that one address, see *Scanning a contributed machine*). Without it nothing changes: no request is made and the
+dice are the page's own. With it (`src/scores.js`) the page keeps one ticket ready, asked for when it opens, when a game has
+taken it and before it gets old, because nobody waits for a server when they press start. A game that begins without a
+ticket is played as ever, and the player is told that it is not counted. When a game is over its tape goes to the server;
+the player reads *Score counted* or *This score was not counted* with the server's reason, and the menu's *The last game*
+says it too. In the console `__pinball.scores` has `ready`, `counting`, `said` and `send(tape)`, and the bus has the event
+`counted`.
+
+**Running it.** `npm run scores` is the server in plain Node, on `http://127.0.0.1:8787`:
+
+```bash
+npm run scores -- --site '*'                                              # any page may ask: for trying it out
+VITE_SCORES=http://127.0.0.1:8787 npm run dev                             # the game, with that server
+VITE_SCORES=http://127.0.0.1:8787 npm run replay -- --browser classic --lie
+```
+
+The last line plays a game in a real browser with the server's dice, sends a copy of its tape that claims a million more
+(`NOT COUNTED`, with the two scores) and then the tape as it was played (`COUNTED`). The options are at the top of
+`tools/scores.mjs`: `--store` says where scores are written down (`memory`, a file with one score to a line, or
+`postgres://user@db.example.com/arcade`, for which `npm install pg` and once `npm run scores -- --store … --setup`),
+`--site` which other sites' pages may ask, `--ttl`, `--allow`, `--proxy`, and `SCORES_SECRET` is the key tickets are signed
+with. `tools/scores-lambda.mjs` is the same server as an AWS Lambda behind the site's own address, set by the same names
+in its surroundings. It needs this folder as it stands (`src/`, `machines/`, `tools/`), since it plays every tape on the
+game as it is here, never on code from a tape. Each copy of a function counts askers for itself, so there the platform has to
+hold them back.
+
+What a counted score still does not say: that a person played it, for a program can press the keys of a game it was given
+the dice for; and which of the machine's games it was (`nth`), which the page says and a story begins its chapters by.
+
 ## Verification
 
 * `npm run verify`: headless, in parts that run side by side (`npm run verify -- engine rules machine:beacon-point` picks some).
   **engine**: acceleration against theory, bounce, spin, hops, flipper stroke and aim, plunger, gate, two balls everywhere.
+  **sums**: the game's own sines, powers and logarithms against the computer's, the print they have to give everywhere, and
+  a whole game played again on the engine as the build minifies it and, where there is one, in JavaScriptCore. **tape**: a game played again from its tape, on another
+  machine of the same make, three in a row, for two players; tapes with a higher score, an input moved by one step, another
+  seed or half their length are found out; the history of a game. **scores**: the score server counts a true tape once, and
+  refuses an edited score, a ticket sent again or rewritten, other dice, another machine or make of the table, too large or
+  too long a tape, and a game with plugins switched; over HTTP and as a Lambda is asked.
   **rules**: turns for several players, ball save, multiball, tilt, bonus, extra balls, the match, high scores, plugins that
-  come and go. **elements**: each of the new parts on a bench. **detail**: the geometry and the height maps. For every
+  come and go. **elements**: each of the new parts on a bench. **detail**: the geometry and the height maps. **quality**: which
+  device is given which picture, and when a slow one takes a step down or up again. For every
   **machine**: each ramp carries a hard shot to its end and rolls a soft one back, each hole and its tunnel, each magnet, toy
   and extra flipper works, 30 balls play it (nothing escapes, sticks or rolls through a ramp), the whole story is played
   through (every chapter starts, completes and lights its lamp, the finale pays jackpots and ends, an unfinished chapter times
-  out), and its plugins can be switched off in mid-game. Last, each machine is zipped, unzipped byte for byte and loaded, and
+  out), its plugins can be switched off in mid-game, and a game on it plays again from its tape to the same score. Last, each machine is zipped, unzipped byte for byte and loaded, and
   the scanner is tried on hostile examples.
 * `npm run playtest`: bots of any skill play whole games with the rules on. It says how long a ball lasts, where balls drain,
   which shots are made, how each chapter fares and which parts are never hit, and marks what is out of range. `--try "<js>"`
@@ -548,14 +724,53 @@ Change it and both the physics and the 3D model follow.
   open a part, or that lets the ball fly out of the table, it says so without anything being wrong: `npm run playtest`
   plays with them.
 * `npm run shoot -- beacon-point --at 26,49,30`: a picture from the real game, from any distance and side;
-  `npm run shoot -- beacon-point --verify` runs the in-browser checks below without anybody at the screen, and
+  `npm run shoot -- beacon-point --verify` runs the in-browser checks below without anybody at the screen and then plays
+  the game they wrote down once more in Node, as a server would to check its score, and
   `npm run shoot -- arcade --verify` walks through the arcade with keys, wheel, mouse, fingers and a gamepad.
+* `npm run perf -- beacon-point`: what a picture costs as a phone draws it (390 x 844, a processor four times slower), from
+  the cameras `player`, `ball` and `follow`: milliseconds of script, draw calls, triangles, passes over the screen, garbage,
+  and how long the graphics card takes when every picture has nine times its pixels, which is about what a phone's card
+  has to do. `--tier low|mid|high` picks the detail, `--desktop` a computer's screen, `--json` one line to keep and compare.
+* `npm run meter`: every machine and the room, played for 12 seconds each in real time as a phone, and what the game's own
+  meter (below) makes of it, the one that keeps up worst first: pictures a second, how long the slow ones took, how many
+  came late, what the page needed for a picture to move the game on and to draw it, draw calls and triangles.
+  `-- caldera row-g` for some of them, `--desktop`, `--cpu 6`, `--secs 20`, `--tier low`, `--json`. The graphics card
+  stays the computer's own, so for what a picture costs a phone's card it is `npm run perf`.
+* `npm run opening -- arcade`: how a page opens, as a player sees it: a line for every step of its loading bar and of the
+  count of machines, and the pictures of the browser's own screen in `opening/`, also from the moments when the page is
+  busy building. `-- beacon-point` for a table, `--last <machine>` as somebody who comes back to one, `--from <name>` as
+  somebody who comes from the arcade (and `--side` from the machine beside it, which slides in when it is done and is not
+  shown before), `--phone --cpu 4` for a slow phone, `--calm` for less motion.
 * With the dev server running, open a machine (`?machine=beacon-point`) and run `await __pinball.verify()` in the
   console: drives the real game with real key events (launch, bumpers, ramps, holes, magnets, every flipper, ball
-  save, drain, drain replay and skipping it, ball camera, turning and zooming the camera, follow camera, glass switch, bump and tilt, skins, plugin unload/reload, story start,
-  scoreboard pixels, initials entry and the saved high-score table, and renders every sound voice offline to check
-  it is audible). `__pinball.advance(seconds)` steps the simulation deterministically; in the arcade,
+  save, drain, drain replay and skipping it, the plunger pulled by mouse and by finger, ball camera, turning and zooming the camera, follow camera, glass switch, bump and tilt, skins, plugin unload/reload, story start,
+  scoreboard pixels, a game written down and watched again from its tape, the menu's last game with its tape and its picture, the clock that a
+  tape sets back, the sums of this browser, initials entry and the
+  saved high-score table, and renders every sound voice offline to check it is audible). `__pinball.advance(seconds)` steps the simulation deterministically; in the arcade,
   `__arcade.walkTo(id)`, `__arcade.advance(s)` and `__arcade.selected` do the same for the room.
+
+## What the game counts
+
+On a site with carterlitics (`/_c/c.js`) the game tells it what is played, in names and numbers (`src/stats.js`); on any
+other site nothing is sent. Besides the games themselves (`game_start`, `game_fail`, `game_reset`, `game_over`) that is how
+each table does on the devices that play it:
+
+* `game_load`, once a table can be played: milliseconds until the game itself had arrived (`page_ms`), for the machine's
+  package (`fetch_ms`), to build the table (`build_ms`), until its first picture (`start_ms`), and in all (`ms`).
+* `game_perf`, after every game and when the player goes away, for the time since the one before; the arcade sends its own
+  as `level: 'arcade'`. The game counts every picture of a table that moves (`src/render/meter.js`): `fps`, what a picture
+  usually took (`ms`) and what 95 and 99 of a hundred stayed under (`p95`, `p99`), the longest (`worst`), how many of a
+  hundred came late (`late`, later than 1/45 s) and how many took over 100 ms (`hitches`), and one word for it, `grade`:
+  `smooth`, `uneven` or `jerky`. `step_ms` and `draw_ms` are what the page itself needed for a picture, to move the game
+  on and to tell the graphics card what to draw: where they are small and the pictures slow, it is the card that cannot
+  keep up. `calls` and `tris` are what it drew. With them goes what the device is: its graphics card as it calls itself
+  (`card`), `cores`, `mem` (GB, where the browser tells), `touch`, the window and the screen's pixels for one of the page's
+  (`screen`: `390x844@3`), the screen's pictures a second as a guess (`hz`), and what it was asked to draw: `tier`, the
+  picture's size (`px`) and resolution (`dpr`), whether the player picked those (`own`), and whether a coarser picture
+  was no help (`held`: it is slow for another reason, like a phone that saves its battery).
+
+A table that is too much shows as `jerky` or `uneven` on devices where the others are `smooth`. In the page's console,
+`__pinball.meter.report(0)` is the count so far, and `__pinball.tell(0)` sends it now.
 
 ## Embedding it
 
@@ -587,7 +802,9 @@ Embedding is allowed for anyone, businesses included, as long as playing is free
 | Credit | the names in `machine.json` stay, yours is added | the credit line and the licence link stay |
 
 A machine you make is yours: you can sell it, here or anywhere else. The buyer plays it in their own free copy of the
-game. The table above is a summary; the licence files are what counts. For a commercial licence to the game, write to
+game. To send a machine or a change in, you agree to the [contributor licence](CONTRIBUTING.md#what-you-agree-to): you
+keep your copyright and your credit, and Carter Cole may sell what you sent, alone or in the game, without owing you
+payment. The table above is a summary; the licence files are what counts. For a commercial licence to the game, write to
 carter@cartercole.com.
 
 Pinball and its machines so far are by Carter Cole. three.js is under the MIT License ([THIRD-PARTY.txt](THIRD-PARTY.txt)).

@@ -1,0 +1,153 @@
+{
+  "width": 56,
+  "length": 108,
+  "laneX": 52,
+  "walls": [
+    {"id": "wallL", "mat": "wood", "outer": true, "pts": [[0, 0], [0, 80]]},
+    {"id": "arc", "mat": "wood", "outer": true, "pts": [{"arc": [28, 80, 28, 180, 0, 56]}]},
+    {"id": "wallR", "mat": "wood", "outer": true, "pts": [[56, 80], [56, 0]]},
+    {"id": "laneFloor", "mat": "wood", "pts": [[52, 0], [56, 0]]},
+    {"id": "laneWall", "mat": "wood", "pts": [[52, 0], [52, 85]]},
+    {"id": "railL", "mat": "metal", "style": "wire", "pts": [[3, 38], [3, 22.5], [15.8, 13.1]]},
+    {"id": "railR", "mat": "metal", "style": "wire", "pts": [[49, 38], [49, 22.5], [36.2, 13.1]]},
+    {"id": "tg1", "mat": "plastic", "pts": [[12.5, 94], [12.5, 100]]},
+    {"id": "tg2", "mat": "plastic", "pts": [[21.25, 94], [21.25, 100]]},
+    {"id": "tg3", "mat": "plastic", "pts": [[30.75, 94], [30.75, 100]]},
+    {"id": "tg4", "mat": "plastic", "pts": [[39.5, 94], [39.5, 100]]},
+    {"id": "arcStop", "mat": "metal", "oneWay": true, "front": [0.79, 0.613], "pts": [[12.5, 100], [10.8, 102.1]]},
+    {"id": "blockWall", "mat": "metal", "pts": [[8, 49.6], [7, 55.5], [7, 78]], "style": "wire"},
+    {"id": "outGuideL", "mat": "metal", "pts": [[0, 43.5], [0.4, 42.8]]},
+    {"id": "stairGuide", "mat": "metal", "pts": [[15.4, 54.2], [18.1, 65.4]]},
+    {"id": "stairSide", "mat": "metal", "pts": [[15.4, 54.2], [13.5, 57.6], [13.2, 66.8]]},
+    {"id": "stairBack", "mat": "metal", "pts": [[7, 68.6], [18.1, 65.4]]},
+    {"id": "counterTop", "mat": "wood", "pts": [[22.2, 57.6], [22.8, 65.6], [26.6, 70.4], [30.4, 65.6], [31, 57.6]]},
+    {"id": "alleyWall", "mat": "metal", "pts": [[45.4, 53.6], [45.4, 69.4], [48.1, 73.8]], "style": "wire"},
+    {"id": "alleyGuide", "mat": "metal", "pts": [[52, 54], [49.4, 48.4], [48.7, 46.6]]}
+  ],
+  "posts": [
+    {"id": "p3", "x": 12.5, "y": 94, "r": 0.5, "mat": "metal"},
+    {"id": "p4", "x": 21.25, "y": 94, "r": 0.5, "mat": "metal"},
+    {"id": "p5", "x": 30.75, "y": 94, "r": 0.5, "mat": "metal"},
+    {"id": "p6", "x": 39.5, "y": 94, "r": 0.5, "mat": "metal"},
+    {"id": "pBlock", "x": 8, "y": 49.6, "r": 0.5, "mat": "metal"},
+    {"id": "pBlockTop", "x": 7, "y": 78, "r": 0.5, "mat": "metal"},
+    {"id": "pStair", "x": 15.4, "y": 54.2, "r": 0.5, "mat": "metal"},
+    {"id": "pCounterL", "x": 22.2, "y": 57.6, "r": 0.5, "mat": "metal"},
+    {"id": "pCounterR", "x": 31, "y": 57.6, "r": 0.5, "mat": "metal"},
+    {"id": "pAlley", "x": 45.4, "y": 53.6, "r": 0.5, "mat": "metal"}
+  ],
+  "bumpers": [
+    {"id": "clock1", "x": 17.8, "y": 78.2, "r": 2.8, "points": 100},
+    {"id": "clock2", "x": 24.6, "y": 86.6, "r": 2.8, "points": 100},
+    {"id": "clock3", "x": 31.6, "y": 78.4, "r": 2.8, "points": 100}
+  ],
+  "slings": [
+    {"id": "slingL", "mat": "rubber", "tri": [[7.2, 32], [7.2, 24], [12.6, 18.93]], "points": 10},
+    {"id": "slingR", "mat": "rubber", "tri": [[44.8, 32], [44.8, 24], [39.4, 18.93]], "points": 10}
+  ],
+  "flippers": [
+    {"id": "flipL", "x": 15.2, "y": 11.5, "len": 9.5, "rBase": 1.7, "rTip": 0.95, "restDeg": -29.8, "upDeg": 28.1, "dir": 1, "key": "left"},
+    {"id": "flipR", "x": 36.8, "y": 11.5, "len": 9.5, "rBase": 1.7, "rTip": 0.95, "restDeg": -29.8, "upDeg": 28.1, "dir": -1, "key": "right"}
+  ],
+  "standups": [
+    {"id": "tag1", "a": [44.7, 55.2], "b": [44.7, 59.2], "mat": "plastic", "points": 500},
+    {"id": "tag2", "a": [44.7, 60.4], "b": [44.7, 64.4], "mat": "plastic", "points": 500}
+  ],
+  "drops": [
+    {"id": "key1", "bank": "A", "a": [15.93, 54.28], "b": [16.71, 57.49], "points": 250},
+    {"id": "key2", "bank": "A", "a": [16.82, 57.97], "b": [17.6, 61.18], "points": 250},
+    {"id": "key3", "bank": "A", "a": [17.71, 61.67], "b": [18.49, 64.87], "points": 250}
+  ],
+  "rollovers": [
+    {"id": "top1", "x": 16.9, "y": 96, "r": 1.5, "w": 7, "kind": "toplane", "lamp": "lane1"},
+    {"id": "top2", "x": 26, "y": 96, "r": 1.5, "w": 7, "kind": "toplane", "lamp": "lane2"},
+    {"id": "top3", "x": 35.1, "y": 96, "r": 1.5, "w": 7, "kind": "toplane", "lamp": "lane3"},
+    {"id": "inL", "x": 5.2, "y": 29, "r": 1.25, "kind": "inlane"},
+    {"id": "outL", "x": 1.6, "y": 29, "r": 1.2, "kind": "outlane"},
+    {"id": "inR", "x": 46.8, "y": 29, "r": 1.25, "kind": "inlane"},
+    {"id": "outR", "x": 50.4, "y": 29, "r": 1.2, "kind": "outlane"},
+    {"id": "block", "x": 3.5, "y": 70, "r": 1.3, "w": 6.4, "kind": "lane"}
+  ],
+  "spinners": [
+    {"id": "sign", "x": 48.7, "y": 62, "w": 6.2, "h": 2.2, "lamp": "spin"}
+  ],
+  "kickers": [
+    {"id": "counter", "x": 26.6, "y": 62.6, "r": 2.5, "hold": 0.9, "captureSpeed": 450, "eject": {"angleDeg": 261, "speed": 120, "spread": 0.05}}
+  ],
+  "holes": [],
+  "magnets": [],
+  "ramps": [
+    {"id": "stairs", "entry": {"x": 11.7, "y": 53.2, "r": 3, "minSpeed": 8}, "width": 4.4, "styles": [[0, "ramp"], [5, "wire"]], "points": 3000, "path": [[11.6, 51.5, 0.15], [10.6, 57.5, 1.5], [10.2, 65, 3.6], [10.2, 73, 4.8], [10.8, 80.5, 5.3], [14, 87.5, 6], [21, 91, 6.8], [29, 91.3, 6.65], [37, 91, 6.5], [43, 92.2, 5.8], [47.4, 94, 4.8], [49.8, 93.2, 4], [49.95, 90.6, 3.4]], "exit": {"maxSpeed": 40, "spread": 0}}
+  ],
+  "gates": [
+    {"id": "laneGate", "hx": 52, "hy": 85, "len": 10.5, "a0Deg": 90, "openDeg": 57.3, "inertia": 22}
+  ],
+  "plunger": {"x0": 52, "x1": 56, "rest": 3, "min": 0.4},
+  "lamps": [
+    {"id": "lane1", "x": 16.9, "y": 96, "size": 1.6, "shape": "circle", "color": "#ffd98a", "group": "lanes"},
+    {"id": "lane2", "x": 26, "y": 96, "size": 1.6, "shape": "circle", "color": "#ffd98a", "group": "lanes"},
+    {"id": "lane3", "x": 35.1, "y": 96, "size": 1.6, "shape": "circle", "color": "#ffd98a", "group": "lanes"},
+    {"id": "inL", "x": 5.2, "y": 29, "size": 1.2, "shape": "circle", "color": "#4af0ff", "group": "inlanes"},
+    {"id": "inR", "x": 46.8, "y": 29, "size": 1.2, "shape": "circle", "color": "#4af0ff", "group": "inlanes"},
+    {"id": "outL", "x": 1.6, "y": 29, "size": 1.1, "shape": "circle", "color": "#ff5a5a", "group": "outlanes"},
+    {"id": "outR", "x": 50.4, "y": 29, "size": 1.1, "shape": "circle", "color": "#ff5a5a", "group": "outlanes"},
+    {"id": "mult2", "x": 21, "y": 40.6, "size": 1.1, "shape": "circle", "color": "#4af0ff", "group": "mult"},
+    {"id": "mult3", "x": 26, "y": 41.4, "size": 1.1, "shape": "circle", "color": "#4af0ff", "group": "mult"},
+    {"id": "mult5", "x": 31, "y": 40.6, "size": 1.1, "shape": "circle", "color": "#4af0ff", "group": "mult"},
+    {"id": "extra", "x": 14.6, "y": 29.4, "size": 1.5, "shape": "star", "color": "#ffe14a", "group": "shots"},
+    {"id": "save", "x": 26, "y": 16.4, "size": 1.4, "shape": "circle", "color": "#5aff8c", "group": "shots"},
+    {"id": "dropA1", "x": 18.07, "y": 55.46, "size": 0.8, "shape": "circle", "color": "#ffd98a", "group": "drops"},
+    {"id": "dropA2", "x": 18.96, "y": 59.15, "size": 0.8, "shape": "circle", "color": "#ffd98a", "group": "drops"},
+    {"id": "dropA3", "x": 19.85, "y": 62.85, "size": 0.8, "shape": "circle", "color": "#ffd98a", "group": "drops"},
+    {"id": "shotKeys", "x": 20.6, "y": 56.4, "size": 1.1, "shape": "arrow", "color": "#ffd98a", "rotDeg": 166, "group": "shots"},
+    {"id": "shotBlock", "x": 4, "y": 54.5, "size": 1.3, "shape": "arrow", "color": "#8fe9d2", "rotDeg": 94, "group": "shots"},
+    {"id": "shotStairs", "x": 13.1, "y": 46.4, "size": 1.3, "shape": "arrow", "color": "#ffb347", "rotDeg": 100, "group": "shots"},
+    {"id": "shotCounter", "x": 26.6, "y": 55.6, "size": 1.35, "shape": "arrow", "color": "#ff9ad0", "rotDeg": 90, "group": "shots"},
+    {"id": "shotCat", "x": 37.6, "y": 54.4, "size": 1.2, "shape": "arrow", "color": "#8fe9d2", "rotDeg": 88, "group": "shots"},
+    {"id": "shotTags", "x": 42.2, "y": 57.2, "size": 1.05, "shape": "arrow", "color": "#b9a8ff", "rotDeg": 0, "group": "shots"},
+    {"id": "spin", "x": 48.7, "y": 69, "size": 0.9, "shape": "circle", "color": "#ffe14a", "group": "shots"},
+    {"id": "shotClocks", "x": 24.7, "y": 80.6, "size": 1.2, "shape": "star", "color": "#ffb347", "group": "shots"},
+    {"id": "shotWatch", "x": 46.6, "y": 49.4, "size": 1, "shape": "arrow", "color": "#9fe8ff", "rotDeg": 76, "group": "shots"},
+    {"id": "you1", "x": 46.9, "y": 65.6, "size": 0.7, "shape": "circle", "color": "#9fe8ff", "group": "echoes"},
+    {"id": "you2", "x": 48.7, "y": 65.6, "size": 0.7, "shape": "circle", "color": "#ff9ad0", "group": "echoes"},
+    {"id": "you3", "x": 50.5, "y": 65.6, "size": 0.7, "shape": "circle", "color": "#ffd76a", "group": "echoes"},
+    {"id": "jackpot", "x": 26.6, "y": 47.6, "size": 1.4, "shape": "star", "color": "#ffe14a", "group": "shots"},
+    {"id": "ch1", "x": 19.72, "y": 26.16, "size": 1.25, "shape": "circle", "color": "#b9a8ff", "group": "story"},
+    {"id": "ch2", "x": 20.66, "y": 32.08, "size": 1.25, "shape": "circle", "color": "#ffb347", "group": "story"},
+    {"id": "ch3", "x": 26, "y": 34.8, "size": 1.25, "shape": "circle", "color": "#ffd98a", "group": "story"},
+    {"id": "ch4", "x": 31.34, "y": 32.08, "size": 1.25, "shape": "circle", "color": "#9fe8ff", "group": "story"},
+    {"id": "ch5", "x": 32.28, "y": 26.16, "size": 1.25, "shape": "circle", "color": "#ff9ad0", "group": "story"},
+    {"id": "finale", "x": 26, "y": 21.6, "size": 1.5, "shape": "star", "color": "#ffe14a", "group": "story"}
+  ],
+  "labels": [],
+  "flashers": [
+    {"id": "flL", "x": 9, "y": 25.3, "z": 2.1, "color": "#efe6cf", "group": "slings"},
+    {"id": "flR", "x": 43, "y": 25.3, "z": 2.1, "color": "#efe6cf", "group": "slings"},
+    {"id": "flT1", "x": 21.25, "y": 97, "z": 2.9, "r": 0.9, "color": "#b9a8ff", "group": "top"},
+    {"id": "flT2", "x": 30.75, "y": 97, "z": 2.9, "r": 0.9, "color": "#b9a8ff", "group": "top"},
+    {"id": "flMid", "x": 26.6, "y": 73.6, "z": 2.6, "color": "#ff9ad0", "group": "mid"}
+  ],
+  "toys": [
+    {"id": "cat", "x": 38, "y": 60.5, "r": 1.7, "points": 750, "base": [{"shape": "turned", "outline": [[0, 0], [1.75, 0], [1.8, 0.14, 0.05], [1.6, 0.3, 0.08], [0, 0.34]], "color": "#dba24a", "metalness": 0.94, "roughness": 0.3}], "parts": [{"shape": "turned", "outline": [[0, 0.3], [1.45, 0.3], [1.62, 0.9, 0.5], [1.3, 2.1, 0.6], [0.78, 2.9, 0.3], [0, 3]], "color": "#1c1733", "roughness": 0.9}, {"shape": "sphere", "size": [0.98, 0.9, 0.88], "at": [0, -0.25, 3.45], "color": "#1c1733", "roughness": 0.9}, {"shape": "cone", "size": [0.36, 0.8], "at": [0.56, -0.2, 4.32], "rot": [0, 0.28, 0], "color": "#1c1733", "roughness": 0.9}, {"shape": "cone", "size": [0.36, 0.8], "at": [-0.56, -0.2, 4.32], "rot": [0, -0.28, 0], "color": "#1c1733", "roughness": 0.9}, {"shape": "sphere", "size": [0.21, 0.09, 0.25], "at": [0.38, -1.06, 3.56], "color": "#8fe9d2", "emissive": "#8fe9d2", "glow": 1.3, "roughness": 0.2}, {"shape": "sphere", "size": [0.21, 0.09, 0.25], "at": [-0.38, -1.06, 3.56], "color": "#ffb347", "emissive": "#ffb347", "glow": 1.3, "roughness": 0.2}, {"shape": "sphere", "size": [0.62, 0.3, 0.8], "at": [0, -1.22, 1.75], "color": "#efe6cf", "roughness": 0.6}, {"shape": "sphere", "size": [0.3, 0.26, 0.2], "at": [0.5, -1.5, 0.5], "mirror": true, "color": "#efe6cf", "roughness": 0.6}, {"shape": "rod", "points": [[1.2, 0.5, 0.55], [2, 0.2, 0.6], [2.25, -0.6, 0.8], [1.9, -1.1, 1.3]], "size": [0.22], "color": "#1c1733", "roughness": 0.9}]},
+    {"id": "catToo", "x": 50.05, "y": 78.6, "z": 2.95, "base": [{"shape": "turned", "outline": [[0, 0], [1.26, 0], [1.296, 0.101, 0.036], [1.152, 0.216, 0.058], [0, 0.245]], "color": "#dba24a", "metalness": 0.94, "roughness": 0.3}], "parts": [{"shape": "turned", "outline": [[0, 0.216], [1.044, 0.216], [1.166, 0.648, 0.36], [0.936, 1.512, 0.432], [0.562, 2.088, 0.216], [0, 2.16]], "color": "#1c1733", "roughness": 0.9}, {"shape": "sphere", "size": [0.706, 0.648, 0.634], "at": [0, -0.18, 2.484], "color": "#1c1733", "roughness": 0.9}, {"shape": "cone", "size": [0.259, 0.576], "at": [0.403, -0.144, 3.11], "rot": [0, 0.28, 0], "color": "#1c1733", "roughness": 0.9}, {"shape": "cone", "size": [0.259, 0.576], "at": [-0.403, -0.144, 3.11], "rot": [0, -0.28, 0], "color": "#1c1733", "roughness": 0.9}, {"shape": "sphere", "size": [0.151, 0.065, 0.18], "at": [0.274, -0.763, 2.563], "color": "#8fe9d2", "emissive": "#8fe9d2", "glow": 1.3, "roughness": 0.2}, {"shape": "sphere", "size": [0.151, 0.065, 0.18], "at": [-0.274, -0.763, 2.563], "color": "#ffb347", "emissive": "#ffb347", "glow": 1.3, "roughness": 0.2}, {"shape": "sphere", "size": [0.446, 0.216, 0.576], "at": [0, -0.878, 1.26], "color": "#efe6cf", "roughness": 0.6}, {"shape": "sphere", "size": [0.216, 0.187, 0.144], "at": [0.36, -1.08, 0.36], "mirror": true, "color": "#efe6cf", "roughness": 0.6}, {"shape": "rod", "points": [[0.864, 0.36, 0.396], [1.44, 0.144, 0.432], [1.62, -0.432, 0.576], [1.368, -0.792, 0.936]], "size": [0.158], "color": "#1c1733", "roughness": 0.9}]},
+    {"id": "bell", "x": 26.6, "y": 68.2, "r": 1.15, "points": 250, "base": [{"shape": "turned", "outline": [[0, 0], [1.25, 0], [1.3, 0.12, 0.04], [1.1, 0.26, 0.06], [0, 0.28]], "color": "#241a3c", "roughness": 0.5}], "parts": [{"shape": "turned", "outline": [[0, 0.25], [1.12, 0.25], [1.16, 0.42, 0.05], [1, 0.95, 0.3], [0.55, 1.4, 0.3], [0.13, 1.55, 0.1], [0.13, 1.8], [0.22, 1.85, 0.04], [0.22, 2, 0.05], [0, 2.05]], "color": "#ffc864", "metalness": 0.94, "roughness": 0.22}]},
+    {"id": "doorsign", "x": 51.6, "y": 103.2, "z": -0.5, "base": [{"shape": "turned", "outline": [[0, 0], [1.5, 0], [1.55, 0.2, 0.06], [1.2, 0.45, 0.1], [0.3, 0.62, 0.1], [0.2, 6.6], [0.34, 6.7, 0.05], [0.34, 6.95, 0.05], [0, 7.05]], "color": "#dba24a", "metalness": 0.94, "roughness": 0.3}, {"shape": "rod", "points": [[0, 0, 6.4], [-5.3, 0, 6.4]], "size": [0.12], "color": "#dba24a", "metalness": 0.94, "roughness": 0.3}, {"shape": "rod", "points": [[-1.3, -0.05, 6.4], [-1.3, -0.05, 5.6]], "size": [0.04], "color": "#efe6cf"}, {"shape": "rod", "points": [[-4.7, -0.05, 6.4], [-4.7, -0.05, 5.6]], "size": [0.04], "color": "#efe6cf"}], "parts": [{"shape": "plate", "points": [[-2.3, -1.25], [2.3, -1.25], [2.3, 1.25], [-2.3, 1.25]], "size": [0.16], "at": [-3, -0.1, 4.45], "rot": [1.451, 0, 0], "round": 0.1, "color": "#efe6cf", "roughness": 0.6, "relief": [{"text": "BACK IN", "size": 0.72, "at": [0, 0.48], "ink": "#0d0b1f"}, {"text": "5 MINUTES", "size": 0.6, "at": [0, -0.5], "ink": "#a5142c"}]}]},
+    {"id": "coatstand", "x": 4.6, "y": 103.2, "z": -0.5, "base": [{"shape": "turned", "outline": [[0, 0], [1.6, 0], [1.65, 0.2, 0.06], [1.2, 0.5, 0.12], [0.32, 0.7, 0.1], [0.2, 7.2], [0.36, 7.35, 0.08], [0.2, 7.6, 0.08], [0, 7.7]], "color": "#dba24a", "metalness": 0.94, "roughness": 0.3}, {"shape": "rod", "points": [[0, 0, 6.5], [0.9, 0, 6.9]], "size": [0.09], "around": 4, "color": "#dba24a", "metalness": 0.94, "roughness": 0.3}, {"shape": "turned", "outline": [[0.2, 2.3], [1.2, 2.3, 0.2], [1.05, 4.4, 0.3], [0.8, 5.9, 0.3], [0.3, 6.5, 0.1]], "at": [0.5, -0.45, 0], "grooves": {"n": 9, "deep": 0.1}, "color": "#3a2a6a", "roughness": 0.95}, {"shape": "cyl", "size": [1.02, 1.02, 0.08], "at": [-0.1, -0.2, 7.74], "color": "#15122a", "roughness": 0.8}, {"shape": "sphere", "size": [0.62, 0.62, 0.52], "at": [-0.1, -0.2, 8.02], "color": "#15122a", "roughness": 0.8}, {"shape": "torus", "size": [0.62, 0.05], "at": [-0.1, -0.2, 7.86], "rot": [1.571, 0, 0], "color": "#a5142c", "roughness": 0.6}]}
+  ],
+  "locks": [
+    {"id": "cupboard", "x": 50.05, "y": 84.5, "path": [[50.05, 82], [50.05, 73.6]], "size": 2, "exit": {"angleDeg": 268, "speed": 90}}
+  ],
+  "echoes": [
+    {"id": "watch", "x": 48.7, "y": 56.4, "r": 2.4, "sec": 8, "loops": 3, "most": 3, "wait": 3, "points": 1000, "meet": 2000, "color": "#9fe8ff", "colors": ["#9fe8ff", "#ff9ad0", "#ffd76a"]}
+  ],
+  "clocks": [
+    {"id": "spring", "x": 26, "y": 28.2, "r": 3.4, "back": 2.5, "color": "#ffd98a"}
+  ],
+  "magnasaves": [
+    {"id": "doorstop", "x": 8.6, "y": 41, "r": 7}
+  ],
+  "contraptions": [
+    {"id": "clock", "x": 26, "y": 102.6, "z": 8.8, "hum": 0.03, "light": {"node": "face", "color": "#ffe2b0", "level": 0.45, "reach": 30}, "nodes": [{"id": "face", "rot": [1.02, 0, 0], "parts": [{"shape": "cyl", "size": [4.5, 4.5, 0.8], "at": [0, 0, -0.45], "seg": 48, "color": "#dba24a", "metalness": 0.94, "roughness": 0.3}, {"shape": "ring", "size": [4.2, 0.62, 0.42], "at": [0, 0, 0.08], "seg": 48, "color": "#ffc864", "metalness": 0.94, "roughness": 0.22, "relief": [{"ticks": 60, "from": 0.1, "to": 0.3, "big": 12, "ink": "#0d0b1f"}]}, {"shape": "cyl", "size": [3.9, 3.9, 0.12], "at": [0, 0, 0.02], "seg": 48, "lay": "top", "color": "#efe6cf", "roughness": 0.55, "emissive": "#fff0c8", "glow": 0.3, "relief": [{"ticks": 25, "from": 3.2, "to": 3.7, "big": 5, "wide": 0.07, "ink": "#0d0b1f"}, {"circle": 3.78, "ink": "#0d0b1f"}, {"names": ["5", "1", "2", "3", "4"], "r": 2.5, "size": 1.05, "ink": "#0d0b1f"}, {"text": "MINUTES", "size": 0.42, "at": [0, -1.1], "ink": "#a5142c"}]}, {"shape": "sphere", "size": [0.42], "at": [3.4, 3.4, -0.3], "mirror": true, "color": "#ffc864", "metalness": 0.94, "roughness": 0.22}, {"shape": "cone", "size": [0.5, 1.3], "at": [0, 4.9, -0.3], "rot": [1.571, 0, 0], "color": "#ffc864", "metalness": 0.94, "roughness": 0.22}], "nodes": [{"id": "escape", "at": [0, 1.45, 0.1], "move": [{"tick": 15, "sec": 1}], "parts": [{"shape": "gear", "size": [0.6, 0.1], "teeth": 15, "rake": 0.25, "spokes": 5, "hole": 0.1, "color": "#ffc864", "metalness": 0.94, "roughness": 0.22}]}, {"id": "bob", "at": [0, -1.55, 0.1], "move": [{"swing": 0.5, "sec": 1.25, "axis": "z"}], "parts": [{"shape": "box", "size": [0.1, 1.3, 0.05], "at": [0, -0.65, 0], "color": "#dba24a", "metalness": 0.94, "roughness": 0.3}, {"shape": "cyl", "size": [0.36, 0.36, 0.1], "at": [0, -1.35, 0.02], "seg": 20, "color": "#ffc864", "metalness": 0.94, "roughness": 0.22}]}]}], "poses": {"ring": {"sec": 0.25, "bounce": 0.7, "speed": 6, "glow": 1.6, "nodes": {"face": {"scale": 1.06}}}, "fast": {"sec": 0.6, "speed": 3, "glow": 1.3}, "open": {"sec": 0.8, "bounce": 0.5, "speed": 7, "glow": 1.8}}},
+    {"id": "dials", "x": 24.6, "y": 81, "z": 3.72, "hum": 0, "nodes": [{"id": "dial1", "at": [-6.8, -2.8, 0], "parts": [{"shape": "cyl", "size": [1.72, 1.72, 0.1], "seg": 36, "lay": "top", "color": "#efe6cf", "roughness": 0.5, "emissive": "#fff0c8", "glow": 0.4, "relief": [{"ticks": 12, "from": 1.15, "to": 1.5, "wide": 0.09, "ink": "#0d0b1f"}, {"circle": 1.58, "ink": "#0d0b1f"}]}, {"shape": "ring", "size": [1.8, 0.24, 0.16], "seg": 36, "color": "#ffc864", "metalness": 0.94, "roughness": 0.22}]}, {"id": "long1", "at": [-6.8, -2.8, 0.1], "move": [{"spin": 0.9}], "parts": [{"shape": "box", "size": [0.12, 1.3, 0.05], "at": [0, 0.5, 0], "round": 0, "color": "#0d0b1f", "roughness": 0.5}]}, {"id": "short1", "at": [-6.8, -2.8, 0.16], "move": [{"spin": -0.11}], "parts": [{"shape": "box", "size": [0.2, 0.86, 0.05], "at": [0, 0.32, 0], "round": 0, "color": "#a5142c", "roughness": 0.5}, {"shape": "cyl", "size": [0.16, 0.16, 0.1], "seg": 10, "color": "#ffc864", "metalness": 0.94, "roughness": 0.22}]}, {"id": "dial2", "at": [0, 5.6, 0], "parts": [{"shape": "cyl", "size": [1.72, 1.72, 0.1], "seg": 36, "lay": "top", "color": "#efe6cf", "roughness": 0.5, "emissive": "#fff0c8", "glow": 0.4, "relief": [{"ticks": 12, "from": 1.15, "to": 1.5, "wide": 0.09, "ink": "#0d0b1f"}, {"circle": 1.58, "ink": "#0d0b1f"}]}, {"shape": "ring", "size": [1.8, 0.24, 0.16], "seg": 36, "color": "#ffc864", "metalness": 0.94, "roughness": 0.22}]}, {"id": "long2", "at": [0, 5.6, 0.1], "move": [{"spin": -1.7}], "parts": [{"shape": "box", "size": [0.12, 1.3, 0.05], "at": [0, 0.5, 0], "round": 0, "color": "#0d0b1f", "roughness": 0.5}]}, {"id": "short2", "at": [0, 5.6, 0.16], "move": [{"spin": 0.21}], "parts": [{"shape": "box", "size": [0.2, 0.86, 0.05], "at": [0, 0.32, 0], "round": 0, "color": "#a5142c", "roughness": 0.5}, {"shape": "cyl", "size": [0.16, 0.16, 0.1], "seg": 10, "color": "#ffc864", "metalness": 0.94, "roughness": 0.22}]}, {"id": "dial3", "at": [7, -2.6, 0], "parts": [{"shape": "cyl", "size": [1.72, 1.72, 0.1], "seg": 36, "lay": "top", "color": "#efe6cf", "roughness": 0.5, "emissive": "#fff0c8", "glow": 0.4, "relief": [{"ticks": 12, "from": 1.15, "to": 1.5, "wide": 0.09, "ink": "#0d0b1f"}, {"circle": 1.58, "ink": "#0d0b1f"}]}, {"shape": "ring", "size": [1.8, 0.24, 0.16], "seg": 36, "color": "#ffc864", "metalness": 0.94, "roughness": 0.22}]}, {"id": "long3", "at": [7, -2.6, 0.1], "move": [{"spin": 2.6}], "parts": [{"shape": "box", "size": [0.12, 1.3, 0.05], "at": [0, 0.5, 0], "round": 0, "color": "#0d0b1f", "roughness": 0.5}]}, {"id": "short3", "at": [7, -2.6, 0.16], "move": [{"spin": 0.33}], "parts": [{"shape": "box", "size": [0.2, 0.86, 0.05], "at": [0, 0.32, 0], "round": 0, "color": "#a5142c", "roughness": 0.5}, {"shape": "cyl", "size": [0.16, 0.16, 0.1], "seg": 10, "color": "#ffc864", "metalness": 0.94, "roughness": 0.22}]}]}
+  ]
+}

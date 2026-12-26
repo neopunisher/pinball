@@ -35,7 +35,8 @@
 //
 // problems(song, sound) lists what is wrong with a song, for its author. In a game, what is wrong is only left out.
 
-export const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
+import { pow } from './sums.js'; // sums that come out the same everywhere (the build would turn Math.pow into **, each browser's own)
+export const midi = (n) => 440 * pow(2, (n - 69) / 12);
 
 // One octave each. note() adds the octaves.
 export const SCALES = {
@@ -60,18 +61,18 @@ const PART = ['chords', ...Object.keys(LINES), 'band'];
 // body: where the instrument resonates [Hz, level]. knock: noise as it is struck or blown [filter, Hz, Q, dies away in s, level].
 // a, r: seconds to swell and to die away. ring: rings on after the written end. glide: slides from note to note [s].
 const saw = (k) => 1 / k;
-const reed = (k) => 1 / Math.pow(k, 0.85);
-const soft = (k) => 1 / Math.pow(k, 1.6);
+const reed = (k) => 1 / pow(k, 0.85);
+const soft = (k) => 1 / pow(k, 1.6);
 const pulse = (width) => (k) => Math.sin(k * Math.PI * width) / k;
-const string = (at, dull = 1) => (k) => Math.sin(k * Math.PI * at) / Math.pow(k, dull); // plucked at this part of its length
+const string = (at, dull = 1) => (k) => Math.sin(k * Math.PI * at) / pow(k, dull); // plucked at this part of its length
 const bars = (...levels) => (k) => levels[k - 1] || 0;
 export const BAND = {
   whistle: { wave: bars(1, 0.34, 0.14, 0.05, 0.02), vib: [5.4, 13], knock: ['band', 2600, 2, 0.03, 0.25], a: 0.04, r: 0.07 },
   concertina: { wave: reed, beside: [-8, 7], body: [[900, 1], [2300, 0.6]], a: 0.045, r: 0.08 },
-  strings: { wave: (k) => 1 / Math.pow(k, 1.15), beside: [-11, -4, 5, 12], wide: true, body: [[500, 1], [1300, 0.7]], a: 0.28, r: 0.4 },
+  strings: { wave: (k) => 1 / pow(k, 1.15), beside: [-11, -4, 5, 12], wide: true, body: [[500, 1], [1300, 0.7]], a: 0.28, r: 0.4 },
   fiddle: { wave: saw, beside: [-3, 3], vib: [5.6, 14], body: [[480, 1], [1200, 0.9], [2900, 0.6]], a: 0.06, r: 0.09 },
   choir: { wave: reed, beside: [-13, -5, 6, 14], wide: true, vib: [5.1, 9], body: [[420, 1], [820, 0.6], [2700, 0.1]], a: 0.3, r: 0.45 },
-  harp: { wave: string(0.38), fade: (k) => 1.5 / Math.pow(k, 0.8), ring: true },
+  harp: { wave: string(0.38), fade: (k) => 1.5 / pow(k, 0.8), ring: true },
   guitar: { wave: string(0.13, 0.75), fade: (k) => 1.3 / (1 + 0.16 * k), knock: ['band', 3200, 1.5, 0.004, 0.3], r: 0.06 },
   piano: { wave: string(0.13, 1.1), beside: [-1.4, 1.6], fade: (k) => 1.5 / (1 + 0.3 * k), knock: ['low', 900, 1, 0.012, 0.35], r: 0.07 },
   contrabass: { wave: string(0.21, 0.9), fade: (k) => 0.75 / (1 + 0.16 * k), body: [[150, 0.6], [430, 1], [980, 0.8]], knock: ['band', 1100, 1, 0.012, 0.5], r: 0.05 },
@@ -85,7 +86,7 @@ export const BAND = {
   bell: { ratios: [[0.5, 0.5, 2.6], [1, 1, 1.9], [1.2, 0.5, 1.3], [1.5, 0.25, 0.9], [2, 0.7, 1.1], [2.67, 0.25, 0.5], [4.1, 0.15, 0.3]], ring: true },
   lead: { wave: saw, beside: [-7, 8], vib: [5, 7], body: [[900, 1], [2600, 0.8]], a: 0.012, r: 0.12, glide: 0.05 },
   pluck: { wave: saw, beside: [-6, 6], fade: (k) => 0.7 / (1 + 0.45 * k), r: 0.08 },
-  synthpad: { wave: (k) => 1 / Math.pow(k, 1.25), beside: [-14, -6, 5, 13], wide: true, body: [[350, 1], [1100, 0.5]], a: 0.35, r: 0.6 },
+  synthpad: { wave: (k) => 1 / pow(k, 1.25), beside: [-14, -6, 5, 13], wide: true, body: [[350, 1], [1100, 0.5]], a: 0.35, r: 0.6 },
   synthbass: { wave: saw, fade: (k) => 0.9 / (1 + 0.22 * k), body: [[130, 0.5], [420, 1], [1100, 0.8]], a: 0.003, r: 0.04 },
   square: { wave: pulse(0.5), a: 0.002, r: 0.012 },
   pulse: { wave: pulse(0.25), a: 0.002, r: 0.012 },
@@ -154,7 +155,7 @@ function* voice(sr, f, inst) {
   const beside = inst.beside || [0];
   const d = new Float32Array(lasts ? loop : n);
   for (const [hz, level, fade] of partials) for (const cents of beside) {
-    const off = hz * (Math.pow(2, cents / 1200) - 1);
+    const off = hz * (pow(2, cents / 1200) - 1);
     const w = lasts ? ((Math.round((hz * loop) / sr) + Math.sign(cents) * Math.max(1, Math.round((Math.abs(off) * loop) / sr))) * sr) / loop : hz + off;
     swing(d, (2 * Math.PI * w) / sr, level, fade && fade * sr, lasts && beside.length > 1 ? Math.random() * 6.28 : 0);
     yield;
@@ -163,7 +164,7 @@ function* voice(sr, f, inst) {
   // vibrato: the loop is read a little ahead and a little behind
   const [rate, cents] = inst.vib || [0, 0];
   const turns = rate ? Math.max(1, Math.round((rate * loop) / sr)) : 0;
-  const reach = turns ? ((Math.pow(2, cents / 1200) - 1) * loop) / (2 * Math.PI * turns) : 0;
+  const reach = turns ? ((pow(2, cents / 1200) - 1) * loop) / (2 * Math.PI * turns) : 0;
   // a wide sound has another place of the loop on its right, where the same players are out of step in another way
   const channels = [];
   for (const side of inst.wide ? [0, 0.37] : [0]) {
@@ -180,7 +181,7 @@ function* voice(sr, f, inst) {
   }
   return { sr, channels, loop: lasts ? intro / sr : null };
 }
-const resonance = (hz, body) => (body ? body.reduce((s, [f, level]) => s + level / (1 + Math.pow((hz - f) / (0.45 * f), 2)), 0.08) : 1);
+const resonance = (hz, body) => (body ? body.reduce((s, [f, level]) => s + level / (1 + pow((hz - f) / (0.45 * f), 2)), 0.08) : 1);
 /** Add a sine wave that dies away over `fade` samples, or lasts: each sample follows from the two before it. */
 function swing(d, w, level, fade, phase) {
   const keep = fade ? Math.exp(-1 / fade) : 1;
@@ -225,7 +226,7 @@ function hiss(d, sr, [kind, f, q, fade, level, from = 0, shape = 1], scale = 1) 
       band += k * high;
       x = kind === 'low' ? low : kind === 'band' ? band : high;
     }
-    const env = shape < 0 ? (t / fade) * Math.exp(1 - t / fade) : Math.exp(-Math.pow(t / fade, shape));
+    const env = shape < 0 ? (t / fade) * Math.exp(1 - t / fade) : Math.exp(-pow(t / fade, shape));
     d[i] += x * env * level * scale;
   }
 }
@@ -608,7 +609,7 @@ export class Music {
     if (ev.drum) g.gain.setValueAtTime(peak, t);
     else {
       const { a = 0, r = 0.1, ring, glide = 0 } = BAND[ev.inst];
-      const rate = (note) => Math.pow(2, (note - base(ev.note)) / 12);
+      const rate = (note) => pow(2, (note - base(ev.note)) / 12);
       src.playbackRate.setValueAtTime(rate(ev.note), t);
       for (const [at, note] of ev.slides) src.playbackRate.setTargetAtTime(rate(note), t + at * this.beat, glide / 3);
       if (loop != null) {

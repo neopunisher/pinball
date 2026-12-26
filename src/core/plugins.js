@@ -10,6 +10,7 @@
 // Everything a plugin registers through `api` (event handlers, sounds, meshes,
 // per-frame callbacks, timers) is tracked and removed again when it is disabled.
 
+import './sums.js'; // sums that come out the same everywhere: before anything here is worked out
 import * as THREE from 'three';
 
 export class PluginManager {
@@ -21,6 +22,76 @@ export class PluginManager {
     this.live = new Map();
     this.cfg = this.load();
     this.listeners = new Set();
+    this.off = []; // the plugins that ran when the machine was switched off
+    this.own = null; // the player's own switches, while those of a tape are in use: { cfg, on }
+    this.waste = null; // while the machine is off: what is to be thrown away once it is on again, see powerOff
+    ctx.bus.on('power', (e) => (e.on ? this.powerOn(e) : this.powerOff()), 'plugins');
+  }
+
+  // ---- a game that is written down (core/tape.js) ---------------------------
+  // Before each such game the machine is switched off and on: every plugin takes down what it has set up and sets it up
+  // anew, so that none of them knows anything from the game before. A plugin keeps what it knows inside setup().
+  powerOff() {
+    // What the plugins have made for the picture is thrown away only when what they make anew has its shaders (powerOn):
+    // those are the same ones, and the graphics card would make them again in the middle of the first picture of the game.
+    this.waste = [];
+    this.off = [...this.live.keys()];
+    for (const id of this.off) {
+      const rec = this.live.get(id);
+      this.live.delete(id);
+      this.disposeRec(id, rec);
+    }
+  }
+  /**
+   * e.plugins: { id: { on, settings } } from a tape that is played again. Then those run, set as they were then, and the
+   * player's own switches come back with the next game. e.plugins is filled in with what runs now, e.missing with what the
+   * tape asks for and this machine does not have, e.unfit with settings that no player could have made.
+   */
+  powerOn(e) {
+    let on = new Set(this.off);
+    if (this.own) { ({ cfg: this.cfg, on } = this.own); this.own = null; }
+    if (e.plugins) {
+      this.own = { cfg: this.cfg, on };
+      const cfg = Object.create(null);
+      for (const [id, def] of this.defs) {
+        const given = Object.hasOwn(e.plugins, id) ? e.plugins[id] : null;
+        const settings = Object.fromEntries((def.settings || []).map((s) => [s.key, s.default]));
+        for (const [key, value] of Object.entries(given?.on && given.settings ? given.settings : {})) {
+          if (this.fits(id, key, value)) settings[key] = value; else (e.unfit ||= []).push(`${id} ${key} ${JSON.stringify(value)}`);
+        }
+        cfg[id] = { enabled: !!given?.on, settings };
+      }
+      this.cfg = cfg;
+      on = new Set(Object.keys(cfg).filter((id) => cfg[id].enabled));
+      e.missing = Object.keys(e.plugins).filter((id) => e.plugins[id]?.on && !this.defs.has(id) && !id.startsWith('fx-')); // what only draws changes no game
+    }
+    for (const id of this.defs.keys()) if (on.has(id)) this.turnOn(id);
+    const waste = this.waste;
+    this.waste = null;
+    if (waste?.length) {
+      this.ctx.getView?.()?.warm?.();
+      for (const fn of waste) fn();
+    }
+    e.plugins = Object.fromEntries([...this.defs.keys()].map((id) => [id, { on: this.live.has(id), settings: { ...this.cfg[id]?.settings } }]));
+    this.changed();
+  }
+  /** The tape is over: the player's own switches again, at once. */
+  mine() {
+    if (!this.own) return;
+    this.powerOff();
+    this.powerOn({});
+  }
+  /** Can this setting of this plugin be that? What a tape says is not taken on trust. */
+  fits(id, key, value) {
+    const s = this.defs.get(id)?.settings?.find((x) => x.key === key);
+    if (!s) return false;
+    if (s.type === 'bool') return typeof value === 'boolean';
+    if (s.type === 'select') return s.options.includes(value);
+    return typeof value === 'number' && value >= (s.min ?? 0) && value <= (s.max ?? 1);
+  }
+  /** What the player does with a plugin in the middle of a game changes the game: it goes on the tape like any other input. */
+  hand(op, args, act) {
+    return this.ctx.game?.hand ? this.ctx.game.hand(op, args, act) : act();
   }
 
   load() {
@@ -32,7 +103,7 @@ export class PluginManager {
     }
   }
   save() {
-    this.storage?.setItem(this.key, JSON.stringify(this.cfg));
+    if (!this.own) this.storage?.setItem(this.key, JSON.stringify(this.cfg));
   }
   onChange(fn) {
     this.listeners.add(fn);
@@ -59,9 +130,10 @@ export class PluginManager {
     return this.live.has(id);
   }
 
-  enable(id, persist = true) {
+  /** Set it up. → whether that worked */
+  turnOn(id) {
     const def = this.defs.get(id);
-    if (!def || this.live.has(id)) return;
+    if (!def || this.live.has(id)) return false;
     const rec = { cleanups: [], def };
     const api = this.makeApi(def, rec);
     try {
@@ -71,25 +143,35 @@ export class PluginManager {
     } catch (e) {
       console.error(`[plugin ${id}] setup failed`, e);
       this.disposeRec(id, rec);
-      return;
+      return false;
     }
-    if (persist) {
-      this.cfg[id].enabled = true;
-      this.save();
-    }
-    this.changed();
+    return true;
+  }
+
+  enable(id, persist = true) {
+    if (!this.defs.has(id) || this.live.has(id)) return;
+    this.hand('plugin', [id, 1], () => {
+      if (!this.turnOn(id)) return;
+      if (persist) {
+        this.cfg[id].enabled = true;
+        this.save();
+      }
+      this.changed();
+    });
   }
 
   disable(id, persist = true) {
-    const rec = this.live.get(id);
-    if (!rec) return;
-    this.live.delete(id);
-    this.disposeRec(id, rec);
-    if (persist) {
-      this.cfg[id].enabled = false;
-      this.save();
-    }
-    this.changed();
+    if (!this.live.has(id)) return;
+    this.hand('plugin', [id, 0], () => {
+      const rec = this.live.get(id);
+      this.live.delete(id);
+      this.disposeRec(id, rec);
+      if (persist) {
+        this.cfg[id].enabled = false;
+        this.save();
+      }
+      this.changed();
+    });
   }
 
   disposeRec(id, rec) {
@@ -97,6 +179,7 @@ export class PluginManager {
     rec.dead = true; // timers it has set no longer do anything
     if (rec.bent) physics.gravity();
     if (rec.room) bus.emit('room', { sec: 1 });
+    if (rec.gi) this.ctx.getView?.()?.setGI?.(1, null); // the house lights as they come: the timer that would have put them back is dead
     if (rec.scene) audio.music.want(null);
     bus.offOwner(id);
     audio.removeOwner(id);
@@ -110,9 +193,11 @@ export class PluginManager {
   }
 
   setSetting(id, key, value) {
-    this.cfg[id].settings[key] = value;
-    this.save();
-    this.live.get(id)?.settingsListeners?.forEach((f) => f(key, value));
+    this.hand('setting', [id, key, value], () => {
+      this.cfg[id].settings[key] = value;
+      this.save();
+      this.live.get(id)?.settingsListeners?.forEach((f) => f(key, value));
+    });
   }
   getSettings(id) {
     return this.cfg[id]?.settings || {};
@@ -168,6 +253,8 @@ export class PluginManager {
       own: (fresh = () => ({})) => (game.players[game.up].own[id] ??= fresh()),
       on: (name, fn) => bus.on(name, fn, id, order),
       emit: (n, e) => bus.emit(n, e),
+      /** the machine's dice, 0 to 1: roll with these and not with Math.random, or a game that is written down cannot be played again */
+      rand: () => physics.rand(),
       onFrame: (fn) => bus.on('frame', fn, id, order),
       after: (sec, fn) => game.after(sec, () => { if (!rec.dead) fn(); }),
       cleanup: track,
@@ -233,7 +320,7 @@ export class PluginManager {
       }),
       /** general illumination and flashers (no-ops without a renderer) */
       lights: {
-        gi: (level = 1, color = null) => view()?.setGI?.(level, color),
+        gi: (level = 1, color = null) => { rec.gi = level !== 1 || color != null; view()?.setGI?.(level, color); },
         flash: (fid = 'all', dur = 0.5) => view()?.flasher?.(fid, dur),
       },
       /** story panel on the backbox: { name, goal, timeLeft, timeTotal, image } or null */
@@ -255,10 +342,11 @@ export class PluginManager {
         view()?.field.add(obj);
         track(() => {
           obj.parent?.remove(obj);
-          obj.traverse?.((o) => {
+          const waste = () => obj.traverse?.((o) => {
             o.geometry?.dispose?.();
             if (o.material) [].concat(o.material).forEach((m) => m.dispose?.());
           });
+          if (mgr.waste) mgr.waste.push(waste); else waste(); // switched off and on, it goes a moment later: see powerOff
         });
         return obj;
       },

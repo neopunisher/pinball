@@ -22,7 +22,7 @@ export default {
   settings: [{ key: 'fans', label: 'Light in the room', type: 'bool', default: true }],
   setup(api) {
     const { THREE } = api;
-    let first = -1; // the colour this game begins with, as the story counts it
+    let first = 0; // the colour this game begins with, as the story counts it: the next one in every game
     const fresh = () => ({ at: Math.max(0, first), lit: true, turns: 0, played: [], won: [], sides: [], guard: 0 });
     const own = () => api.own(fresh);
     let run = null; // the chapter that is running
@@ -258,7 +258,7 @@ export default {
       own().at = (n + 1) % 5;
       beams(0.4);
     });
-    api.on('game:start', () => { first = (first + 1) % 5; run = null; own().at = first; again(); });
+    api.on('game:start', () => { first = api.game.nth % 5; run = null; own().at = first; again(); });
     api.on('player', () => { run = null; again(); });
     api.on('ball:end', () => { run = null; crossed.clear(); quiet = 0; });
     api.on('ball:ready', () => {

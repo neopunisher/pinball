@@ -29,6 +29,11 @@ export default {
     // const m = api.addObject(new api.THREE.Mesh(...)); m.position.copy(api.pos(26, 50, 3));
     // api.onFrame(({ dt, t }) => { ... });
 
+    // Every game is written down and can be played again from its tape (src/core/tape.js): roll with api.rand(), never
+    // with Math.random(), and keep what a game changes in here, inside setup(), which runs anew before every game. What
+    // should be another in every game counts from api.game.nth, the games this machine had begun before this one.
+    // if (api.rand() < 0.1) api.score.add(5000, 'my-plugin');
+
     // return a function to undo anything not tracked by `api`
     return () => api.lamps.set('spinLamp', false);
   },

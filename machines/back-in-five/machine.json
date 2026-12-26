@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "back-in-five",
+  "name": "Back in Five Minutes",
+  "version": "1.0.0",
+  "order": 180,
+  "theme": "future",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "A shop outside ordinary time, where the same five minutes keep coming round. Roll over the pocket watch and you meet yourself coming the other way: your last eight seconds happen again, and everything they hit is hit again and counts.",
+  "plugins": [
+    "plugins/again.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

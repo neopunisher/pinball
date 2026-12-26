@@ -1,6 +1,8 @@
 // The checks of the picture as a whole, for verify.js: effects, light, the ball, the display, less motion, the replay, slow computers.
 import * as THREE from 'three';
+import { Pace, ladder } from '../render/quality.js';
 import { SMALL } from '../render/scoreboard.js';
+import { worldOf } from '../core/elements/veils.js';
 
 export async function verifyPicture(P, check, fresh) {
   const { view, physics, game, layout, lamps, ui } = P;
@@ -72,7 +74,8 @@ export async function verifyPicture(P, check, fresh) {
   pass.render = (renderer, write, read, ...more) => { smooth.push(read.samples); render.call(pass, renderer, write, read, ...more); }; // it draws into the one that is read next
   for (let i = 0; i < 3; i++) view.render();
   pass.render = render;
-  check('every picture has smooth edges', smooth.every((n) => n === (view.quality.smooth && view.pixelScale === 1 ? 4 : 0)), `samples in three pictures: ${smooth.join(', ')}`);
+  check('every picture has smooth edges', smooth.every((n) => (view.quality.smooth && view.pixelScale === 1 ? n === 4 || n === 2 : n === 0)), // two in a very large one: see samples() in render/quality.js
+    `samples in three pictures: ${smooth.join(', ')}`);
 
   // the ball mirrors the light overhead. Without that it is a black hole on a dark table
   const steel = [[26, 14], [18, 20], [34, 22], [26, 34], [26, 76], [20, 90]].map(([x, y]) => {
@@ -147,7 +150,7 @@ export async function verifyPicture(P, check, fresh) {
   view.camera.updateMatrixWorld();
   const { width: wide, height: tall } = view.screen.geometry.parameters;
   const on = (x, y) => view.screen.localToWorld(new THREE.Vector3((x * wide) / 2, (y * tall) / 2, 0)).project(view.camera);
-  const small = ((on(0, 0.5).y - on(0, -0.5).y) * 700 * SMALL) / view.bbCanvas.height;
+  const small = ((on(0, 0.5).y - on(0, -0.5).y) * 700 * SMALL) / 660; // of the 660 that the glass is high
   check('the smallest letters on the display are 11 pixels high on a screen of 1024 x 700', small >= 11, `${small.toFixed(1)} px`);
 
   // whoever enters initials has the whole display before them, in every window
@@ -218,20 +221,175 @@ export async function verifyPicture(P, check, fresh) {
   });
   check('a ball of any matter keeps its size after pictures that took long', sizes.every(([, k]) => k < 1.5), sizes.map(([of, k]) => `${of} ${k.toPrecision(3)}`).join(', '));
 
-  // a slow computer gets a coarser picture; not if that is no help, and not against the player's choice
-  const { quality, pacing } = view;
-  const { dpr } = quality;
-  const run = (first, ...ms) => { quality.dpr = first; view.pacing = { dpr: first, n: 0, slow: 0, sum: 0, tried: null }; return ms.map((t) => { for (let i = 0; i < 2100 / t; i++) view.pace(t / 1000); return quality.dpr; }).join(' '); };
-  const helped = run(2, 16, 40, 28, 18, 18);
-  const useless = run(2, 40, 40, 40, 40);
-  view.pacing.dpr = 1.5;
-  quality.dpr = 2;
-  for (let i = 0; i < 100; i++) view.pace(0.05);
-  check('a computer that is too slow draws a coarser picture, unless that is no help or the player has chosen', helped === '2 1.5 1 1 1' && useless === '1.5 2 2 2' && quality.dpr === 2, `resolution at 16, 40, 28, 18, 18 ms a picture: ${helped}; always 40 ms: ${useless}; chosen: ${quality.dpr}`);
-  quality.dpr = dpr;
-  view.pacing = pacing;
-  view.resize();
-  P.advance(0.1);
+  // a slow computer gets a coarser picture; not if that is no help, and not against the player's choice (see render/quality.js)
+  {
+    const { quality } = view;
+    const was = { steps: view.steps, pacing: view.pacing, dpr: quality.dpr, lean: view.lean };
+    const anew = () => { view.steps = ladder(2, 0.75); view.pacing = new Pace(view.steps.length, 0, 0); view.step(0, false); };
+    const run = (...ms) => { anew(); return ms.map((t) => { for (let i = 0; i < 2100 / t; i++) view.pace(t / 1000); return quality.dpr; }).join(' '); };
+    const helped = run(16, 40, 28, 18, 18);
+    const twice = run(34, 34, 17, 17); // the first step down is drawn faster, but misses the screen's next refresh all the same
+    const useless = run(40, 40, 40, 40, 40);
+    anew();
+    quality.dpr = 1;
+    for (let i = 0; i < 100; i++) view.pace(0.05);
+    check('a computer that is too slow draws a coarser picture, unless that is no help or the player has chosen',
+      helped === '2 1.5 1.25 1.25 1.25' && twice === '1.5 1.25 1.25 1.25' && useless === '1.5 1.25 2 2 2' && quality.dpr === 1,
+      `resolution at 16, 40, 28, 18, 18 ms a picture: ${helped}; at 34, 34, 17, 17: ${twice}; always 40 ms: ${useless}; chosen: ${quality.dpr}`);
+    // and from its second step down it draws the shadows for one picture and a side of the ball's mirror for the next
+    if (view.useReflections) {
+      const b = physics.spawnBall(26, 45, 0, 0);
+      view.update(1 / 60);
+      const turns = (lean) => { view.lean = lean; view.render(); const { side } = view; for (let i = 0; i < 4; i++) view.render(); return (view.side - side + 600) % 6; };
+      const each = view.tier.sides[+['ball', 'follow', 'chase', 'drain'].includes(view.camMode)];
+      const [full, half] = [turns(false), turns(true)];
+      check('a slow device draws a side of the ball\'s mirror for every other picture only', full === (4 * each) % 6 && half === (2 * each) % 6, `sides drawn in four pictures: ${4 * each}, and ${half} when it is slow (on from ${full} to ${half} of six)`);
+      physics.removeBall(b);
+    }
+    view.steps = was.steps;
+    view.pacing = was.pacing;
+    if (was.pacing) view.step(was.pacing.at);
+    else { Object.assign(quality, { dpr: was.dpr }); view.lean = was.lean; view.resize(); }
+    P.advance(0.1);
+  }
+
+  // ---- balls that are cut in two, a past that comes back, a table that is two tables: what happens is also seen ----
+  const nodeOf = (it) => view.dyn.parts.find((p) => p.it === it).node;
+  const [blade] = physics.el.splitters;
+  if (blade) {
+    for (const b of [...physics.balls]) physics.removeBall(b);
+    const { x, y, speed } = blade.cfg;
+    const was = blade.on;
+    blade.on = true;
+    blade.cool = 0;
+    const b = physics.spawnBall(x + 4 * blade.dx, y + 4 * blade.dy, -(speed + 80) * blade.dx, -(speed + 80) * blade.dy);
+    for (let i = 0; i < 60 && physics.balls.length < 2; i++) physics.substep(physics.h);
+    for (let i = 0; i < 6; i++) physics.substep(physics.h);
+    view.update(1 / 60);
+    const halves = physics.balls.filter((o) => o.of === blade.cfg.of && view.ballMeshes.has(o.id));
+    const small = halves.every((o) => view.ballMeshes.get(o.id).matrix.elements[0] !== 0 && o.r < layout.ballRadius);
+    check('a ball that is cut is seen as two smaller ones, with a thread between them', halves.length === 2 && small && nodeOf(blade).thread.visible, `${physics.balls.length} balls, ${halves.length} of ${blade.cfg.of}${b.alive ? '' : ', the first is gone'}`);
+    for (const o of [...physics.balls]) physics.removeBall(o);
+    blade.on = was;
+    blade.pair = null;
+    P.advance(0.1);
+  }
+  const [ring] = physics.el.echoes;
+  if (ring) {
+    for (const b of [...physics.balls]) physics.removeBall(b);
+    const b = physics.spawnBall(26, 60, 0, 0);
+    const tape = ring.el.tape(ring, b);
+    for (let i = 0; i < 90; i++) { tape.f.set([12 + 0.3 * i, 58 + 0.1 * i, b.r, b.r], 4 * i); } // a way it never went: straight across, in a second and a half
+    Object.assign(tape, { n: 90, i: 90 % (tape.f.length / 4) });
+    const e = ring.el.make(physics, ring, b);
+    physics.removeBall(b);
+    P.advance(0.9);
+    const slot = nodeOf(ring).slots.find((o) => o.id === e?.n);
+    const on = !!e && ring.echoes.includes(e) && e.back === 0 && Math.abs(e.y - (58 + 0.1 * (e.x - 12) / 0.3)) < 0.2;
+    check('an echo goes along its ribbon of light', on && !!slot?.mesh.visible && slot.u.k.value > 0.9 && slot.u.head.value > 1, e ? `at ${e.x.toFixed(1)}, ${e.y.toFixed(1)}; ribbon ${slot ? slot.u.k.value.toFixed(2) : 'none'}` : 'no echo was made');
+    if (e) ring.el.end(physics, ring, e, 'end');
+    P.advance(0.6);
+    check('and its ribbon goes out with it', !ring.echoes.length && !!slot && !slot.mesh.visible);
+  }
+  const all = physics.el.veils;
+  if (all.length) {
+    for (const b of [...physics.balls]) physics.removeBall(b);
+    const world = () => all.map((it) => (it.k === 1 ? it.world : it.k === 0 ? '-' : '?')).join('');
+    const drawn = () => all.slice(0, 48).every((it, i) => view.dyn.veils.u.ks.value[i] === it.k);
+    const before = world();
+    const from = worldOf(physics).world;
+    all[0].cool = 0;
+    physics.setPart(all[0].def.id, true, { world: from === 'a' ? 'b' : 'a', at: [26, 40] }); // the other one, whichever veil comes first
+    P.advance(0.1);
+    const ring = view.dyn.veils.wave.visible;
+    P.advance(1.2);
+    const after = world();
+    const swapped = [...before].every((c, i) => c !== '?' && after[i] !== '?' && (c === '-') !== (after[i] === '-'));
+    check('when the worlds change a ring runs over the playfield, and every veil is drawn as what it is now', ring && swapped && drawn() && !view.dyn.veils.wave.visible, `${before} → ${after}`);
+    all[0].cool = 0;
+    physics.setPart(all[0].def.id, true, { world: from, at: [26, 40] });
+    P.advance(1.2);
+    check('and back again', world() === before && drawn(), world());
+  }
+
+  const [box] = physics.el.shouts;
+  if (box) {
+    for (const b of [...physics.balls]) physics.removeBall(b);
+    const rig = view.dyn.shouts;
+    const bar = physics.el.shouts.find((it) => it.bar);
+    const b = physics.spawnBall(bar ? bar.x : box.x, (bar ? bar.y : box.y) - 6, 0, 0);
+    physics.setPart(box.def.id, true, { voice: 1 });
+    view.update(1 / 60);
+    const glows = rig.halos[0].visible && !rig.rings[0].floor.visible;
+    if (bar) physics.setPart(bar.def.id, true);
+    for (let i = 0; i < 4; i++) physics.substep(physics.h);
+    view.update(1 / 60);
+    const laid = !bar || (bar.on && nodeOf(bar).group.visible && nodeOf(bar).group.position.y > 4);
+    physics.setPart(box.def.id, true, { shout: true });
+    for (let i = 0; i < 60; i++) physics.substep(physics.h);
+    view.update(1 / 60);
+    const [slot] = rig.rings;
+    const rings = slot.floor.visible && slot.u.r.value > 5 && slot.u.fade.value > 0.1 && !rig.halos[0].visible;
+    check('a ball that has its voice glows, and its shout is a ring that runs over the playfield', glows && rings, `glow ${glows}, ring ${slot.u.r.value.toFixed(1)} cm`);
+    if (bar) check('a bar comes down from above, and a shout that reaches it leaves nothing of it', laid && !bar.on && !nodeOf(bar).group.visible, `laid ${laid}, still there ${bar.on}`);
+    physics.removeBall(b);
+    P.advance(2);
+    check('and then the ring is gone', !slot.floor.visible && !slot.wall.visible);
+  }
+
+  // ---- a needle, a plate that tips, sheets that are counted ----
+  const [hand] = physics.el.needles;
+  if (hand) {
+    for (const b of [...physics.balls]) physics.removeBall(b);
+    const shown = (to) => {
+      physics.setPart(hand.def.id, true, { to });
+      P.advance(1.2);
+      const { group, u } = nodeOf(hand);
+      return { side: hand.side, turned: Math.abs(group.rotation.y - hand.cfg.angle - hand.a) < 0.02, lean: u.lean.value, beat: u.called.value };
+    };
+    const [l, r] = [shown('left'), shown('right')];
+    check('a needle points to where it leans, and its scale shows for whom', l.turned && r.turned && l.side === 'left' && r.side === 'right' && l.lean < -0.5 && r.lean > 0.5 && l.beat < 0 && r.beat > 0, `left ${l.lean.toFixed(2)}, right ${r.lean.toFixed(2)}`);
+    physics.setPart(hand.def.id, true, { free: true });
+    P.advance(1.5);
+    check('and is dark again when it is free', !hand.side && nodeOf(hand).u.called.value === 0);
+  }
+  const [plank] = physics.el.seesaws;
+  if (plank) {
+    const was = plank.side;
+    const { r } = plank.cfg;
+    const edge = (side) => { // how high the sheet is drawn at the middle of either edge
+      physics.setPart(plank.def.id, true, { side });
+      P.advance(1.2);
+      const { array } = nodeOf(plank).net.g.attributes.position;
+      const high = (k) => { for (let i = 0; i < array.length; i += 3) if (Math.hypot(array[i] - k * r * 0.5 * plank.vx, -array[i + 2] - k * r * 0.5 * plank.vy) < 0.4) return array[i + 1]; return NaN; };
+      return [high(-1), high(1), ...nodeOf(plank).glows.map((m) => m.opacity)];
+    };
+    const [l, r1] = [edge('left'), edge('right')];
+    check('a plate that tips is drawn with the half down that is down, and that half shines', l[0] < l[1] && r1[1] < r1[0] && l[2] > 0.4 && l[3] < 0.1 && r1[3] > 0.4 && r1[2] < 0.1, `left ${l.map((v) => v.toFixed(2)).join(' ')}, right ${r1.map((v) => v.toFixed(2)).join(' ')}`);
+    physics.setPart(plank.def.id, true, { side: was });
+    P.advance(0.5);
+  }
+  const [urn] = physics.el.ballots;
+  if (urn) {
+    for (const b of [...physics.balls]) physics.removeBall(b);
+    physics.setPart(urn.def.id, true, { pour: urn.cfg.count });
+    P.advance(2.5);
+    const before = urn.inBox;
+    const lying = urn.sheets.filter((o) => o.at === 'lie');
+    const goal = lying[0];
+    const b = physics.spawnBall(goal.x, goal.y - 3, 0, 60);
+    P.advance(0.25);
+    physics.removeBall(b);
+    P.advance(2);
+    const n = nodeOf(urn);
+    check('sheets that the ball sweeps up land in the box, and the number on its lid is how many', lying.length > 4 && urn.inBox > before && n.shown === urn.inBox && n.heap.visible, `${lying.length} on the floor, ${before} → ${urn.inBox}, the lid says ${n.shown}`);
+  }
+
+  if (blade || ring || all.length || box) { // let their glows and sparks die: what follows compares two pictures of the table
+    for (const b of [...physics.balls]) physics.removeBall(b);
+    P.advance(2);
+    view.fx.update(9);
+  }
 
   const refused = []; // one of each kind is kept until somebody asks
   for (let e; (e = gl.getError());) refused.push(`0x${e.toString(16)}`);
@@ -240,6 +398,10 @@ export async function verifyPicture(P, check, fresh) {
   // see render/lost.js
   clear();
   view.camSmooth = 100;
+  // A light that is on its way somewhere is let arrive first (a house that flickers, a flasher that dies away): the picture
+  // afterwards is of the same moment, but what mirrors the table is taken anew, and would show the light where it is by then.
+  const moving = () => Math.abs(view.gi.level - view.gi.target) > 0.002 || (view.dyn.flashers || []).some((f) => physics.time - f.until < 0.3);
+  for (let i = 0; i < 200 && moving(); i++) P.advance(1 / 20);
   P.advance(1 / 60);
   const whole = () => { for (let i = 0; i < 8; i++) view.render(); const p = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };
   const lose = gl.getExtension('WEBGL_lose_context');

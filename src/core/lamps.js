@@ -26,6 +26,11 @@ export class Lamps {
   isOn(id) { const l = this.map.get(id); return !!l && l.mode !== 'off'; }
   setGroup(group, on) { for (const id of this.ids(group)) this.set(id, on); }
   allOff() { for (const l of this.map.values()) { l.mode = 'off'; l.flashUntil = 0; } }
+  /** As they were when the machine was built. */
+  reset() {
+    for (const l of this.map.values()) Object.assign(l, { color: l.def.color, mode: 'off', hz: 4, level: 1, flashUntil: 0, flashHz: 12, flashAt: 0, owner: null });
+    this.shows = [];
+  }
   /** What every lamp is doing, to put it back later: in a game for several, each player finds their own lamps lit. */
   save() { return new Map([...this.map].map(([id, { mode, hz, level, color }]) => [id, { mode, hz, level, color }])); }
   load(kept) { for (const [id, l] of this.map) Object.assign(l, kept?.get(id) || { mode: 'off', level: 1, color: l.def.color }); }

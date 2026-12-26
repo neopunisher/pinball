@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "quicksilver",
+  "name": "Quicksilver",
+  "version": "1.0.0",
+  "order": 170,
+  "theme": "future",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "The survey ship Lantern Moth runs on liquid metal, and her coolant loop has sprung a leak. A blade in the engine room cuts the ball into beads of quicksilver, two injectors fire them back, and whatever touches flows together again.",
+  "plugins": [
+    "plugins/coolant.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

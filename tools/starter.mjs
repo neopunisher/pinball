@@ -28,6 +28,12 @@ const music = {
   bpm: 108, beats: 4, swing: 0.3, echo: 0.75,
   band: { lead: 'whistle', arp: 'guitar', bass: 'contrabass', drums: 'hands' },
   parts: {
+    bench: {
+      chords: 'I | IV',
+      arp: '1 3 5 3',
+      bass: '1 . . .',
+      drums: { tick: '. x . x' },
+    },
     work: {
       chords: 'I | I | IV | V | I | vi | IV V | I',
       lead: '1 1 2 3 | 5 - 3 - | 4 4 3 2 | 2 - - . | 1 1 2 3 | 6 - 5 3 | 4 3 2 7, | 1 - - .',
@@ -49,7 +55,7 @@ const music = {
       drums: { kick: 'x . x . | x x x x | X . . . | .', tick: '. x . x | x x x x | . | .' },
     },
   },
-  play: { play: 'work work whistle', multi: 'whistle doors', over: 'doors' },
+  play: { wait: 'bench', play: 'work work whistle', chapter: 'whistle', multi: 'whistle doors', over: 'doors' }, // the checks ask for all five
 };
 
 const skin = (name) => ({

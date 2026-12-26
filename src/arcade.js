@@ -14,11 +14,15 @@ import { paintPlayfield } from './skins/_paint.js';
 import { drawBackbox, page } from './render/scoreboard.js';
 import { box, merge, outline, place, plate, relief, rod, sweep, turned } from './render/detail.js';
 import { band, disk, emblem, label, rays } from './render/draw.js';
+import { described, host } from './render/host.js';
 import { whenLost } from './render/lost.js';
+import { Meter } from './render/meter.js';
 import { furniture } from './render/miniature.js';
 import { TILE, pbrSet, texture } from './render/pbr.js';
 import { addMachineFile, CAN_ADD, credit, machineUrl, TRUST_NOTE } from './ui.js';
 import { byline } from './machine/machine.js';
+import { letDraw, reach } from './loading.js';
+import { flush, stat } from './stats.js';
 import { goes } from './way.js';
 
 const SPACING = 128; // between machines
@@ -33,6 +37,10 @@ const LAMPS = -106; // the first row of ceiling lamps hangs here, one over each 
 const NEAR = 222; // where you stand to play, from the middle of the row
 const FAR = 400; // and to look at the whole row
 const OVER = 78; // so much higher you go on your way over a row to the next one
+const DROP = 250; // from so high a machine comes down into its place when it is loaded
+const FALL = 2600; // cm/s², faster than in a real room: nobody wants to wait for it
+const HOP = 0.2; // so much of its speed it keeps for one small hop
+const APART = 0.07; // s between two of them, so that those that are loaded together come down like rain
 
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
@@ -455,6 +463,17 @@ function spot() {
   return picture(cv);
 }
 
+/** A ring that fades to both sides: what runs over the floor from where something heavy has landed. */
+function ripple() {
+  const cv = el('canvas', { width: 128, height: 128 });
+  const c = cv.getContext('2d');
+  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (let i = 0; i <= 16; i++) g.addColorStop(i / 16, `rgba(255,255,255,${(sat(6 - 6 * (i / 16)) * (Math.exp(-(((i / 16 - 0.78) / 0.09) ** 2)) + 0.12 * (1 - i / 16))).toFixed(3)})`);
+  c.fillStyle = g;
+  c.fillRect(0, 0, 128, 128);
+  return picture(cv);
+}
+
 // the signs over the rows, as glass tubes: how wide a letter is, then its strokes as [bend, points], all for a height of 1
 const LETTERS = {
   A: [0.78, [0.06, [[0, 0], [0.39, 1], [0.78, 0]]], [0, [[0.15, 0.34], [0.63, 0.34]]]],
@@ -662,6 +681,8 @@ function room(scene, M, width, x0, rows) {
 
 // What is special on a table, in a player's words, the rarest first. A | marks where the s goes when there are several of them
 const SPECIAL = {
+  splitters: 'ball splitter', echoes: 'time echo', veils: 'wall| from another world', shouts: { box: 'crate| to shout from', bar: 'black bar| to break' },
+  needles: 'swinging needle', seesaws: 'tipping floor', ballots: 'ballot box| to fill',
   reels: 'set| of lucky reels', races: 'derby', chimes: { bars: 'glockenspiel', bells: 'set| of bells', strings: 'harp' },
   lifts: { ferris: 'Ferris wheel', mill: 'water wheel' }, tippers: { bamboo: 'bamboo tipper', skip: 'coal skip' },
   contraptions: 'contraption', phantoms: 'ghost| in the glass', lurkers: 'monster| under the floor', clocks: 'time machine', portals: 'portal', wells: 'planet', lasers: 'laser', fires: 'fire',
@@ -744,7 +765,7 @@ function* dressUp(s, m, renderer, fine) {
   s.trim.copy(s.accent).multiplyScalar(0.6);
   const { bumperCap: cap = {} } = skin.materials || {};
   s.lamp = [new THREE.Color(cap.color || '#ffffff').multiplyScalar(0.55), new THREE.Color(cap.emissive || s.accent).multiplyScalar(1.5)]; // a bumper cap: off, on
-  s.caps = caps.map((at) => ({ at: at.premultiply(s.at), on: 0 }));
+  s.caps = caps.map((at) => ({ at, on: 0 })); // where on the machine: it may be on its way down, see show()
 }
 
 /** The stand for a machine of your own: pieces for tinted(), and its board. */
@@ -770,17 +791,22 @@ const HANDS = {
 const WAYS = { ArrowLeft: -1, KeyA: -1, KeyQ: -1, ArrowRight: 1, KeyD: 1, KeyE: 1 }; // Q and E are for those who come from a table, where the arrows belong to the flippers
 const FINE = [2, 1.5, 1, 0.75]; // pixels drawn for one of the page: see keepPace()
 
-/** The room, and you in it. Done when every machine is switched on; you can walk about and play long before that. */
+/**
+ * The room, and you in it. It opens empty: every machine falls into its place when it is loaded, and is switched on when it
+ * stands. Done when all of them are loaded; you can walk about and play long before that.
+ */
 export async function startArcade() {
   document.body.classList.add('arcade');
   document.title = 'The Arcade · Pinball 3D';
   const stage = document.getElementById('stage');
   const uiEl = document.getElementById('arcade-ui');
-  const status = el('div', { className: 'arcade-status', textContent: 'Switching the machines on…' });
-  uiEl.append(status);
+  reach(0.4, 0.5);
 
-  // m: the machine, once it is loaded. on: 0 to 1, how far it is switched on. wrong: why it will not
-  const machines = (await catalog()).map((info) => ({ id: info.id, info, m: null, on: 0, wrong: '', accent: new THREE.Color(), trim: new THREE.Color('#0d0b14'), caps: [], phase: Math.random() * 10 }));
+  // m: the machine, once it is loaded. on: 0 to 1, how far it is switched on. wrong: why it will not.
+  // here: it is in the room. fall: on its way down, see arrive(). down: it has touched the floor
+  const machines = (await catalog()).map((info) => ({ id: info.id, info, m: null, on: 0, wrong: '', accent: new THREE.Color(), trim: new THREE.Color('#0d0b14'), caps: [], phase: Math.random() * 10, here: false, fall: null, down: false, ring: null }));
+  reach(0.5, 0.8, 'Building the room…');
+  await letDraw();
   const stand = { id: '+', info: { name: 'Add a machine', description: 'Load a .pinball.zip: a whole table (layout, physics, art, rules, plugins) in one file.', theme: 'yours' }, on: 1, wrong: '', accent: new THREE.Color('#2ee6d6'), add: true };
   const spots = [...machines, ...(CAN_ADD ? [stand] : [])];
   const last = spots.length - 1;
@@ -874,12 +900,12 @@ export async function startArcade() {
       solid: lot(bare, M.plastic),
       clear: lot(bare, M.clear),
     };
-    const { wood, field, solid, clear } = s.own;
-    wood.castShadow = field.castShadow = solid.castShadow = true;
-    solid.visible = clear.visible = false;
-    const group = new THREE.Group().add(...Object.values(s.own));
-    group.position.set(s.x, 0, s.z);
-    scene.add(group);
+    s.own.solid.visible = s.own.clear.visible = false;
+    s.body = new THREE.Group().add(...Object.values(s.own));
+    s.body.position.set(s.x, 0, s.z);
+    s.body.updateMatrix();
+    s.body.visible = false; // it is not here yet
+    scene.add(s.body);
     build(s, house);
   }
   const dome = tinted([[turned([[1.12, 0], [1.12, 0.14], [0.8, 0.55, 0.4], [0, 0.72]], { round: 0.1, seg: 20, steps: 2 }), null, WHITE]]);
@@ -920,10 +946,13 @@ export async function startArcade() {
     glows.instanceColor.needsUpdate = true;
   };
   spots.forEach(shine);
-  scene.add(
-    lot(flat, new THREE.MeshBasicMaterial({ ...veil, map: soft, color: '#000000', opacity: 0.85 }), spots.map((s) => (s.add ? lying(s, 0.4, -38, 90, 90) : lying(s, 0.4, 0, 130, 215)))),
-    glows, ...signs,
-  );
+  /** The dark under a machine: as large as it gets (k = 1) when it stands, smaller while it is still up in the air. */
+  const dark = (s, k = 1) => (s.add ? lying(s, 0.4, -38, 90, 90) : lying(s, 0.4, 0, 130 * k, 215 * k));
+  const darks = lot(flat, new THREE.MeshBasicMaterial({ ...veil, map: soft, color: '#000000', opacity: 0.85 }), spots.map((s) => dark(s, 0)));
+  const NOWHERE = new THREE.Matrix4().makeScale(0, 0, 0);
+  const rings = lot(flat, new THREE.MeshBasicMaterial({ ...veil, map: ripple(), blending: THREE.AdditiveBlending }), machines.map(() => NOWHERE)); // one for each machine, where it lands
+  darks.frustumCulled = rings.frustumCulled = false; // they grow
+  scene.add(darks, glows, rings, ...signs);
   const things = lot(tinted(solid), M.plastic);
   things.castShadow = true;
   scene.add(things, lot(tinted(lit), M.glow));
@@ -972,6 +1001,8 @@ export async function startArcade() {
   let told = me.lane; // the row that the screen names
   let t = 0;
   let still = false; // nothing moves but the lamps
+  let landed = 0; // so many machines stand in their places
+  const jolt = { by: 0, t: 0 }; // what the last one to land did to the floor under you: cm, and how long ago
 
   const card = el('section', { className: 'arcade-card hidden', ariaLive: 'polite' });
   const line = Object.fromEntries([['theme', 'small'], ['name', 'b'], ['by', 'small'], ['about', 'p'], ['wrong', 'p'], ['best', 'p'], ['parts', 'p'], ['note', 'p']].map(([k, tag]) => [k, el(tag, { className: k })]));
@@ -985,6 +1016,17 @@ export async function startArcade() {
   rowSign.append(further, which, nearer);
   for (const box of [card, rowSign]) box.addEventListener('mousedown', (e) => e.preventDefault()); // a button that is clicked does not take Enter from the machine
   const fade = el('div', { className: 'arcade-fade' });
+  const meter = el('div', { className: 'arcade-meter', role: 'progressbar', ariaLabel: 'Machines switched on', ariaValueMin: 0, ariaValueMax: machines.length }, el('span'), el('div', { className: 'bar' }, el('i')));
+  /** Say how many machines stand. When all do, nothing more is to be said. */
+  function count() {
+    meter.firstChild.textContent = `Switching on · ${landed} of ${machines.length}`;
+    meter.querySelector('i').style.transform = `scaleX(${landed / machines.length})`;
+    meter.ariaValueNow = landed;
+    if (landed < machines.length || meter.matches('.done')) return;
+    meter.classList.add('done');
+    setTimeout(() => meter.remove(), 1500);
+  }
+  count();
   const file = el('input', { type: 'file', accept: '.zip', style: 'display:none' });
 
   /** Write the card about the machine you stand at, or the hint when you stand back. */
@@ -1198,7 +1240,7 @@ export async function startArcade() {
       if (s) { l.position.set(s.x, 200, s.z + 70); l.color.copy(s.accent); }
     });
     for (const l of sides) l.position.z += (me.lane.z + 280 - l.position.z) * Math.min(1, dt * 3);
-    for (const s of machines) if (s.m) {
+    for (const s of machines) if (s.m && s.down) {
       s.own.field.material.color.lerp(s === sel ? WHITE : DIM, Math.min(1, dt * 7)); // the one you stand at lights up
       if (s.on < 1) { s.on = Math.min(1, s.on + dt * 2); s.own.screen.material.color.setScalar(s.on); shine(s); }
       if (!calm && s.lane === here && Math.abs(s.x - me.x) < SPACING * 1.5) s.caps.forEach((cap, i) => {
@@ -1236,7 +1278,8 @@ export async function startArcade() {
     me.vz += ((to.z - me.z) * 25 - me.vz * 10) * dt; // like a spring that does not swing
     me.z += me.vz * dt;
     me.leaving &&= me.leaving + dt;
-    still = !drag && !me.leaving && Math.abs(me.vx) < 2 && Math.abs(me.vz) < 2 && Math.abs(to.z - me.z) < 1;
+    const busy = settle(dt);
+    still = !busy && !drag && !me.leaving && Math.abs(me.vx) < 2 && Math.abs(me.vz) < 2 && Math.abs(to.z - me.z) < 1;
     if (still) me.hop = null;
     attract(dt);
     me.bob += Math.abs(me.vx) * dt * 0.035;
@@ -1248,7 +1291,8 @@ export async function startArcade() {
     const part = me.hop ? sat((me.z - me.hop.z) / (to.z - me.hop.z)) : 1;
     const arc = 4 * part * (1 - part);
     me.y = (me.hop ? me.hop.y + (EYE - me.hop.y) * part : EYE) + OVER * arc;
-    camera.position.set(me.x, me.y + Math.sin(me.bob) * 1.6 * stride + Math.min(1, me.leaving / 0.6) * 6, me.z);
+    const thud = calm ? 0 : jolt.by * Math.exp(-10 * jolt.t) * Math.sin(42 * jolt.t); // the floor gives way, and comes back
+    camera.position.set(me.x, me.y + Math.sin(me.bob) * 1.6 * stride + Math.min(1, me.leaving / 0.6) * 6 - thud, me.z);
     camera.lookAt(me.x + (calm ? 0 : Math.max(-40, Math.min(40, me.vx * 0.08))), look.y + (LOOK.far[0] - look.y) * arc, me.z - look.by - (LOOK.far[1] - look.by) * arc);
   }
 
@@ -1260,18 +1304,19 @@ export async function startArcade() {
       const close = s.lane === here || s.lane === me.lane;
       s.own.solid.visible = close && !!s.m;
       s.own.clear.visible = close && s.panes;
-      for (const l of s.alike) put(l, s.at, l.material === M.plastic ? s.trim : WHITE);
-      if (close) for (const cap of s.caps) put(domes, cap.at, s.lamp[cap.on]);
+      for (const l of s.alike) put(l, s.body.matrix, l.material === M.plastic ? s.trim : WHITE);
+      if (close) for (const cap of s.caps) put(domes, spare4.multiplyMatrices(s.body.matrix, cap.at), s.lamp[cap.on]);
     }
     for (const l of lots) l.instanceMatrix.needsUpdate = l.instanceColor.needsUpdate = true;
     for (const s of machines) if (!seen.includes(s)) s.skin = null; // the scoreboard forgets its glass then: see dressUp()
   }
   const sight = new THREE.Frustum();
   const lens = new THREE.Matrix4();
+  const spare4 = new THREE.Matrix4();
   function draw() {
     camera.updateMatrixWorld();
     sight.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    seen = machines.filter((s) => renderer.shadowMap.needsUpdate || sight.intersectsBox(s.room)); // the shadows are drawn once, those of all machines
+    seen = machines.filter((s) => s.here && (renderer.shadowMap.needsUpdate || sight.intersectsBox(s.room))); // the shadows are drawn once, those of all machines
     const now = [here.n, me.lane.n, ...seen.map((s) => s.id)].join();
     if (now !== shown) { shown = now; show(); }
     renderer.render(scene, camera);
@@ -1306,18 +1351,128 @@ export async function startArcade() {
       renderer.setPixelRatio(less);
     } else pace.before = null;
   }
+  // How well this device keeps up with the room (render/meter.js), told to the site when the visitor goes on: to a table, or
+  // away. Only the pictures of walking count, once every machine stands: a room that stands still is given half of them.
+  const gauge = new Meter();
+  const device = host(renderer.getContext());
+  /** least: seconds of pictures there must be, or it waits for more. */
+  const reckon = (least) => {
+    const got = gauge.report(least);
+    if (!got) return null;
+    gauge.clear();
+    const said = { game: 'pinball', level: 'arcade', mode: 'room', non_interaction: true, ...got, dpr: renderer.getPixelRatio(), held: pace.done, ...described(device, renderer.domElement) };
+    stat('game_perf', said);
+    return said;
+  };
+  const away = () => { reckon(); gauge.skip(); flush(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
+  window.addEventListener('pagehide', away);
+
   let then = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.max(0, (now - then) / 1000);
     if (still && dt < 1 / 32) return; // for a few blinking lamps half the pictures will do, and a laptop stays cool
     then = now;
+    const counts = !still && !machines.some((s) => !s.m && !s.wrong);
     keepPace(dt);
+    const t0 = performance.now();
     step(Math.min(0.05, dt));
+    const t1 = performance.now();
     draw();
+    if (!counts) return gauge.skip();
+    const { calls, triangles } = renderer.info.render;
+    gauge.frame(dt, t1 - t0, performance.now() - t1, calls, triangles);
   }
 
-  // ---- the machines are switched on ----
+  // ---- the machines come down from the ceiling ----
+  /** Put the shapes of a machine that is on its way down where it is just now. */
+  function pose(s) {
+    const { y, hit, lean } = s.fall;
+    const squash = hit ? 0.07 * Math.exp(-14 * hit) * Math.cos(34 * hit) : 0; // it gives, and swings back
+    const high = y / DROP;
+    s.body.position.y = y;
+    s.body.rotation.set(lean[0] * high, 0, lean[1] * high); // askew up there, and upright when it arrives
+    s.body.scale.set(1 + squash / 2, 1 - squash, 1 + squash / 2);
+    s.body.updateMatrix();
+    darks.setMatrixAt(spots.indexOf(s), dark(s, 0.35 + 0.65 * (1 - high)));
+    darks.instanceMatrix.needsUpdate = true;
+    shown = '';
+  }
+  /** It touches the floor: from now on it counts, and is switched on if it can be. */
+  function touch(s) {
+    s.down = true;
+    landed++;
+    count();
+    if (calm) return;
+    s.ring = 0;
+    const far = Math.hypot(s.x - me.x, s.z - me.z);
+    Object.assign(jolt, { by: Math.min(4, jolt.by * Math.exp(-10 * jolt.t) + 3.5 / (1 + (far / 300) ** 2)), t: 0 });
+  }
+  /** It stands still, and casts its shadow. */
+  function rest(s) {
+    s.fall = null;
+    s.body.position.y = 0;
+    s.body.rotation.set(0, 0, 0);
+    s.body.scale.setScalar(1);
+    s.body.updateMatrix();
+    darks.setMatrixAt(spots.indexOf(s), dark(s));
+    darks.instanceMatrix.needsUpdate = true;
+    const { wood, field, solid } = s.own;
+    wood.castShadow = field.castShadow = solid.castShadow = true;
+    renderer.shadowMap.needsUpdate = true;
+    shown = '';
+  }
+  const due = []; // loaded, and waiting for their turn to come down
+  let gap = 0; // s until the next one may
+  /** A machine is loaded, or will not load (then it comes bare): it falls into its place. Whoever wants no motion finds it standing there. */
+  function arrive(s) {
+    if (!calm) { due.push(s); return; }
+    s.here = s.body.visible = true;
+    touch(s);
+    rest(s);
+  }
+  /** Move what is on its way down or has just landed. Says whether any of that is still going on. */
+  function settle(dt) {
+    let busy = due.length > 0;
+    gap -= dt;
+    if (busy && gap <= 0) {
+      const s = due.shift();
+      gap = APART;
+      s.here = s.body.visible = true;
+      s.fall = { y: DROP, v: 0, hit: 0, lean: [0.06 * (Math.random() - 0.5), 0.09 * (Math.random() - 0.5)] }; // hit: s since it touched the floor
+      pose(s);
+    }
+    let ringing = false;
+    for (let i = 0; i < machines.length; i++) {
+      const s = machines[i];
+      const f = s.fall;
+      if (f) {
+        busy = true;
+        f.v -= FALL * dt;
+        f.y += f.v * dt;
+        if (f.y <= 0) {
+          f.y = 0;
+          if (f.hit) f.v = 0; else { f.v *= -HOP; f.hit = 1e-6; touch(s); }
+        }
+        if (f.hit) f.hit += dt;
+        if (f.hit > 0.45 && !f.y) rest(s); else pose(s);
+      }
+      if (s.ring == null) continue;
+      s.ring += dt / 0.6;
+      const k = Math.max(0, 1 - s.ring);
+      const size = 120 + 440 * (1 - k * k);
+      rings.setMatrixAt(i, k ? lying(s, 0.8, 10, size, size) : NOWHERE);
+      rings.setColorAt(i, tone.copy(s.accent).multiplyScalar(0.45 * k * k));
+      rings.instanceMatrix.needsUpdate = rings.instanceColor.needsUpdate = true;
+      if (k) ringing = true; else s.ring = null;
+    }
+    rings.visible = ringing;
+    busy ||= ringing;
+    jolt.t += dt;
+    return busy || jolt.by * Math.exp(-10 * jolt.t) > 0.02;
+  }
+
   const fine = Math.max(0.5, Math.min(1, (Math.sqrt(window.innerWidth * window.innerHeight) * renderer.getPixelRatio()) / 1700));
   let since = performance.now();
   /** Leave time for a picture, if there has been none for a while. */
@@ -1343,13 +1498,12 @@ export async function startArcade() {
         build(s, m.layout);
         s.m = m;
         s.info = { ...s.info, ...m.manifest };
-        shown = '';
-        renderer.shadowMap.needsUpdate = true;
         came.push(s.id);
       } catch (e) {
         s.wrong = String(e.message || e);
         console.error(`[arcade] ${s.id} would not load`, e);
       }
+      arrive(s);
       if (s === sel) tell();
     }
   }
@@ -1357,11 +1511,13 @@ export async function startArcade() {
   window.addEventListener('resize', () => { resize(); draw(); });
   resize();
   step(0);
+  reach(0.8, 0.98);
   const shaders = renderer.compileAsync(scene, camera); // all of them side by side, not each when it is first needed
   const all = switchOn();
   await shaders;
-  status.remove();
-  uiEl.append(hint, card, rowSign, ...(CAN_ADD ? [file] : []), credit(), fade);
+  reach(1);
+  document.body.classList.add('open'); // from here on there is a room to look at
+  uiEl.append(hint, card, rowSign, meter, ...(CAN_ADD ? [file] : []), credit(), fade);
   frame(then);
   await all;
 
@@ -1369,8 +1525,23 @@ export async function startArcade() {
   window.__arcade = {
     spots, lanes, me, scene, camera, renderer, came, cross,
     get selected() { return sel?.id || null; },
+    get still() { return still; },
+    /** Take a machine away and let it come once more, for the checks. */
+    again(id) {
+      const s = machines.find((m) => m.id === id);
+      if (!s?.down || s.fall) return false;
+      landed--;
+      Object.assign(s, { down: false, on: 0, ring: null });
+      s.own.wood.castShadow = s.own.field.castShadow = s.own.solid.castShadow = false;
+      s.own.screen.material.color.setScalar(0);
+      s.own.field.material.color.setScalar(0);
+      shine(s);
+      arrive(s);
+      return true;
+    },
     walkTo(id) { const i = spots.findIndex((s) => s.id === id); if (i >= 0) goTo(i); return i >= 0; },
     advance(sec) { for (let i = 0; i < Math.round(sec * 60); i++) step(1 / 60); draw(); },
+    meter: gauge, tell: reckon,
     play,
   };
 }

@@ -1,0 +1,302 @@
+{
+  "emblem": "star",
+  "palette": {
+    "bg1": "#1b2c5c",
+    "bg2": "#0c1430",
+    "line": "#c9973f",
+    "accent": "#f0c75e",
+    "accent2": "#d2463f",
+    "text": "#f3e6c4",
+    "ui": "#f0c75e"
+  },
+  "playfield": {
+    "art": "art/playfield.svg",
+    "font": "\"Rockwell\", \"Clarendon\", Georgia, serif",
+    "glow": 0
+  },
+  "finishes": {
+    "wall": "wood",
+    "cabinet": "wood",
+    "bumperBody": "brushed",
+    "bumperCap": "plastic"
+  },
+  "materials": {
+    "wall": {
+      "color": "#22366e",
+      "roughness": 0.5
+    },
+    "rail": {
+      "color": "#e0b25c",
+      "roughness": 0.2,
+      "metalness": 1
+    },
+    "plastic": {
+      "color": "#f3e6c4",
+      "roughness": 0.4
+    },
+    "rubber": {
+      "color": "#8f1f25",
+      "roughness": 0.8
+    },
+    "post": {
+      "color": "#f0c770",
+      "roughness": 0.28,
+      "metalness": 0.9
+    },
+    "bumperBody": {
+      "color": "#c59542",
+      "roughness": 0.28,
+      "metalness": 0.95
+    },
+    "bumperCap": {
+      "color": "#f6ecd0",
+      "roughness": 0.3,
+      "emissive": "#d2463f"
+    },
+    "bumperRing": {
+      "color": "#ffd98a"
+    },
+    "flipper": {
+      "color": "#f8efd6",
+      "roughness": 0.32
+    },
+    "flipperRubber": {
+      "color": "#a3262b"
+    },
+    "sling": {
+      "color": "#a3262b",
+      "roughness": 0.6
+    },
+    "target": {
+      "color": "#fbf3dc",
+      "roughness": 0.4,
+      "emissive": "#ffb84a"
+    },
+    "dropTarget": {
+      "color": "#5d6672",
+      "roughness": 0.5
+    },
+    "cabinet": {
+      "color": "#182a5a",
+      "roughness": 0.45
+    },
+    "ramp": {
+      "color": "#ffeccc",
+      "roughness": 0.07,
+      "metalness": 0.2,
+      "opacity": 0.42
+    },
+    "ball": {
+      "color": "#c9ced6",
+      "roughness": 0.03,
+      "metalness": 1
+    },
+    "plunger": {
+      "color": "#e0b25c",
+      "roughness": 0.25,
+      "metalness": 1
+    }
+  },
+  "room": {
+    "kind": "parlour",
+    "light": "#ffd9a0",
+    "accent": "#f0c75e",
+    "level": 0.92,
+    "haze": 0.14
+  },
+  "lighting": {
+    "background": [
+      "#0a1026",
+      "#2a2247"
+    ],
+    "exposure": 1.12,
+    "env": 0.7,
+    "ambient": {
+      "color": "#ffecd0",
+      "intensity": 0.46
+    },
+    "key": {
+      "color": "#fff1da",
+      "intensity": 1.05,
+      "pos": [
+        -20,
+        92,
+        34
+      ]
+    },
+    "lights": [
+      {
+        "color": "#ffc470",
+        "intensity": 95,
+        "pos": [
+          26,
+          70,
+          16
+        ],
+        "distance": 62
+      },
+      {
+        "color": "#9fc0ff",
+        "intensity": 55,
+        "pos": [
+          8,
+          92,
+          16
+        ],
+        "distance": 55
+      },
+      {
+        "color": "#ffd9a0",
+        "intensity": 70,
+        "pos": [
+          26,
+          24,
+          16
+        ],
+        "distance": 60
+      }
+    ],
+    "bloom": {
+      "strength": 0.36,
+      "radius": 0.55,
+      "threshold": 1.5
+    }
+  },
+  "backbox": {
+    "title": "LIBERTY OUT LOUD",
+    "art": "art/backglass.svg",
+    "bg": "#0c1430",
+    "fg": "#f0c75e",
+    "font": "\"Rockwell\", Georgia, serif",
+    "frame": "#a3762c",
+    "display": {
+      "type": "dmd",
+      "color": "#ffc85a"
+    }
+  },
+  "sound": {
+    "style": "em",
+    "root": 62,
+    "scale": "major",
+    "bright": 1.1,
+    "reverb": 0.3,
+    "bumperPitch": 1.1,
+    "music": {
+      "bpm": 112,
+      "band": {
+        "lead": "whistle",
+        "second": [
+          "horn",
+          0.7
+        ],
+        "arp": [
+          "xylophone",
+          0.4
+        ],
+        "pad": [
+          "concertina",
+          0.35
+        ],
+        "bass": "contrabass",
+        "drums": "drums"
+      },
+      "parts": {
+        "green": {
+          "chords": "I | I | V | I",
+          "lead": ". . . . 1 . 3 1 | 5 - - . . . . . | . . . . 2 . 5 7 | 1' - - . . . . .",
+          "bass": "1 . . . 5 . . .",
+          "drums": {
+            "snare": "o . . o o . . .",
+            "kick": "x . . . . . . ."
+          }
+        },
+        "parade": {
+          "chords": "I | I | IV | V | I | vi | ii V | I",
+          "lead": "1 . 3 1 5 . 3 5 | 1' - 7 6 5 - . 3 | 4 . 6 4 1' . 6 4 | 2 - 5 7 2' - . . | 1 . 3 1 5 . 3 5 | 1' - 6 3 6 - . 1' | 2' . 1' 6 7 . 5 7 | 1' - - . 5 . 1' .",
+          "second": "3 - - - 5 - - - | 3 - - - 1 - - - | 4 - - - 6 - - - | 5 - - - 7, - - - | 3 - - - 5 - - - | 3 - - - 1 - - - | 4 - - - 2 - - - | 3 - - - 1 - - -",
+          "bass": "1 . 5 . 1 . 5 .",
+          "arp": ". . 3 5 . . 3 5",
+          "drums": {
+            "kick": "x . . . x . . .",
+            "snare": ". . x o . o x x",
+            "hat": ". o . o . o . o"
+          }
+        },
+        "trio": {
+          "chords": "IV | I | V | I | IV | I | ii V | I",
+          "lead": "6 - - 4 1' - 6 - | 5 - - 3 1' - 5 - | 7 - 5 7 2' - 7 - | 1' - - - 3' - - . | 4' - - 1' 6 - 4' - | 3' - - 1' 5 - 3' - | 2' - 6 4 7 - 2' - | 1' - - - - - . .",
+          "second": "4 - - - - - - - | 3 - - - - - - - | 2 - - - - - 4 - | 3 - - - 5 - - - | 6 - - - - - - - | 5 - - - - - - - | 4 - - - 5 - - - | 3 - - - - - - -",
+          "bass": "1 . . 5 1 . 5 .",
+          "pad": "x - - - - - - -",
+          "arp": "1 3 5 8 5 3 5 3",
+          "drums": {
+            "kick": "x . . . x . . .",
+            "snare": ". . o . . . o o"
+          },
+          "band": {
+            "lead": [
+              "fiddle",
+              0.9
+            ]
+          }
+        },
+        "rally": {
+          "chords": "vi | IV | I | V | vi | IV | V | V",
+          "lead": "6 6 . 1' . 6 3 . | 4 4 . 6 . 1' 6 . | 5 5 . 1' . 3' 1' . | 7 - 5 7 2' - - . | 6 6 . 1' . 3' 1' . | 4' - 1' 6 4 - 6 . | 5 . 7 . 2' . 4' . | 5' - - - . . 5 5",
+          "second": "1 - - - 3 - - - | 1 - - - 4 - - - | 3 - - - 5 - - - | 2 - - - 5 - - - | 1 - - - 3 - - - | 6, - - - 1 - - - | 2 - - - 4 - - - | 7, - - - 2 - - -",
+          "bass": "1 . 1 5 1 . 5 1",
+          "pad": "x . . x . . x .",
+          "drums": {
+            "kick": "x . . x x . . .",
+            "snare": ". . x . . x x o",
+            "hat": "x o x o x o x o"
+          }
+        },
+        "chorus": {
+          "chords": "I | IV | I | V | I | IV | I V | I",
+          "lead": "1' . 1' 3' 5' - 3' 1' | 6 . 1' 4' 6' - 4' 1' | 5 . 1' 3' 5' . 3' 1' | 2' - 7 5 2' - - . | 1' . 1' 3' 5' - 3' 1' | 4' . 6' 4' 1' - 6 . | 5 . 3' 1' 7 . 2' 7 | 1' - - - 1' . . .",
+          "second": "5 - 3 - 5 - 1' - | 4 - 6 - 4 - 1 - | 3 - 5 - 3 - 1 - | 2 - 5 - 7 - 5 - | 5 - 3 - 5 - 1' - | 6 - 4 - 6 - 4 - | 3 - 5 - 2 - 5 - | 3 - - - 3 . . .",
+          "bass": "1 1 5 1 1 5 1 5",
+          "pad": "x - - - x - - -",
+          "arp": "1 3 5 8 5 3 5 8",
+          "drums": {
+            "kick": "X . x . X . x .",
+            "snare": ". x X o . x X x",
+            "hat": "x x x x x x x x",
+            "crash": "x . . . . . . . | . | . | ."
+          },
+          "band": {
+            "pad": [
+              "choir",
+              0.55
+            ],
+            "second": [
+              "horn",
+              0.85
+            ]
+          }
+        },
+        "home": {
+          "chords": "IV | V | I",
+          "lead": "6 - 4 - 1' - 6 - | 7 - 5 - 2' - - - | 1' - - - - - - -",
+          "second": "4 - - - 6 - - - | 5 - - - 7 - - - | 5 - - - - - - -",
+          "pad": "x - - - - - - -",
+          "bass": "1 - - - 1 - - - | 1 - - - 5 - - - | 1 - - - - - - -",
+          "drums": {
+            "snare": "o o x . o o x . | o o x o x . x . | X . . . . . . ."
+          }
+        }
+      },
+      "fill": {
+        "snare": "x o o x o o X X"
+      },
+      "play": {
+        "wait": "green",
+        "play": "parade parade trio",
+        "chapter": "rally",
+        "multi": "chorus",
+        "over": "home"
+      }
+    }
+  }
+}

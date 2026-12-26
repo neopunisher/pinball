@@ -30,6 +30,7 @@
 //
 // Report what happens with ph.tell(it, 'event', { ball, ... }): the event reaches rules, plugins and sounds
 // with id, def, item, x and y filled in.
+import '../sums.js'; // sums that come out the same everywhere: before anything here is worked out
 import captives from './captives.js';
 import varis from './varis.js';
 import popups from './popups.js';
@@ -70,6 +71,15 @@ import mills from './mills.js';
 import lifts from './lifts.js';
 import tippers from './tippers.js';
 import nails from './nails.js';
+// balls that are cut in two, a past that comes back, and a table that is two tables
+import splitters from './splitters.js';
+import echoes from './echoes.js';
+import veils from './veils.js';
+import shouts from './shouts.js';
+// what a count hangs on
+import needles from './needles.js';
+import ballots from './ballots.js';
+import seesaws from './seesaws.js';
 
-export const ELEMENTS = [captives, varis, popups, rotos, gallery, discs, zones, bowls, jumps, movers, kickbacks, diverters, cannons, locks, magnasaves, portals, morphs, wells, lasers, fires, clocks, lurkers, shields, contraptions, phantoms, reels, races, chimes, mills, lifts, tippers, nails, tulips, trapdoors, roulettes];
+export const ELEMENTS = [captives, varis, popups, rotos, gallery, discs, zones, bowls, jumps, movers, kickbacks, diverters, cannons, locks, magnasaves, portals, morphs, wells, lasers, fires, clocks, lurkers, shields, contraptions, phantoms, reels, races, chimes, mills, lifts, tippers, nails, tulips, trapdoors, roulettes, splitters, echoes, veils, shouts, needles, ballots, seesaws];
 export const ELEMENT_LISTS = ELEMENTS.map((e) => e.list);

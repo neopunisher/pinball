@@ -1,6 +1,7 @@
 // In-browser end-to-end checks against the real running game, whichever machine is loaded.
 // Run in the page console:  await __pinball.verify()
 // Each check drives the real physics/game/plugins/renderer and reports PASS/FAIL with evidence.
+import { PRINT, exact } from '../core/sums.js';
 import * as THREE from 'three';
 import { store } from '../core/store.js';
 import { faults } from './faults.js';
@@ -467,6 +468,92 @@ export async function run(P) {
     check('two fingers on one flipper: it stays up until both are lifted. A quick swipe is one bump that way, a slow one none, and swiping never tilts', held && off && ways.join(' | ') === '1,0 | -1,0 | 0,1 | 0,-1 |  and still flips' && bumps > physics.cfg.nudge.gap && !game.state.tilted, `swipes: ${ways.join(' | ')}; 20 as fast as can be: ${bumps} bumps, tilted ${game.state.tilted}`);
   }
 
+  // the plunger in the hand: taken with the mouse or a finger, it goes as far as it is pulled (see core/controls.js)
+  {
+    const run = (sec = 0.05) => { for (let i = 0; i < Math.round(sec * 60); i++) { P.controls.poll(1 / 60); P.tick(1 / 60); } };
+    const q = physics.plunger;
+    const full = (room) => (room < 30 ? 0 : Math.min(0.2 * window.innerHeight, Math.max(40, room))); // px down for a full pull
+    let at; // where the ball on the plunger is on the page
+    let range;
+    const ready = () => {
+      fresh();
+      game.state.mode = 'attract';
+      game.start();
+      view.setCameraMode('player');
+      view.resetOrbit();
+      view.camSmooth = 100;
+      P.advance(1.5);
+      at = view.onScreen((q.x0 + q.x1) / 2, physics.waiting.y, physics.waiting.r);
+      range = full(window.innerHeight - at.y - 12);
+      events.length = 0;
+    };
+    const finger = (type, y = at.y) => {
+      const e = new Event('touch' + type, { bubbles: true, cancelable: true });
+      e.changedTouches = [{ identifier: 9, clientX: at.x, clientY: y }];
+      view.renderer.domElement.dispatchEvent(e);
+    };
+    /** A hand does not jump: from one place to the next in small steps. */
+    const glide = (move, from, to) => { for (let y = from; y !== to;) move((y += Math.sign(to - y) * Math.min(3, Math.abs(to - y)))); };
+    const shot = () => events.find((e) => e.event === 'ball:launch')?.power ?? 0;
+    const down = (k) => at.y + k * range;
+
+    ready();
+    const { yaw, pitch } = view.orbit;
+    const drag = (y) => mouse('mousemove', at.x, y);
+    mouse('mousedown', at.x, at.y); run(0.3); // taken and not yet pulled: it stays where it is
+    const waits = q.pull;
+    glide(drag, at.y, down(0.5)); run(0.1);
+    const half = q.pull;
+    const flips = raised('left') || raised('right');
+    glide(drag, down(0.5), down(2)); run(0.1);
+    const whole = q.pull;
+    glide(drag, down(2), down(0.3)); run(0.1); // it stops at the end of its way: the hand that holds it has to come back all of its own
+    const eased = q.pull;
+    const turned = view.orbit.yaw !== yaw || view.orbit.pitch !== pitch;
+    mouse('mouseup', at.x, down(0.3)); run(0.3);
+    const byMouse = shot();
+
+    ready();
+    const touch = (y) => finger('move', y);
+    finger('start');
+    glide(touch, at.y, down(0.7));
+    P.controls.poll(0.25); P.tick(0.25); // one long picture, as a slow phone draws them: it goes no further by itself
+    const pulled = q.pull;
+    finger('end'); run(0.3);
+    const byFinger = shot();
+
+    ready();
+    finger('start');
+    glide(touch, at.y, down(1)); run(0.1);
+    finger('cancel'); run(0.3); // the phone rings
+    const taken = events.some((e) => e.event === 'ball:launch') || q.pull > 0.02;
+
+    // LAUNCH pulls by itself while it is held, and a hand that moves down from there takes the plunger along. Not where the
+    // button lies at the lower edge of a phone: there it only holds
+    ready();
+    const launch = $('launch');
+    const room = full(window.innerHeight - launch.getBoundingClientRect().bottom);
+    launch.setPointerCapture = () => {};
+    const point = (type, y = 100) => launch.dispatchEvent(new PointerEvent(type, { pointerType: 'mouse', button: 0, clientY: y, bubbles: true, cancelable: true }));
+    point('pointerdown'); run(0.2);
+    const alone = q.pull;
+    glide((y) => point('pointermove', y), 100, 106 + 0.4 * (room || 50)); run(0.2);
+    const more = q.pull;
+    point('pointerup'); run(0.3);
+    const byButton = shot();
+    delete launch.setPointerCapture;
+    const near = (a, b) => Math.abs(a - b) < 0.05;
+    const button = room ? near(more, alone + 0.4) && near(byButton, more) : more > alone + 0.15 && near(byButton, more + 0.02);
+
+    fresh(); // a ball is in play: there the same place is a flipper again
+    mouse('mousedown', at.x, at.y); run(0.05);
+    const side = ['left', 'right'].filter(raised).join();
+    mouse('mouseup', at.x, at.y); run(0.05);
+    check('the plunger can be taken with the mouse or a finger and pulled as far as one likes, and shoots as hard as it was pulled',
+      waits === 0 && near(half, 0.5) && whole === 1 && near(eased, 0.3) && near(byMouse, 0.3) && !flips && !turned && near(pulled, 0.7) && near(byFinger, 0.7) && !taken && alone > 0.1 && button && side === (at.x < window.innerWidth / 2 ? 'left' : 'right'),
+      `mouse: taken ${waits.toFixed(2)}, pulled to ${half.toFixed(2)}, ${whole.toFixed(2)} and back to ${eased.toFixed(2)}, shot with ${byMouse.toFixed(2)}, flippers ${flips ? 'up' : 'down'}, table turned ${turned}; finger: ${pulled.toFixed(2)}, shot with ${byFinger.toFixed(2)}; taken away: ${taken ? 'shot' : 'eased back'}; LAUNCH held: ${alone.toFixed(2)}, then ${room ? 'pulled down' : 'no room to pull, held on'}: ${more.toFixed(2)}, shot with ${byButton.toFixed(2)}; with a ball in play that place is the ${side || 'no'} flipper`);
+  }
+
   // with a gamepad alone (a made-up one)
   {
     const felt = [];
@@ -647,6 +734,16 @@ export async function run(P) {
   const late = renderer.info.programs.filter((p) => !made.has(p));
   check('no picture of a game has to wait for a shader: all are made before the first one, or in the background', !late.length, late.map((p) => p.name || p.type).join(', '));
 
+  // what was built in front of the player, a few parts between two pictures, is the table that a build in one go makes
+  const sum = () => { let [models, points] = [0, 0]; view.tableRoot.traverse((o) => { if (o.isMesh) { models++; points += o.geometry.attributes.position.count * (o.count ?? 1); } }); return `${models} models with ${points} points`; };
+  const watchedIt = view.drafts;
+  for (const steps = view.skinSteps(view.skin, true); !steps.next().done;) view.draft();
+  const bit = sum();
+  view.setSkin(view.skin);
+  const whole = sum();
+  P.applySkin(view.skin.id); // and everybody else hears of the new one
+  check('a table is built in front of you, a few parts between two pictures, and it is the same table as one built in one go', watchedIt > 2 && !view.ghost && bit === whole, `${watchedIt} pictures while it loaded; ${bit}, in one go ${whole}`);
+
   // skins hot-swap + plugin disable/enable leaves no leaked handlers
   const skins = machine.skins.map((s) => s.id);
   const skin0 = view.skin.id;
@@ -739,7 +836,7 @@ export async function run(P) {
     const hit = (sid) => {
       const d = shots[sid];
       const item = physics.parts.get(d.id) || [...physics.parts.values()].find((it) => it.el.score?.[d.on]);
-      bus.emit(d.on, { id: d.id, phase: d.phase, kind: d.kind, item, def: item?.def || { kind: d.kind }, ball: { x: 26, y: 50, z: 1.35, r: 1.35, vx: 0, vy: 0, nx: 0, ny: 1 }, x: 26, y: 50 });
+      bus.emit(d.on, { id: d.id, phase: d.phase, kind: d.kind, item, def: item?.def || { kind: d.kind }, ball: { x: 26, y: 50, z: 1.35, r: 1.35, vx: 0, vy: 0, nx: 0, ny: 1, of: 'steel', matter: physics.cfg.matter.steel }, x: 26, y: 50 }); // made of steel, as a ball is: a rule may ask how heavy it is
     };
     const lit = () => S.chapters.find((c) => c.lamp && lamps.get(c.lamp)?.mode === 'blink');
     fresh();
@@ -767,12 +864,80 @@ export async function run(P) {
   fresh();
   P.advance(0.5);
   const lit = (() => {
-    const c = view.bbCanvas.getContext('2d').getImageData(60, 400, 900, 230).data;
+    const c = view.bbCanvas.getContext('2d').getImageData(...[60, 400, 900, 230].map((v) => Math.round((v * view.bbCanvas.width) / 1024))).data; // a phone's glass has fewer pixels
     let n = 0;
     for (let i = 0; i < c.length; i += 16) if (c[i] + c[i + 1] + c[i + 2] > 380) n++;
     return n;
   })();
   check(`scoreboard (${view.skin.backbox?.display?.type || 'plain'}) is drawing lit digits`, lit > 150, `${lit} bright samples in the display window`);
+
+  // ---- a game that is written down, and played again (core/tape.js) ----
+  // Nothing moves this game but the keys and the plunger, as a player's hands would: then its tape holds all of it.
+  {
+    view.stopReplay();
+    game.entry = null;
+    game.state.mode = 'attract';
+    game.start();
+    const started = !!game.tape && physics.steps === game.tape.game.origin && game.tape.game.tape.length === 0;
+    for (let i = 0; i < 1500 && game.state.mode !== 'over'; i++) {
+      if (game.state.mode === 'ready' && physics.waiting && !physics.plunger.pulling && !physics.plunger.vy) { kd('Space'); P.advance(0.9); ku('Space'); }
+      if (i % 7 === 3) { kd(i % 2 ? 'KeyZ' : 'Slash'); P.advance(0.1); ku(i % 2 ? 'KeyZ' : 'Slash'); }
+      P.advance(0.25);
+    }
+    const tape = P.tape;
+    P.checkedTape = tape; // tools/shoot.mjs plays it once more without a browser, as a server would
+    const ins = (tape?.tape || []).filter((it) => Array.isArray(it) && it.length > 1);
+    game.entry = null; // nobody enters initials for it
+    const mine = [...plugins.live.keys()].join();
+    let said = null;
+    bus.on('watch', (e) => { if (!e.on) said = e; }, 'verify');
+    let heard = false;
+    try { P.watch(JSON.parse(JSON.stringify(tape))); } catch (e) { said = { ok: false, why: e.message }; }
+    for (let i = 0; i < 6000 && P.watching; i++) {
+      if (i === 8) { const n = game.tape.game.tape.length; kd('KeyZ'); kd('KeyA'); ui.pause(); ui.goOn(); P.advance(0.05); ku('KeyZ'); ku('KeyA'); heard = game.tape.game.tape.slice(n).some((it) => Array.isArray(it) && it.length > 1 && !ins.some((x) => x[0] === it[0])); }
+      P.advance(0.25);
+    }
+    check('every game is written down while it is played: the dice, the time between pictures, and what the keys did', started && tape?.end === 'over' && tape.machine === game.taped.machine && tape.table === game.taped.table && ins.some((it) => it[1] === 'plunger') && ins.some((it) => it[1] === 'flipper') && tape.marks.length >= game.config.balls, `${tape?.tape.length} entries, ${ins.length} inputs, ${tape?.result?.scores} in ${tape?.result?.secs} s, ${tape?.end}`);
+    check('the sums of this browser come out as they do everywhere (core/sums.js): so its tape is the same game on a server, and in any other browser', exact() && tape?.math === PRINT, `${tape?.math}, and everywhere it is ${PRINT}${exact() ? '' : ': something has put other sums in Math\'s place'}`);
+    check('and played again from its tape it is the same game, score for score', said?.ok && JSON.stringify(said.scores) === JSON.stringify(tape.result.scores) && said.steps === tape.result.steps, `${said?.scores} on step ${said?.steps}, the tape says ${tape?.result?.scores} on ${tape?.result?.steps}. ${said?.why || ''}`);
+    check('while a tape is played the keys do nothing to it, and afterwards the machine is the player\'s again', !heard && !P.watching && !game.deaf && P.tape === tape && [...plugins.live.keys()].join() === mine && /over|attract/.test(game.state.mode), `heard=${heard} deaf=${game.deaf} mode=${game.state.mode}`);
+    // and the menu has it: the last game with its score, to watch again or to keep as a file
+    {
+      const drawer = document.getElementById('drawer');
+      const named = (text) => [...drawer.querySelectorAll('button')].find((b) => b.textContent === text);
+      if (!ui.menu) ui.toggle();
+      const offered = !!named('Watch it again') && !!named('Keep its tape') && drawer.textContent.includes(Math.round(tape.result.scores[0]).toLocaleString());
+      let file = null;
+      const link = window.HTMLAnchorElement.prototype;
+      const { click } = link;
+      link.click = function () { file = { name: this.download, href: this.href }; }; // no file is written here
+      named('Keep its tape')?.click();
+      const kept = file ? await fetch(file.href).then((r) => r.text()).catch((e) => e.message) : '';
+      let drawn = null;
+      link.click = function () { drawn = { name: this.download, href: this.href }; };
+      named('Keep a picture of where its balls went')?.click();
+      link.click = click;
+      const svg = drawn ? await fetch(drawn.href).then((r) => r.text()).catch((e) => e.message) : '';
+      const track = P.track;
+      const sum = (track?.scores || []).reduce((a, sc) => a + sc[1], 0);
+      view.flasher('all', 0.3);
+      const before = physics.time;
+      named('Watch it again')?.click();
+      const [plays, shut] = [!!P.watching, !ui.menu];
+      P.advance(0.5);
+      // the tape begins at the time its game began: the clock goes back, and a flasher that was lit must not burn on until its old time comes again
+      const [back, burning] = [physics.time < before, (view.dyn.flashers || []).filter((f) => f.until > physics.time).length];
+      if (!ui.menu) ui.toggle();
+      const stop = named('Stop the tape');
+      stop?.click();
+      const stopped = !P.watching && !named('Stop the tape') && !!named('Watch it again');
+      if (ui.menu) ui.toggle();
+      check('the menu has the last game: its score, a button that plays it again and can be stopped, and one that keeps its tape as a file', offered && plays && shut && !!stop && stopped && kept === JSON.stringify(tape) && file.name === `${tape.machine}-${Math.max(...tape.result.scores)}.tape.json` && P.tape === tape, `offered=${offered} plays=${plays} shut=${shut} stop=${!!stop} stopped=${stopped} file=${file?.name}, ${kept.length} bytes${kept === JSON.stringify(tape) ? '' : ', not the tape'}${P.tape === tape ? '' : ', and the last game is now another'}`);
+      check('and where its balls went: every ball of the game from where it came to where it was lost, its scores adding up, and a picture of it to keep', track?.machine === tape.machine && track.seed === tape.seed && track.balls.length >= tape.marks.length && track.balls.every((b) => b.way.length >= 8 && b.to > b.from) && sum === tape.result.scores[0] && svg.startsWith('<svg') && (svg.match(/<polyline/g) || []).length >= track.balls.length && !/NaN|undefined/.test(svg) && drawn?.name === `${tape.machine}-${Math.max(...tape.result.scores)}.track.svg`, `${track?.balls.length} balls, ${track?.scores.length} scores that make ${sum} of ${tape.result.scores[0]}, ${drawn?.name}, ${(svg.length / 1024).toFixed(0)} KB`);
+      check('a tape sets the clock of the machine back to when its game began, and no flasher burns on until its old time comes again', back && !burning, `the clock went from ${before.toFixed(1)} to ${physics.time.toFixed(1)} s, ${burning} of ${(view.dyn.flashers || []).length} flashers still lit`);
+    }
+    fresh();
+  }
   game.state.score = 987654;
   game.state.ball = game.state.balls;
   physics.spawnBall(26, 1.5, 0, -50);
@@ -798,11 +963,63 @@ export async function run(P) {
 
   await verifyPicture(P, check, fresh);
 
+  // how well the device keeps up: the pictures of the real loop are counted, and the site is told of them and of the device
+  {
+    fresh();
+    P.meter.clear();
+    await pictures(40);
+    const queue = window.cl?.q; // what waits for the site's own script, where that is not on the page
+    const before = queue?.length;
+    const said = P.tell(0);
+    const sent = queue?.[before];
+    const canvas = view.renderer.domElement;
+    const whole = said && said.game === 'pinball' && said.level === machine.id && said.non_interaction === true && said.fps > 0 && said.ms > 0 && said.calls > 0 && said.tris > 0
+      && said.tier === view.tier.name && said.px === `${canvas.width}x${canvas.height}` && said.screen.startsWith(`${window.innerWidth}x${window.innerHeight}@`) && typeof said.card === 'string' && said.cores >= 0;
+    const fits = said && Object.keys(said).length <= 30 && JSON.stringify(said).length < 2000; // more than that the site drops
+    check('the pictures are counted as they come, and the site is told what they took and on what device', whole && fits && (!queue || (sent?.[1] === 'game_perf' && sent[2] === said)) && P.meter.gaps.n === 0,
+      said ? `${Object.keys(said).length} values, ${JSON.stringify(said).length} bytes: ${JSON.stringify(said)}` : `nothing to tell after ${P.meter.gaps.n} pictures (a page that is out of sight draws none)`);
+
+    // it is told by itself when a game is over and when the player goes away, once there are ten seconds to tell of
+    if (queue) {
+      const at = queue.filter((a) => a[1] === 'game_perf').length; // how many there were
+      const told = () => queue.filter((a) => a[1] === 'game_perf').length - at;
+      const feed = (sec) => { P.meter.skip(); P.meter.frame(0); for (let i = 0; i < sec * 60; i++) P.meter.frame(1 / 60, 1, 2, 100, 1000); };
+      const over = () => { game.state.mode = 'over'; bus.emit('game:over', { score: 0, scores: [0] }); };
+      feed(5); over();
+      const early = told();
+      feed(6); over();
+      const ended = told();
+      const secs = queue.findLast((a) => a[1] === 'game_perf')[2].secs;
+      feed(11);
+      const site = window.carterlitics;
+      let sent = 0;
+      window.carterlitics = { flush: () => sent++ };
+      const sight = (hidden) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden }); document.dispatchEvent(new Event('visibilitychange')); };
+      sight(true);
+      const gone = told();
+      sight(true); // and nothing twice
+      const twice = told();
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+      if (site) window.carterlitics = site; else delete window.carterlitics;
+      if (ui.over) ui.goOn();
+      check('the site hears of the pictures after a game and when the player goes away, and of ten seconds or more only', early === 0 && ended === 1 && secs === 11 && gone === 2 && twice === 2 && sent === 2,
+        `after 5 s and a game over: ${early}; after 11 s: ${ended}, of ${secs} s; gone after 11 s more: ${gone}, and gone again: ${twice}; sent at once ${sent} times`);
+    }
+  }
+
   // audio: every voice can be heard on speakers as small as a laptop's, and what a player steers by is loud there
   const r = await P.selfTest();
   const steer = /^(flipperUp|bumper|sling|standup|dropHit|kicker|eject|vuk|magnetOn)$/;
   const soft = Object.entries(r).filter(([k, v]) => v.peak > 1 || !(v.laptop > (steer.test(k) ? -34 : -46))).map(([k, v]) => `${k} ${v.laptop} dB, peak ${v.peak}`);
   check(`audio: all ${Object.keys(r).length} voices are heard, also on a laptop`, !soft.length, soft.length ? soft.join('; ') : 'ok');
+  // the recordings: every one this table fetches is there, and as loud as the synthesised voice it stands in for
+  const { takes } = P.audio;
+  await takes.load(new OfflineAudioContext(1, 1, 44100));
+  const missing = [...takes.book.keys()].filter((name) => !takes.ready.has(name));
+  const heard = await P.selfTest(takes);
+  const off = [...Object.entries(heard)].filter(([k, v]) => v.peak > 1 || Math.abs(v.laptop - r[k].laptop) > 7 && v.laptop < (steer.test(k) ? -34 : -46)).map(([k, v]) => `${k} ${v.laptop} dB, synthesised ${r[k].laptop}, peak ${v.peak}`);
+  check(`audio: ${takes.ready.size} recorded sounds are there, and all voices are heard with them`, takes.ready.size > 30 && !missing.length && !off.length, [...missing.map((m) => `${m} is missing`), ...off].join('; ') || 'ok');
 
   bus.offOwner('verify');
   ui.using = using;

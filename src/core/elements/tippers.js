@@ -34,7 +34,7 @@ export function trough({ count, angle }) {
   const back = PIVOT * len;
   const high = TIP.floor + back * Math.sin(REST);
   const lip = high + (len - back) * Math.sin(REST);
-  const foot = (z) => Math.sqrt(TIP.tongue ** 2 - z * z);
+  const foot = (z) => Math.sqrt(TIP.tongue * TIP.tongue - z * z);
   return { len, back, high, down: -Math.asin((high - 0.12) / (len - back)), lip, foot, front: len - back + TIP.tongue, tx: Math.cos(angle), ty: Math.sin(angle) };
 }
 const housing = (c) => { const m = trough(c); return blockSides(c.x, c.y, -m.tx, -m.ty, -m.front, m.back + 0.3, HALF); };

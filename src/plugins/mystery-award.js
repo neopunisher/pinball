@@ -17,7 +17,7 @@ export default {
     const { game, lamps } = api;
     const pick = () => {
       const total = AWARDS.reduce((a, b) => a + b.w, 0);
-      let r = Math.random() * total;
+      let r = api.rand() * total;
       for (const a of AWARDS) if ((r -= a.w) < 0) return a;
       return AWARDS[0];
     };

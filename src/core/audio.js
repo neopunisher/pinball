@@ -1,10 +1,13 @@
-// Procedural pinball audio. Every sound is synthesised from the physics (impact speed → loudness and
-// brightness, ball speed → rolling rumble, flipper swing → solenoid thunk) so there are no sample files.
-// Voices are plain functions
+// Pinball audio that follows the physics: impact speed → loudness and brightness, ball speed → rolling rumble, flipper swing
+// → solenoid thunk. Voices are plain functions
 //   (a, p) => void
-// that receive a helper object `a` (tone / noise / coil / bell / note / chord / step) and a params object.
+// that receive a helper object `a` (tone / noise / coil / bell / note / chord / step / take) and a params object.
+// All of them are synthesised. For what is mechanical there are recordings as well, several takes of each (see takes.js),
+// and those are heard instead as soon as they are there.
 // Skins and plugins can override or add voices with define(). The soundtrack is played by music.js.
+import { pow } from './sums.js'; // sums that come out the same everywhere (the build would turn Math.pow into **, each browser's own)
 import { ELEMENTS } from './elements/index.js';
+import { FOLLOW, Takes } from './takes.js';
 import { Music, SCALES, midi, problems as wrongNotes } from './music.js';
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -44,6 +47,7 @@ const MATTER = {
   ice: { roll: 0.5, pitch: 1.6, knock: 0.4, add: (a, v) => { a.noise({ f: 4800, q: 3, dur: 0.02, gain: 0.6 * v }); a.tone({ f: 2500, f2: 2200, dur: 0.06, gain: 0.2 * v }); } },
   bubble: { roll: 0.08, pitch: 1.5, knock: 0.08, add: (a) => a.tone({ f: 420, f2: 980, dur: 0.08, a: 0.01, gain: 0.22 }) },
   molten: { roll: 0.7, pitch: 0.6, knock: 0.4, add: (a, v) => { a.tone({ type: 'triangle', f: 180, f2: 110, dur: 0.12, gain: 0.4 * v }); a.noise({ f: 4200, f2: 1700, q: 0.7, dur: 0.3, gain: 0.2 * v }); } },
+  mercury: { roll: 0.55, pitch: 1.2, knock: 0.45, add: (a, v) => a.tone({ type: 'sine', f: 560, f2: 880, dur: 0.07, a: 0.004, gain: 0.3 * v }) },
 };
 const matterOf = (of) => (Object.hasOwn(MATTER, of) ? MATTER[of] : MATTER.steel);
 
@@ -60,6 +64,8 @@ export class AudioEngine {
     this.rolls = new Map();
     this.hums = new Map();
     this.samples = new Map(); // voice name → { bytes, buffer, gain } (machine packages can ship recordings)
+    this.takes = new Takes(); // the engine's own recordings
+    this.recorded = true; // are they heard, or the synthesiser alone?
     this.last = new Map();
     this.active = 0;
     this.ready = false;
@@ -108,7 +114,15 @@ export class AudioEngine {
     this.loops = this.makeLoops();
     for (const [name, smp] of this.samples) this.decode(name, smp);
     this.ready = true;
-    if (this.muted) this.setPaused(true, 'muted');
+    if (this.muted) this.setPaused(true, 'muted'); else this.fetchTakes();
+  }
+  /** Get the recordings, as soon as there is somebody who listens. */
+  fetchTakes() {
+    return this.ready && this.recorded ? this.takes.load(this.ctx) : null;
+  }
+  setRecorded(on) {
+    this.recorded = on;
+    if (!this.muted) this.fetchTakes();
   }
 
   gain(v) {
@@ -129,7 +143,7 @@ export class AudioEngine {
     return buf;
   }
   makeImpulse(sec) {
-    return this.render(sec, (i, t) => (Math.random() * 2 - 1) * Math.pow(1 - t / sec, 3.2), 2);
+    return this.render(sec, (i, t) => (Math.random() * 2 - 1) * pow(1 - t / sec, 3.2), 2);
   }
 
   /** Impulse response of a plywood cabinet: a handful of damped low modes plus a dull knock. */
@@ -147,7 +161,7 @@ export class AudioEngine {
     const noise = () => Math.random() * 2 - 1;
     const wave = (f, harmonics, tilt) => (t) => {
       let v = 0;
-      for (let k = 1; k <= harmonics; k++) v += Math.sin(2 * Math.PI * f * k * t) / Math.pow(k, tilt);
+      for (let k = 1; k <= harmonics; k++) v += Math.sin(2 * Math.PI * f * k * t) / pow(k, tilt);
       return v;
     };
     const mains = wave(60, 14, 1.1);
@@ -208,7 +222,7 @@ export class AudioEngine {
     this.muted = m;
     this.onMute?.(m);
     this.setVolume(this.volume);
-    if (m) setTimeout(() => this.muted && this.setPaused(true, 'muted'), 200); else this.setPaused(false, 'muted'); // no work for what nobody hears
+    if (m) setTimeout(() => this.muted && this.setPaused(true, 'muted'), 200); else { this.setPaused(false, 'muted'); this.fetchTakes(); } // no work for what nobody hears
   }
 
   setSkin(skin) {
@@ -237,7 +251,13 @@ export class AudioEngine {
     for (const m of this.pluginVoices.values()) if (m.has(name)) return m.get(name);
     const smp = this.samples.get(name);
     if (smp?.buffer) return (a, p) => a.sample(smp.buffer, { gain: smp.gain * (p.speed != null ? Math.min(1.2, 0.25 + p.speed / 300) : 1) });
-    return this.skinVoices.get(name) || this.voices.get(name);
+    const voice = this.skinVoices.get(name) || this.voices.get(name);
+    const follow = this.recorded && !this.skinVoices.has(name) && Object.hasOwn(FOLLOW, name) && FOLLOW[name];
+    if (!follow) return voice;
+    return (a, p) => {
+      const how = follow(p);
+      if (!how || !a.take(how.take || name, how)) voice(a, p);
+    };
   }
   has(name) {
     return !!this.lookup(name);
@@ -304,17 +324,17 @@ export class AudioEngine {
     const self = this;
     const t0 = c.currentTime + 0.003;
     const pan = p.pan || 0;
-    const long = Math.pow(p.big || 1, 0.3) / (p.slow || 1);
-    const deep = Math.pow(p.slow || 1, 0.6) / Math.pow(p.big || 1, 0.7);
-    /** Send a source through its own volume `g` to its place, from t to t + dur (seconds of the voice). */
-    const go = (src, g, t, dur, pp, body, offset) => {
+    const long = pow(p.big || 1, 0.3) / (p.slow || 1);
+    const deep = pow(p.slow || 1, 0.6) / pow(p.big || 1, 0.7);
+    /** Send a source through its own volume `g` to its place, from t to t + dur (seconds of the voice). `offset`, `sec`: only this piece of its recording. */
+    const go = (src, g, t, dur, pp, body, offset, sec) => {
       g.connect(self.strip(pp));
       if (body > 0) g.connect(self.body(body));
       const end = t0 + (t + dur) * long + 0.05;
       a.end = Math.max(a.end, end - 0.05);
       self.active++;
       src.onended = () => self.active--;
-      src.start(t0 + t * long, offset);
+      if (sec) src.start(t0 + t * long, offset, sec); else src.start(t0 + t * long, offset);
       src.stop(end);
     };
     const swell = (g, t, dur, gain, atk, curve) => {
@@ -399,6 +419,33 @@ export class AudioEngine {
         const g = self.gain(gain);
         src.connect(g);
         go(src, g, t, buffer.duration / rate, pp, 0);
+      },
+      /**
+       * One of the engine's recorded takes of `name`, never the same twice running. false: there is none, make the sound yourself.
+       * hard: 0 to 1.2, how hard the hit was: louder and brighter. sec: fade it out by then. The rest is in takes.js.
+       */
+      take(name, { gain = 1, rate = 1, hard = 1, t = 0, sec = 0, body = 0.2, pan: pp = pan } = {}) {
+        const r = self.recorded && self.takes.pick(name);
+        if (!r) return false;
+        const src = c.createBufferSource();
+        src.buffer = r.buffer;
+        const speed = rate * (0.97 + Math.random() * 0.06) * Math.sqrt(deep / long); // slower and deeper at once, half of each
+        src.playbackRate.value = speed;
+        const g = self.gain(r.gain * gain * pow(hard, 0.75));
+        if (hard < 0.8) { // a soft hit is a dull one
+          const flt = c.createBiquadFilter();
+          flt.type = 'lowpass';
+          flt.frequency.value = 900 + 13000 * hard * hard;
+          flt.Q.value = 0.5;
+          src.connect(flt).connect(g);
+        } else src.connect(g);
+        const dur = r.sec / speed / long;
+        if (sec && sec < dur) {
+          g.gain.setValueAtTime(g.gain.value, t0 + (t + 0.6 * sec) * long);
+          g.gain.linearRampToValueAtTime(0.0001, t0 + (t + sec) * long);
+        }
+        go(src, g, t, sec ? Math.min(sec, dur) : dur, pp, body, r.from, r.sec);
+        return true;
       },
       /** inharmonic struck bell: partials decay faster the higher they are */
       bell({ f = 880, gain = 0.2, dur = 1.2, t = 0, pan: pp = pan, ratios = [1, 2.01, 2.76, 4.07, 5.4], bright = 1 }) {
@@ -487,10 +534,12 @@ export class AudioEngine {
     D('impact', (a, p) => {
       const s = clamp((p.speed || 50) / 320, 0, 1.2);
       const M = matterOf(p.of);
-      const v = Math.pow(s, 0.75) * M.knock;
+      const v = pow(s, 0.75) * M.knock;
       const br = a.skin.bright;
       const r = 0.92 + Math.random() * 0.16;
-      switch (p.mat) {
+      const mat = ['metal', 'rubber', 'plastic', 'glass'].includes(p.mat) ? p.mat : 'wood';
+      const heard = a.take('impact' + mat[0].toUpperCase() + mat.slice(1), { hard: s, gain: M.knock, rate: r * Math.sqrt(M.pitch), body: 0.3 });
+      if (!heard) switch (mat) {
         case 'metal':
           a.noise({ dur: 0.05, gain: 0.5 * v, type: 'highpass', f: 2500, q: 0.7 });
           a.tone({ f: 2300 * r, dur: 0.16, gain: 0.16 * v * br });
@@ -515,7 +564,7 @@ export class AudioEngine {
           a.tone({ f: 190 * r, f2: 130, dur: 0.09, gain: 0.45 * v });
           a.tone({ f: 520 * r, dur: 0.05, gain: 0.2 * v * br });
       }
-      if (p.mat !== 'metal' && s > 0.5) a.noise({ dur: 0.012, gain: 0.25 * v, type: 'highpass', f: 3500 }); // steel-on-X click
+      if (!heard && mat !== 'metal' && s > 0.5) a.noise({ dur: 0.012, gain: 0.25 * v, type: 'highpass', f: 3500 }); // steel-on-X click
       M.add?.(a, Math.min(1, v / M.knock));
     });
 
@@ -539,7 +588,7 @@ export class AudioEngine {
     D('bumper', (a) => {
       const s = a.skin;
       const f = 480 * s.bumperPitch * (0.97 + Math.random() * 0.06);
-      a.coil({ gain: s.style === 'em' ? 0.6 : 0.45, f: 135, dur: 0.11, clack: 1600, buzz: 0.02 });
+      a.take('bumper', { gain: s.style === 'em' ? 1 : 0.75 }) || a.coil({ gain: s.style === 'em' ? 0.6 : 0.45, f: 135, dur: 0.11, clack: 1600, buzz: 0.02 });
       if (s.style === 'chip') {
         a.tone({ type: 'square', f: f * 2, f2: f * 4, dur: 0.09, gain: 0.22 });
         a.tone({ type: 'square', f: f * 3, f2: f, dur: 0.12, gain: 0.14, t: 0.05 });
@@ -838,28 +887,33 @@ export class AudioEngine {
   }
 }
 
-/** Render every voice offline: its peak, and how loud it is [dB] on speakers that play nothing below 250 Hz (for src/dev/verify.js). */
-export async function selfTest(EngineClass = AudioEngine) {
-  const out = {};
+/** Render a voice offline, synthesised or with the recordings `takes`: its peak, and how loud it is [dB] on speakers that play nothing below 250 Hz. */
+export async function measure(name, p, takes = null, EngineClass = AudioEngine) {
   const sr = 44100;
   const k = (2 * Math.PI * 250) / sr;
-  for (const n of new EngineClass().names()) {
-    const ctx = new OfflineAudioContext(2, sr * 1.5, sr);
-    const e = new EngineClass(ctx);
-    e.init();
-    e.play(n, { speed: 250, mat: 'metal', omega: 30, power: 0.8, pull: 0.5, note: 2 });
-    const d = (await ctx.startRendering()).getChannelData(0);
-    let peak = 0;
-    let top = 1e-12; // the loudest tenth of a second of what is left above 250 Hz
-    let [a, b, sum] = [0, 0, 0];
-    for (let i = 0; i < d.length; i++) {
-      peak = Math.max(peak, Math.abs(d[i]));
-      a += k * (d[i] - a);
-      b += k * (d[i] - a - b);
-      sum += (d[i] - a - b) ** 2;
-      if (i % (sr / 10) === sr / 10 - 1) { top = Math.max(top, sum / (sr / 10)); sum = 0; }
-    }
-    out[n] = { peak: +peak.toFixed(3), laptop: +(10 * Math.log10(top)).toFixed(1) };
+  const ctx = new OfflineAudioContext(2, sr * 1.5, sr);
+  const e = new EngineClass(ctx);
+  if (takes) e.takes = takes;
+  e.recorded = !!takes;
+  e.init();
+  e.play(name, p);
+  const d = (await ctx.startRendering()).getChannelData(0);
+  let peak = 0;
+  let top = 1e-12; // the loudest tenth of a second of what is left above 250 Hz
+  let [a, b, sum] = [0, 0, 0];
+  for (let i = 0; i < d.length; i++) {
+    peak = Math.max(peak, Math.abs(d[i]));
+    a += k * (d[i] - a);
+    b += k * (d[i] - a - b);
+    sum += (d[i] - a - b) * (d[i] - a - b);
+    if (i % (sr / 10) === sr / 10 - 1) { top = Math.max(top, sum / (sr / 10)); sum = 0; }
   }
+  return { peak: +peak.toFixed(3), laptop: +(10 * Math.log10(top)).toFixed(1) };
+}
+/** Every voice there is (for src/dev/verify.js), and how it is asked to sound. */
+export const SAMPLE = { speed: 250, mat: 'metal', omega: 30, power: 0.8, pull: 0.5, note: 2 };
+export async function selfTest(EngineClass = AudioEngine, takes = null) {
+  const out = {};
+  for (const n of new EngineClass().names()) out[n] = await measure(n, SAMPLE, takes, EngineClass);
   return out;
 }

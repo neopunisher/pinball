@@ -10,8 +10,16 @@
 //      relaunch: a ball given back or added, not the player's next one.  others, remaining: balls still in play
 //   score:before {points, source}   score {points, source, pos}   extra   replay {score}   match {n, won}
 //   bank:complete {bank}   lanes:complete   tilt:warning   tilt   search {tries, x, y}   frame {dt, t}
+//   power {on}: a machine that writes its games down is switched off and on before each one   taped {game}: one is written
+//
+// Whoever runs the game moves it with step(dt) and frame(), and the player's hands reach it through flipper(), plunger(),
+// pull(), ease(), nudge() and addPlayer(). Those are all there is from outside, and so all that a tape holds (tape.js).
 
+import './sums.js'; // sums that come out the same everywhere: before anything here is worked out
 import { ELEMENTS } from './elements/index.js';
+import { keep } from './keep.js';
+import { seeded } from './physics.js';
+import { Tape, mathPrint } from './tape.js';
 
 export class Display {
   constructor() {
@@ -41,12 +49,24 @@ const seat = () => ({ score: 0, extraBalls: 0, given: 0, replayed: false, lanes:
 const initials = (letters) => letters.map((n) => (n === 26 ? ' ' : String.fromCharCode(65 + n))).join('');
 
 export class Game {
-  constructor({ bus, physics, lamps, layout, storage = null }) {
+  /** tape: { machine, table }, for a machine that writes its games down. It is asked for here because the physics must still be as it was built. */
+  constructor({ bus, physics, lamps, layout, storage = null, tape = null }) {
     this.bus = bus;
     this.physics = physics;
     this.lamps = lamps;
     this.layout = layout;
     this.storage = storage;
+    this.taped = tape;
+    this.asBuilt = tape ? keep(physics, { leave: [layout], skip: ['layout', 'emit', 'beat', 'rand'] }) : null;
+    this.tape = null; // the game that is being written down
+    this.last = null; // the last one that was, see tape.js
+    this.busy = 0; // the game is at work: what is done to it meanwhile, it does to itself
+    // How many games this machine had begun before the one it plays now. It is all that a game knows of the games before it
+    // (with `gift`), so a rule that begins every game with another chapter counts from it, and it stands on the tape.
+    this.nth = 0;
+    this.begun = 0; // and how many it has begun for players: a game from a tape is not one of them
+    this.deaf = false; // a tape is being played: the player's hands are not heard
+    this.ran = 0; // seconds the table has run since the last picture
     this.display = new Display();
     this.t = 0;
     // extraBalls: how many one player can win in a game.  replay: the score that wins one, if any
@@ -97,7 +117,7 @@ export class Game {
     return list.filter((e) => e && Number.isFinite(e.score)).slice(0, 5);
   }
   qualifies(score) {
-    return score > 0 && (this.scores.length < 5 || score > this.scores[this.scores.length - 1].score);
+    return !this.deaf && score > 0 && (this.scores.length < 5 || score > this.scores[this.scores.length - 1].score);
   }
   addScore(name, score) {
     this.scores.push({ name: String(name || 'AAA').toUpperCase().slice(0, 3), score });
@@ -209,10 +229,13 @@ export class Game {
   }
 
   // ---- flow ---------------------------------------------------------------
-  start(players = 1) {
+  /** from: the head of a tape that is played again, or { seed } to give the game its dice. */
+  start(players = 1, from = null) {
     if (this.state.mode !== 'attract' && this.state.mode !== 'over') return;
     if (this.entry) return;
     for (const b of [...this.physics.balls]) this.physics.removeBall(b);
+    if (this.asBuilt) this.power(Math.max(1, Math.min(players, MAX_PLAYERS)), from);
+    else this.nth = this.begun++;
     const p = this.physics.plunger;
     Object.assign(p, { y: p.rest, vy: 0, pulling: false, pull: 0 }); // the machine may have been drawing it
     this.idle = 0;
@@ -238,26 +261,106 @@ export class Game {
     this.gift = false;
   }
 
+  /**
+   * The machine is switched off and on again, and a new tape is put in. Every part is as it was built, every plugin is set up
+   * anew and the dice are known, so the game that begins now is the same one wherever the tape is played from here.
+   * Only the clocks go on from where they are (origin), because the picture and the sound keep time by them.
+   */
+  power(players, from) {
+    const ph = this.physics;
+    const head = {
+      ...this.taped,
+      math: mathPrint(),
+      seed: from?.seed ?? Math.floor(ph.rand() * 4294967296),
+      origin: from?.origin ?? ph.steps,
+      players,
+      gift: !!(from?.gift ?? this.gift),
+      nth: from?.tape ? from.nth ?? 0 : this.begun++, // a tape made before games were counted is of a first game
+    };
+    this.cut('restart');
+    this.busy++;
+    this.bus.emit('power', { on: false });
+    this.asBuilt();
+    Object.assign(ph, { steps: head.origin, time: head.origin * ph.h, rand: seeded(head.seed) });
+    this.lamps.reset();
+    this.t = Math.floor(head.origin / ph.perBeat) / 60;
+    this.config = { balls: 3, extraBalls: 3, replay: 0, laneChange: true, ...(this.layout.game || {}) };
+    // and the game itself is as it is when the page opens: a plugin that looks around while it is set up sees nobody at
+    // the table and nothing of the game before, here as on a server that has never played
+    Object.assign(this, { players: [seat()], up: 0, timers: [], feeds: [], count: null, gone: 0, idle: 0, story: null });
+    this.state = this.freshState();
+    this.display.clear();
+    this.gift = head.gift;
+    this.nth = head.nth;
+    this.ran = 0;
+    head.plugins = this.bus.emit('power', { on: true, plugins: from?.plugins ?? null }).plugins;
+    this.busy--;
+    this.tape = new Tape(head);
+  }
+  /** The tape ends here: 'over', 'restart' (a new game was asked for) or 'quit'. → the game on it, which is also `last`. */
+  cut(end) {
+    if (!this.tape) return null;
+    const s = this.state;
+    this.keep();
+    this.last = this.tape.done(end, { score: s.score, scores: this.players.map((p) => p.score), steps: this.physics.steps, secs: Math.round((this.physics.steps - this.tape.game.origin) * this.physics.h) });
+    this.tape = null;
+    this.bus.emit('taped', { game: this.last });
+    return this.last;
+  }
+
+  // ---- what moves the game ------------------------------------------------
+  /** The table runs for dt seconds. */
+  step(dt) {
+    this.tape?.ran(dt);
+    this.ran += dt;
+    this.busy++;
+    try { this.physics.step(dt); } finally { this.busy--; }
+  }
+  /** A picture is about to be made: whatever moves by itself from one to the next, does. */
+  frame() {
+    const dt = this.ran;
+    this.ran = 0;
+    this.tape?.frame();
+    this.busy++;
+    try {
+      this.lamps.update(this.t);
+      this.bus.emit('frame', { dt, t: this.t });
+    } finally { this.busy--; }
+  }
+  /** Something a hand does. It goes on the tape, unless the game does it to itself; and while a tape is played, hands are not heard. */
+  hand(op, args, act) {
+    if (this.busy) return act();
+    if (this.deaf) return undefined;
+    this.tape?.input(this.physics.steps, op, args);
+    this.busy++;
+    try { return act(); } finally { this.busy--; }
+  }
+
   /** "New game" from the menu, whatever is going on. Initials that were being entered are kept as they stand. */
   restart(players = 1) {
-    if (this.entry) {
-      const { letters, score } = this.entry;
-      this.entry = null;
-      this.addScore(initials(letters), score);
-      for (const e of this.toEnter.splice(0)) if (this.qualifies(e.score)) this.addScore('AAA', e.score); // of the players still to come
-      this.bus.emit('entry:done', {});
-    }
+    this.endEntry();
     this.state.mode = 'attract';
     this.start(players);
+  }
+  /** Nobody enters initials any more: what stands there is taken. */
+  endEntry() {
+    if (!this.entry) return;
+    const { letters, score } = this.entry;
+    this.entry = null;
+    this.addScore(initials(letters), score);
+    for (const e of this.toEnter.splice(0)) if (this.qualifies(e.score)) this.addScore('AAA', e.score); // of the players still to come
+    this.bus.emit('entry:done', {});
   }
 
   /** The start button during a game: one more player joins, as long as everyone is on their first ball. */
   addPlayer() {
     if (this.players.length >= MAX_PLAYERS || this.state.ball !== 1 || !/ready|play|bonus/.test(this.state.mode)) return false;
-    this.players.push(seat());
-    this.display.show(this.players.length + ' PLAYERS', 1500, 4);
-    this.bus.emit('player:joined', { players: this.players.length });
-    return true;
+    return this.hand('player', [], () => {
+      this.players.push(seat());
+      this.display.show(this.players.length + ' PLAYERS', 1500, 4);
+      this.bus.emit('player:joined', { players: this.players.length });
+      return true;
+    }) || false;
   }
   announce() {
     this.display.show((this.players.length > 1 ? `PLAYER ${this.up + 1}  ` : '') + 'BALL ' + this.state.ball, 1600, 4); // over what is left of the bonus
@@ -288,6 +391,7 @@ export class Game {
     this.physics.flippersEnabled = true;
     const bonus = s.tilted ? 0 : s.bonus * s.bonusMult;
     this.bus.emit('ball:end', { bonus, mult: s.bonusMult });
+    this.tape?.mark(this.physics.steps, s.score);
     if (bonus) this.display.show('BONUS ' + bonus.toLocaleString() + (s.bonusMult > 1 ? ' (x' + s.bonusMult + ')' : ''), 3000, 3);
     this.count = { left: bonus, step: Math.ceil(bonus / 160) * 10, at: this.t + (bonus ? 0.6 : 1.2) };
   }
@@ -328,6 +432,7 @@ export class Game {
     this.story = null;
     this.keep();
     this.bus.emit('game:over', { score: this.state.score, scores: this.players.map((p) => p.score) });
+    this.cut('over');
     this.toEnter = this.players.map((p, i) => ({ player: i, score: p.score }));
     this.nextEntry();
   }
@@ -358,7 +463,7 @@ export class Game {
   }
   /** The last thing a machine does: it draws two digits, and if a score ends in them the next game has an extra ball. */
   match() {
-    const n = Math.floor(Math.random() * 10) * 10;
+    const n = Math.floor(this.physics.rand() * 10) * 10;
     const won = this.players.flatMap((p, i) => (p.score > 0 && p.score % 100 === n ? [i] : []));
     this.gift = won.length > 0;
     this.display.show('MATCH  ' + (n || '00'), 2600, 3);
@@ -404,22 +509,36 @@ export class Game {
 
   // ---- input --------------------------------------------------------------
   flipper(key, pressed) {
-    if (!pressed) { this.physics.setFlipper(key, false); return; } // always let go, whatever is going on
-    if (this.entry) { this.entryInput(key === 'left' ? -1 : 1); return; }
-    if (this.state.tilted) return;
-    this.physics.setFlipper(key, true);
-    if (this.state.mode === 'play' && this.config.laneChange) this.laneChange(key === 'left' ? -1 : 1);
+    this.hand('flipper', [key, pressed ? 1 : 0], () => {
+      if (!pressed) { this.physics.setFlipper(key, false); return; } // always let go, whatever is going on
+      if (this.entry) { this.entryInput(key === 'left' ? -1 : 1); return; }
+      if (this.state.tilted) return;
+      this.physics.setFlipper(key, true);
+      if (this.state.mode === 'play' && this.config.laneChange) this.laneChange(key === 'left' ? -1 : 1);
+    });
   }
   plunger(on) {
-    if (this.entry) {
-      if (on) this.entryInput(0); else this.physics.plungerPull(false);
-      return;
-    }
-    this.physics.plungerPull(on);
-    if (this.state.mode === 'play' && !this.state.tilted) this.physics.action(on); // no ball to launch: it is the action button
+    this.hand('plunger', [on ? 1 : 0], () => {
+      if (this.entry) {
+        if (on) this.entryInput(0); else this.physics.plungerPull(false);
+        return;
+      }
+      this.physics.plungerPull(on);
+      if (this.state.mode === 'play' && !this.state.tilted) this.physics.action(on); // no ball to launch: it is the action button
+    });
+  }
+  /** A hand has the pulled plunger: it is k of the way back, 0 to 1, and stays there. */
+  pull(k) {
+    this.hand('pull', [k], () => this.physics.plungerHold(k));
+  }
+  /** The plunger is put back without a shot: it was let go while the table stood still. */
+  ease() {
+    this.hand('ease', [], () => { const p = this.physics.plunger; Object.assign(p, { pulling: false, held: null, y: p.rest, pull: 0 }); });
   }
   nudge(dx, dy = 0) {
-    if (this.state.mode === 'play' || this.state.mode === 'ready') this.physics.nudge(dx, dy);
+    this.hand('nudge', [dx, dy], () => {
+      if (this.state.mode === 'play' || this.state.mode === 'ready') this.physics.nudge(dx, dy);
+    });
   }
   tilt() {
     if (this.state.tilted) return;

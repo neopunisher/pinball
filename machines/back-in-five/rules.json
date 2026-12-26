@@ -1,0 +1,477 @@
+{
+  "howTo": [
+    "The bell on the counter starts a minute.",
+    "Stairs and block lead over the watch.",
+    "Your echo hits it all again: it counts.",
+    "After five minutes it is Opening Time."
+  ],
+  "action": "switches on the doorstop, the magnet beside the left outlane",
+  "game": {
+    "balls": 3,
+    "extraBalls": 1,
+    "replay": 1000000,
+    "skill": {
+      "top1": 5000,
+      "top2": 20000,
+      "top3": 10000
+    }
+  },
+  "shots": {
+    "counter": {
+      "on": "kicker",
+      "id": "counter",
+      "lamp": "shotCounter",
+      "name": "THE COUNTER"
+    },
+    "stairs": {
+      "on": "ramp",
+      "id": "stairs",
+      "phase": "exit",
+      "lamp": "shotStairs",
+      "name": "BACK STAIRS"
+    },
+    "block": {
+      "on": "rollover",
+      "id": "block",
+      "lamp": "shotBlock",
+      "name": "ROUND THE BLOCK"
+    },
+    "sign": {
+      "on": "spinner",
+      "id": "sign",
+      "lamp": "spin",
+      "name": "THE SIGN IN THE DOOR"
+    },
+    "cat": {
+      "on": "bash",
+      "id": "cat",
+      "lamp": "shotCat",
+      "name": "MEANWHILE"
+    },
+    "keys": {
+      "on": "drop",
+      "lamp": "shotKeys",
+      "name": "SPARE KEYS"
+    },
+    "tags": {
+      "on": "standup",
+      "lamp": "shotTags",
+      "name": "PRICE TAGS"
+    },
+    "clocks": {
+      "on": "bumper",
+      "lamp": "shotClocks",
+      "name": "THREE CLOCKS"
+    },
+    "again": {
+      "on": "echo",
+      "phase": "start",
+      "lamp": "shotWatch",
+      "name": "THE WATCH"
+    },
+    "paradox": {
+      "on": "echo",
+      "phase": "meet",
+      "name": "PARADOX"
+    },
+    "lost": {
+      "on": "lock",
+      "phase": "keep",
+      "name": "LOST PROPERTY"
+    }
+  },
+  "story": {
+    "name": "The Same Five Minutes",
+    "description": "The bell on the counter starts a minute. Four keys, price tags or strokes of the cat light the next one. The back stairs and the way round the block come down the alley, over the pocket watch: while it is wound your last eight seconds happen again, three times, and what an echo hits counts as yours. After five minutes the shop opens, and all of you score at once.",
+    "start": "counter",
+    "qualify": {
+      "shot": [
+        "keys",
+        "tags",
+        "cat"
+      ],
+      "count": 4,
+      "say": "RING THE BELL ON THE COUNTER"
+    },
+    "chapters": [
+      {
+        "id": "gone",
+        "name": "NOBODY HOME",
+        "lamp": "ch1",
+        "image": "art/chapters/gone.svg",
+        "intro": [
+          "THE CARD SAYS BACK IN 5",
+          "TRY ROUND THE BACK"
+        ],
+        "time": 55,
+        "shotScore": 4000,
+        "award": 40000,
+        "goals": [
+          {
+            "shot": [
+              "block",
+              "stairs"
+            ],
+            "count": 4,
+            "say": "ROUND THE BLOCK OR UP THE STAIRS"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.62,
+            "color": "#9f8cff"
+          },
+          {
+            "room": {
+              "color": "#9f8cff",
+              "level": 0.55,
+              "haze": 0.3
+            }
+          },
+          {
+            "part": "clock",
+            "pose": "fast"
+          }
+        ],
+        "onEnd": [
+          {
+            "room": null
+          },
+          {
+            "gi": 1
+          }
+        ]
+      },
+      {
+        "id": "clocks",
+        "name": "THE CLOCKS DISAGREE",
+        "lamp": "ch2",
+        "image": "art/chapters/clocks.svg",
+        "intro": [
+          "THREE CLOCKS",
+          "AND THREE TIMES OF DAY"
+        ],
+        "time": 55,
+        "shotScore": 1500,
+        "award": 45000,
+        "goals": [
+          {
+            "shot": "clocks",
+            "count": 12,
+            "say": "STRIKE THE THREE CLOCKS"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.62,
+            "color": "#ffb861"
+          },
+          {
+            "room": {
+              "color": "#ffb861",
+              "level": 0.7,
+              "haze": 0.3
+            }
+          },
+          {
+            "part": "clock",
+            "pose": "fast"
+          }
+        ],
+        "every": {
+          "sec": 6,
+          "do": [
+            [
+              {
+                "sound": "cuckoo"
+              },
+              {
+                "flash": "top",
+                "dur": 0.5
+              }
+            ],
+            [
+              {
+                "flash": "mid",
+                "dur": 0.5
+              }
+            ]
+          ]
+        },
+        "onEnd": [
+          {
+            "room": null
+          },
+          {
+            "gi": 1
+          }
+        ]
+      },
+      {
+        "id": "keys",
+        "name": "THE SPARE KEYS",
+        "lamp": "ch3",
+        "image": "art/chapters/keys.svg",
+        "intro": [
+          "YOU TOOK THEM JUST NOW",
+          "THEY ARE BACK ON THE HOOKS"
+        ],
+        "time": 60,
+        "shotScore": 3000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": "keys",
+            "count": 3,
+            "say": "TAKE THE SPARE KEYS"
+          },
+          {
+            "shot": [
+              "counter",
+              "lost"
+            ],
+            "count": 1,
+            "say": "LEAVE THEM ON THE COUNTER"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.62,
+            "color": "#ffd98a"
+          },
+          {
+            "room": {
+              "color": "#ffd98a",
+              "level": 0.75,
+              "haze": 0.3
+            }
+          },
+          {
+            "sound": "keys"
+          }
+        ],
+        "onComplete": [
+          {
+            "extraBall": true
+          }
+        ],
+        "onEnd": [
+          {
+            "room": null
+          },
+          {
+            "gi": 1
+          }
+        ]
+      },
+      {
+        "id": "stopped",
+        "name": "THE STOPPED WATCH",
+        "lamp": "ch4",
+        "image": "art/chapters/stopped.svg",
+        "intro": [
+          "THE WATCH HAS RUN DOWN",
+          "A PRICE TAG WINDS IT"
+        ],
+        "time": 60,
+        "shotScore": 6000,
+        "award": 55000,
+        "ordered": true,
+        "goals": [
+          {
+            "shot": "tags",
+            "count": 1,
+            "say": "WIND IT: HIT A PRICE TAG"
+          },
+          {
+            "shot": [
+              "again",
+              "paradox"
+            ],
+            "count": 3,
+            "say": "STAIRS OR BLOCK: OVER THE WATCH"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.62,
+            "color": "#9fe8ff"
+          },
+          {
+            "room": {
+              "color": "#9fe8ff",
+              "level": 0.5,
+              "haze": 0.3
+            }
+          },
+          {
+            "part": "watch",
+            "on": false
+          }
+        ],
+        "onShot": {
+          "tags": [
+            {
+              "part": "watch",
+              "on": true
+            },
+            {
+              "sound": "wind"
+            }
+          ]
+        },
+        "onEnd": [
+          {
+            "part": "watch",
+            "on": true
+          },
+          {
+            "room": null
+          },
+          {
+            "gi": 1
+          }
+        ]
+      },
+      {
+        "id": "glass",
+        "name": "THE GLASS MINUTE",
+        "lamp": "ch5",
+        "image": "art/chapters/glass.svg",
+        "intro": [
+          "THE LAST MINUTE IS THIN",
+          "AS GLASS AND AS LIGHT"
+        ],
+        "time": 60,
+        "shotScore": 4000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": [
+              "cat",
+              "tags",
+              "keys",
+              "counter"
+            ],
+            "count": 6,
+            "say": "TIDY UP: KEYS, TAGS, CAT, COUNTER"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.62,
+            "color": "#ff9ad0"
+          },
+          {
+            "room": {
+              "color": "#ff9ad0",
+              "level": 0.6,
+              "haze": 0.3
+            }
+          },
+          {
+            "ball": {
+              "of": "glass",
+              "size": 0.8
+            },
+            "sec": 1
+          },
+          {
+            "ballSave": 4
+          }
+        ],
+        "onEnd": [
+          {
+            "room": null
+          },
+          {
+            "gi": 1
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "open",
+      "name": "OPENING TIME",
+      "lamp": "finale",
+      "image": "art/chapters/open.svg",
+      "intro": [
+        "HE IS BACK AND SO ARE YOU",
+        "ALL OF YOU SCORE AT ONCE"
+      ],
+      "time": 55,
+      "jackpot": {
+        "shots": [
+          "stairs",
+          "counter",
+          "block",
+          "cat",
+          "keys",
+          "tags"
+        ],
+        "value": 9000,
+        "step": 1000
+      },
+      "onStart": [
+        {
+          "part": "watch",
+          "on": true,
+          "echo": true
+        },
+        {
+          "part": "spring",
+          "on": true
+        },
+        {
+          "part": "clock",
+          "pose": "open"
+        },
+        {
+          "ballSave": 8
+        },
+        {
+          "quake": 0.5,
+          "sec": 1.5
+        },
+        {
+          "gi": 0.8,
+          "color": "#ffd98a"
+        },
+        {
+          "room": {
+            "color": "#ffd98a",
+            "level": 1,
+            "haze": 0.55,
+            "sweep": 0.14,
+            "lasers": {
+              "n": 16,
+              "form": "fan"
+            }
+          }
+        }
+      ],
+      "every": {
+        "sec": 2.6,
+        "do": [
+          {
+            "part": "watch",
+            "on": true,
+            "echo": true
+          }
+        ]
+      },
+      "onEnd": [
+        {
+          "part": "clock",
+          "pose": "rest"
+        },
+        {
+          "room": null
+        },
+        {
+          "gi": 1
+        }
+      ]
+    }
+  }
+}

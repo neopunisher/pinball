@@ -1,0 +1,308 @@
+{
+  "emblem": "star",
+  "palette": {
+    "bg1": "#2a0a12",
+    "bg2": "#080306",
+    "line": "#ff3b4a",
+    "accent": "#ff3b4a",
+    "accent2": "#35e6ff",
+    "text": "#fff1dc",
+    "ui": "#ff5a66"
+  },
+  "playfield": {
+    "art": "art/playfield.svg",
+    "font": "Impact, \"Arial Narrow\", \"Helvetica Neue\", sans-serif",
+    "glow": 0
+  },
+  "finishes": {
+    "wall": "brushed",
+    "cabinet": "leather",
+    "bumperCap": "plastic"
+  },
+  "materials": {
+    "wall": {
+      "color": "#4a1820",
+      "roughness": 0.45,
+      "metalness": 0.55
+    },
+    "rail": {
+      "color": "#e0b25a",
+      "roughness": 0.22,
+      "metalness": 1
+    },
+    "plastic": {
+      "color": "#f3e6cf",
+      "roughness": 0.3
+    },
+    "rubber": {
+      "color": "#15090c",
+      "roughness": 0.8
+    },
+    "post": {
+      "color": "#e0b25a",
+      "roughness": 0.28,
+      "metalness": 0.9
+    },
+    "bumperBody": {
+      "color": "#c8182e",
+      "roughness": 0.35,
+      "metalness": 0.3
+    },
+    "bumperCap": {
+      "color": "#fff3d0",
+      "roughness": 0.3,
+      "emissive": "#ffb040"
+    },
+    "bumperRing": {
+      "color": "#ffd98a"
+    },
+    "flipper": {
+      "color": "#f3e6cf",
+      "roughness": 0.32
+    },
+    "flipperRubber": {
+      "color": "#c8182e"
+    },
+    "sling": {
+      "color": "#b5142a",
+      "roughness": 0.7
+    },
+    "target": {
+      "color": "#fff1dc",
+      "roughness": 0.35,
+      "emissive": "#ff5a3a"
+    },
+    "dropTarget": {
+      "color": "#a3142a",
+      "roughness": 0.6
+    },
+    "cabinet": {
+      "color": "#3a0c14",
+      "roughness": 0.7
+    },
+    "ramp": {
+      "color": "#ffd9d0",
+      "roughness": 0.08,
+      "metalness": 0.2,
+      "opacity": 0.42
+    },
+    "ball": {
+      "color": "#c9ced6",
+      "roughness": 0.03,
+      "metalness": 1
+    },
+    "plunger": {
+      "color": "#e0b25a",
+      "roughness": 0.25,
+      "metalness": 1
+    }
+  },
+  "room": {
+    "kind": "hall",
+    "light": "#ff5a66",
+    "accent": "#35e6ff",
+    "level": 0.6,
+    "haze": 0.3
+  },
+  "lighting": {
+    "background": [
+      "#060205",
+      "#2a0a14"
+    ],
+    "exposure": 1.38,
+    "env": 0.85,
+    "ambient": {
+      "color": "#ffe0d8",
+      "intensity": 0.4
+    },
+    "key": {
+      "color": "#fff0e4",
+      "intensity": 0.9,
+      "pos": [
+        -20,
+        92,
+        36
+      ]
+    },
+    "lights": [
+      {
+        "color": "#ff4a5a",
+        "intensity": 80,
+        "pos": [
+          10,
+          40,
+          15
+        ],
+        "distance": 60
+      },
+      {
+        "color": "#35e6ff",
+        "intensity": 80,
+        "pos": [
+          40,
+          80,
+          16
+        ],
+        "distance": 62
+      }
+    ],
+    "bloom": {
+      "strength": 0.42,
+      "radius": 0.55,
+      "threshold": 1.62
+    }
+  },
+  "backbox": {
+    "title": "THE CREATURE IN ROW G",
+    "art": "art/backglass.svg",
+    "bg": "#080306",
+    "fg": "#ff5a66",
+    "font": "Impact, \"Arial Narrow\", sans-serif",
+    "frame": "#7a0f1c",
+    "display": {
+      "type": "dmd",
+      "color": "#ff5a48"
+    }
+  },
+  "sound": {
+    "style": "em",
+    "root": 52,
+    "scale": "minor",
+    "bright": 1,
+    "reverb": 0.4,
+    "bumperPitch": 0.9,
+    "music": {
+      "bpm": 134,
+      "beats": 4,
+      "echo": 0.75,
+      "band": {
+        "lead": [
+          "guitar",
+          1.1
+        ],
+        "second": [
+          "organ",
+          0.5
+        ],
+        "arp": [
+          "organ",
+          0.35
+        ],
+        "pad": [
+          "organ",
+          0.3
+        ],
+        "bass": "contrabass",
+        "drums": "drums"
+      },
+      "parts": {
+        "lobby": {
+          "chords": "i | i | VI | V7",
+          "bass": "1 . . 1 5 . . . | 1 . . 1 5 . . . | 1 . . 1 5 . . . | 1 . 1 . 5 . 3 .",
+          "pad": "x - - - . . x .",
+          "drums": {
+            "hat": "o . x . o . x .",
+            "kick": "x . . . . . . ."
+          },
+          "second": ". | . | . | . . . . 5 - #7 -"
+        },
+        "feature": {
+          "chords": "i | i | iv | iv | VI | V7 | i | V7",
+          "lead": "1 . 1 3 . 5 . 3 | 1 . 1 3 . 5 6 5 | 4 . 4 6 . 1' . 6 | 4 . 4 6 . 1' 2' 1'\n           | 6 . 1' 6 . 4 . 3 | 5 . #7 5 . 2 . #7, | 1 . 3 5 . 3 1 . | 5, . #7, 2 . 5 . .",
+          "bass": "1 . 1 . 5 . 1 3",
+          "arp": ". 5 . 3 . 5 . 3",
+          "drums": {
+            "kick": "x . . x . . x .",
+            "snare": ". . x . . . x .",
+            "hat": "x x x x x x x x"
+          }
+        },
+        "creep": {
+          "chords": "i | bII | i | bII | iv | V7 | i | V7",
+          "lead": "1' - - 7 b7 - 6 - | b6 - - - . . 4 - | 1' - - 7 b7 - 6 - | b6 - 4 - b2 - - -\n           | 4 - 6 - 1' - 6 - | 5 - #7 - 2' - 4' - | 3' - 1' - 5 - 3 - | 2 - - - #7, - . .",
+          "bass": "1 . . . 5 . . .",
+          "pad": "x - - - x - - -",
+          "arp": "1 3 5 8 5 3 1 3",
+          "band": {
+            "lead": [
+              "theremin",
+              1
+            ],
+            "arp": [
+              "vibes",
+              0.4
+            ]
+          },
+          "drums": {
+            "kick": "x . . . x . . .",
+            "ride": "x . o . x . o .",
+            "rim": ". . x . . . x ."
+          }
+        },
+        "reel": {
+          "chords": "i | i | VI | VI | iv | iv | V7 | V7",
+          "lead": "5 5 . 5 b6 . 5 . | 3 . . 1 . . 3 . | 6 6 . 6 b7 . 6 . | 4 . . 1' . . 6 .\n           | 4 4 . 4 5 . 6 . | 1' . 6 . 4 . 6 . | 5 . #7 . 2' . #7 . | 5 #7 2' 4' 2' #7 5 .",
+          "second": ". | 5' - - - 3' - - - | . | 6' - - - 4' - - - | . | 4' - - - 6' - - - | . | 2' - - - 5' - - -",
+          "bass": "1 1 . 1 1 . 5 3",
+          "arp": "1 5 8 5 1 5 8 5",
+          "band": {
+            "second": [
+              "theremin",
+              0.7
+            ]
+          },
+          "drums": {
+            "kick": "x . . x x . . .",
+            "snare": ". . x . . . x x",
+            "hat": "x x x x x x x x",
+            "tom": ". . . . . . . o"
+          }
+        },
+        "panic": {
+          "chords": "i | VII | VI | V7 | i | VII | VI V7 | i",
+          "lead": "1' 1' 5 1' 3' 3' 1' 5 | 7 7 5 7 2' 2' 7 5 | 6 6 4 6 1' 1' 6 4 | 5 5 #7 5 2' 2' #7 5\n           | 1' 5 3 5 1' 5 3 5 | 2' 7 5 7 2' 7 5 7 | 1' 6 4 6 2' #7 5 #7 | 1' . 1' . 1' - - .",
+          "second": "1 - - - 5 - - - | 7, - - - 5 - - - | 6, - - - 4 - - - | 5, - - - #7, - - -",
+          "bass": "1 1 1 1 5 5 1 1",
+          "arp": "1 3 5 8 5 3 5 8",
+          "pad": "x . x . x . x .",
+          "band": {
+            "second": [
+              "theremin",
+              0.6
+            ],
+            "lead": [
+              "guitar",
+              1.25
+            ]
+          },
+          "drums": {
+            "kick": "x . x . x . x .",
+            "snare": ". . X . . . X .",
+            "hat": "x x x x x x x x",
+            "tom": ". . . . . . o x"
+          }
+        },
+        "credits": {
+          "chords": "iv | V7 | i | i",
+          "lead": "4 . 6 4 . 1 . . | 5 . #7, 2 . 5 . . | 1 . 3 . 5 . 3 . | 1 - - - . . . .",
+          "bass": "1 . . . 5 . . . | 1 . . . 5 . . . | 1 . . . 5 . . . | 1 - - - . . . .",
+          "pad": "x - - - - - - -",
+          "drums": {
+            "hat": "o . . . o . . ."
+          }
+        }
+      },
+      "fill": {
+        "snare": ". . . . x x X X",
+        "tom": "o . o . . . . ."
+      },
+      "play": {
+        "wait": "lobby",
+        "play": "feature creep feature",
+        "chapter": "reel",
+        "multi": "panic",
+        "over": "credits"
+      }
+    }
+  }
+}

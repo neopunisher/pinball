@@ -1,0 +1,714 @@
+{
+  "howTo": [
+    "Ring the lit bell: a freedom begins.",
+    "Hits fill your voice. So does the soapbox.",
+    "Voice full? LAUNCH speaks out loud.",
+    "A shout breaks the Bureau’s black bars."
+  ],
+  "action": "lets the ball speak when its voice is full: a shout that hits whatever is near and breaks black bars",
+  "game": {
+    "balls": 3,
+    "extraBalls": 1,
+    "replay": 1000000,
+    "skill": {
+      "top1": 5000,
+      "top2": 20000,
+      "top3": 10000
+    }
+  },
+  "shots": {
+    "bell": {
+      "on": "bash",
+      "id": "bell",
+      "lamp": "shotBell",
+      "name": "RING THE BELL"
+    },
+    "box": {
+      "on": "shout",
+      "phase": "box",
+      "name": "THE SOAPBOX"
+    },
+    "break": {
+      "on": "shout",
+      "phase": "break",
+      "name": "BREAK A BAR"
+    },
+    "press": {
+      "on": "kicker",
+      "id": "press",
+      "lamp": "shotPress",
+      "name": "THE PRESS"
+    },
+    "deliver": {
+      "on": "ramp",
+      "id": "hall",
+      "phase": "exit",
+      "lamp": "shotRamp",
+      "name": "TOWN HALL"
+    },
+    "sign": {
+      "on": "spinner",
+      "id": "petition",
+      "lamp": "shotSign",
+      "name": "SIGN HERE"
+    },
+    "pen": {
+      "on": "rollover",
+      "kind": "inlane",
+      "name": "SIGN HERE"
+    },
+    "gather": {
+      "on": "lock",
+      "phase": "keep",
+      "name": "THE SQUARE"
+    },
+    "lantern": {
+      "on": "standup",
+      "lamp": "shotLantern",
+      "name": "LANTERNS"
+    },
+    "stamp": {
+      "on": "drop",
+      "lamp": "shotStamps",
+      "name": "STAMPS"
+    }
+  },
+  "story": {
+    "name": "Five Freedoms",
+    "description": "Three stamps, lanterns or signatures light the bell, and the bell begins one of the five freedoms. The Bureau of Hush lays black bars over whatever it needs: a ball wears one down, a shout breaks it at once. After all five the whole square is loud.",
+    "start": "bell",
+    "qualify": {
+      "shot": [
+        "stamp",
+        "lantern",
+        "pen"
+      ],
+      "count": 3,
+      "say": "THE BELL IS LIT"
+    },
+    "chapters": [
+      {
+        "id": "lanterns",
+        "name": "LANTERN NIGHT",
+        "lamp": "ch1",
+        "image": "art/chapters/lanterns.svg",
+        "intro": [
+          "FREEDOM OF RELIGION",
+          "ANY LANTERN IS YOURS"
+        ],
+        "time": 55,
+        "shotScore": 5000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": "lantern",
+            "count": 3,
+            "say": "LIGHT ANY LANTERN"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "barLantern",
+            "on": true
+          },
+          {
+            "gi": 0.6,
+            "color": "#ffd9a0"
+          },
+          {
+            "room": {
+              "color": "#ffb866",
+              "level": 0.75,
+              "haze": 0.3
+            }
+          },
+          {
+            "part": "muffle",
+            "pose": "angry",
+            "sec": 3
+          },
+          {
+            "part": "bollard",
+            "on": true
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "barBell",
+            "on": false
+          },
+          {
+            "part": "barWest",
+            "on": false
+          },
+          {
+            "part": "barPress",
+            "on": false
+          },
+          {
+            "part": "barLantern",
+            "on": false
+          },
+          {
+            "room": null
+          },
+          {
+            "gi": 1
+          },
+          {
+            "part": "muffle",
+            "pose": "rest"
+          }
+        ]
+      },
+      {
+        "id": "soapbox",
+        "name": "THE SOAPBOX",
+        "lamp": "ch2",
+        "image": "art/chapters/soapbox.svg",
+        "intro": [
+          "FREEDOM OF SPEECH",
+          "STEP UP AND SAY IT"
+        ],
+        "time": 55,
+        "shotScore": 4000,
+        "award": 45000,
+        "goals": [
+          {
+            "shot": "box",
+            "count": 2,
+            "say": "STEP ONTO THE SOAPBOX"
+          },
+          {
+            "shot": "break",
+            "count": 3,
+            "say": "BREAK THE BLACK BARS"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "barBell",
+            "on": true
+          },
+          {
+            "part": "barWest",
+            "on": true
+          },
+          {
+            "part": "barPress",
+            "on": true
+          },
+          {
+            "gi": 0.65,
+            "color": "#ffe2a6"
+          },
+          {
+            "room": {
+              "color": "#ffd76a",
+              "level": 0.9
+            }
+          },
+          {
+            "part": "muffle",
+            "pose": "angry",
+            "sec": 3
+          },
+          {
+            "part": "bollard",
+            "on": true
+          }
+        ],
+        "onShot": {
+          "box": [
+            {
+              "part": "box",
+              "on": true,
+              "shout": true
+            }
+          ]
+        },
+        "every": {
+          "sec": 8,
+          "do": [
+            [
+              {
+                "part": "barBell",
+                "on": true
+              }
+            ],
+            [
+              {
+                "part": "barWest",
+                "on": true
+              }
+            ],
+            [
+              {
+                "part": "barPress",
+                "on": true
+              }
+            ]
+          ]
+        },
+        "onEnd": [
+          {
+            "part": "barBell",
+            "on": false
+          },
+          {
+            "part": "barWest",
+            "on": false
+          },
+          {
+            "part": "barPress",
+            "on": false
+          },
+          {
+            "part": "barLantern",
+            "on": false
+          },
+          {
+            "room": null
+          },
+          {
+            "gi": 1
+          },
+          {
+            "part": "muffle",
+            "pose": "rest"
+          }
+        ]
+      },
+      {
+        "id": "extra",
+        "name": "EXTRA! EXTRA!",
+        "lamp": "ch3",
+        "image": "art/chapters/extra.svg",
+        "intro": [
+          "FREEDOM OF THE PRESS",
+          "LOAD IT AND PRINT"
+        ],
+        "time": 65,
+        "ordered": true,
+        "shotScore": 4000,
+        "award": 55000,
+        "goals": [
+          {
+            "shot": "press",
+            "count": 1,
+            "say": "LOAD THE PRESS"
+          },
+          {
+            "shot": [
+              "deliver",
+              "bell",
+              "lantern",
+              "stamp",
+              "gather"
+            ],
+            "count": 5,
+            "say": "SPREAD THE NEWS"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.6,
+            "color": "#fff0d8"
+          },
+          {
+            "room": {
+              "color": "#ff9a6a",
+              "level": 0.8
+            }
+          },
+          {
+            "part": "muffle",
+            "pose": "angry",
+            "sec": 3
+          },
+          {
+            "part": "bollard",
+            "on": true
+          }
+        ],
+        "onShot": {
+          "press": [
+            {
+              "multiball": 2
+            },
+            {
+              "say": "EXTRA! EXTRA!  COPIES FOR ALL"
+            },
+            {
+              "flash": "mid",
+              "dur": 0.6
+            },
+            {
+              "part": "barBell",
+              "on": true
+            },
+            {
+              "part": "barLantern",
+              "on": true
+            }
+          ]
+        },
+        "onEnd": [
+          {
+            "part": "barBell",
+            "on": false
+          },
+          {
+            "part": "barWest",
+            "on": false
+          },
+          {
+            "part": "barPress",
+            "on": false
+          },
+          {
+            "part": "barLantern",
+            "on": false
+          },
+          {
+            "room": null
+          },
+          {
+            "gi": 1
+          },
+          {
+            "part": "muffle",
+            "pose": "rest"
+          }
+        ]
+      },
+      {
+        "id": "gathering",
+        "name": "THE GATHERING",
+        "lamp": "ch4",
+        "image": "art/chapters/gathering.svg",
+        "intro": [
+          "PEACEABLY TO ASSEMBLE",
+          "MEET IN THE SQUARE"
+        ],
+        "time": 70,
+        "shotScore": 8000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": "gather",
+            "count": 2,
+            "say": "ROUND THE STREET TO THE SQUARE"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "crowd",
+            "on": true
+          },
+          {
+            "part": "barWest",
+            "on": true
+          },
+          {
+            "gi": 0.6,
+            "color": "#bfe0ff"
+          },
+          {
+            "room": {
+              "color": "#8fd0ff",
+              "level": 0.8
+            }
+          },
+          {
+            "part": "muffle",
+            "pose": "angry",
+            "sec": 3
+          },
+          {
+            "part": "bollard",
+            "on": true
+          }
+        ],
+        "onComplete": [
+          {
+            "part": "crowd",
+            "on": false,
+            "release": true
+          },
+          {
+            "part": "box",
+            "on": true,
+            "voice": 1
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "crowd",
+            "on": false,
+            "release": true
+          },
+          {
+            "part": "barBell",
+            "on": false
+          },
+          {
+            "part": "barWest",
+            "on": false
+          },
+          {
+            "part": "barPress",
+            "on": false
+          },
+          {
+            "part": "barLantern",
+            "on": false
+          },
+          {
+            "room": null
+          },
+          {
+            "gi": 1
+          },
+          {
+            "part": "muffle",
+            "pose": "rest"
+          }
+        ]
+      },
+      {
+        "id": "petition",
+        "name": "THE LONG PETITION",
+        "lamp": "ch5",
+        "image": "art/chapters/petition.svg",
+        "intro": [
+          "THE RIGHT TO PETITION",
+          "SIGN IT THEN DELIVER"
+        ],
+        "time": 75,
+        "ordered": true,
+        "shotScore": 1500,
+        "award": 90000,
+        "goals": [
+          {
+            "shot": [
+              "sign",
+              "pen"
+            ],
+            "count": 8,
+            "say": "COLLECT SIGNATURES"
+          },
+          {
+            "shot": "deliver",
+            "count": 1,
+            "say": "UP THE STAIRS OF TOWN HALL"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "barWest",
+            "on": true
+          },
+          {
+            "gi": 0.6,
+            "color": "#e9d2ff"
+          },
+          {
+            "room": {
+              "color": "#c58bff",
+              "level": 0.8
+            }
+          },
+          {
+            "part": "muffle",
+            "pose": "angry",
+            "sec": 3
+          },
+          {
+            "part": "bollard",
+            "on": true
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "barBell",
+            "on": false
+          },
+          {
+            "part": "barWest",
+            "on": false
+          },
+          {
+            "part": "barPress",
+            "on": false
+          },
+          {
+            "part": "barLantern",
+            "on": false
+          },
+          {
+            "room": null
+          },
+          {
+            "gi": 1
+          },
+          {
+            "part": "muffle",
+            "pose": "rest"
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "loud",
+      "name": "LIBERTY OUT LOUD",
+      "lamp": "finale",
+      "image": "art/chapters/loud.svg",
+      "intro": [
+        "THE WHOLE SQUARE IS LOUD",
+        "LIT SHOTS ARE JACKPOTS"
+      ],
+      "time": 60,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "bell",
+          "press",
+          "deliver",
+          "lantern",
+          "stamp"
+        ],
+        "value": 8000,
+        "step": 500
+      },
+      "onStart": [
+        {
+          "part": "barBell",
+          "on": true
+        },
+        {
+          "part": "barWest",
+          "on": true
+        },
+        {
+          "part": "barPress",
+          "on": true
+        },
+        {
+          "part": "barLantern",
+          "on": true
+        },
+        {
+          "part": "box",
+          "on": true,
+          "voice": 1
+        },
+        {
+          "ballSave": 8
+        },
+        {
+          "sound": "toll"
+        },
+        {
+          "quake": 0.5,
+          "sec": 1.5
+        },
+        {
+          "gi": 0.8,
+          "color": "#ffe2a6"
+        },
+        {
+          "room": {
+            "color": "#ffd76a",
+            "level": 1.1,
+            "haze": 0.5,
+            "sweep": 0.2,
+            "lasers": {
+              "n": 14,
+              "form": "fan"
+            }
+          }
+        },
+        {
+          "part": "muffle",
+          "pose": "angry"
+        }
+      ],
+      "every": {
+        "sec": 6,
+        "do": [
+          [
+            {
+              "part": "box",
+              "on": true,
+              "voice": 1
+            },
+            {
+              "sound": "toll"
+            }
+          ],
+          [
+            {
+              "part": "barBell",
+              "on": true
+            },
+            {
+              "part": "barPress",
+              "on": true
+            }
+          ],
+          [
+            {
+              "part": "box",
+              "on": true,
+              "voice": 1
+            },
+            {
+              "flash": "all",
+              "dur": 0.4
+            }
+          ],
+          [
+            {
+              "part": "barWest",
+              "on": true
+            },
+            {
+              "part": "barLantern",
+              "on": true
+            }
+          ]
+        ]
+      },
+      "onEnd": [
+        {
+          "part": "barBell",
+          "on": false
+        },
+        {
+          "part": "barWest",
+          "on": false
+        },
+        {
+          "part": "barPress",
+          "on": false
+        },
+        {
+          "part": "barLantern",
+          "on": false
+        },
+        {
+          "room": null
+        },
+        {
+          "gi": 1
+        },
+        {
+          "part": "muffle",
+          "pose": "beaten",
+          "sec": 8
+        }
+      ]
+    }
+  }
+}

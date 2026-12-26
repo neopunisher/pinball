@@ -22,7 +22,7 @@ export default {
     let leg = 0;
     let rest = 0; // s until it takes another ball
     let snore = 2;
-    let spot = 0;
+    let spot = api.game.nth % 4; // where it hides first: another place in every game (this is set up anew before each)
     let still = 0;
     let turning = 0;
     let side = 1;
@@ -93,7 +93,7 @@ export default {
         go(l, x, y, 20);
         if (l.on && since > 7) { l.on = false; since = 0; }
         if (l.on || l.k > 0 || since < 0.8) return;
-        spot = (spot + 1 + Math.floor(Math.random() * 3)) % 4;
+        spot = (spot + 1 + Math.floor(api.rand() * 3)) % 4;
         const [u, v] = HIDING[+spot];
         if (b && Math.hypot(b.x - u, b.y - v) < 9) return; // never right under the ball: that would throw it
         l.px = u; l.py = v; l.goal = [u, v];
@@ -136,7 +136,7 @@ export default {
         rest = 1.4;
         api.audio.play('boing');
         const b = e.ball;
-        b.vy = Math.max(b.vy, 110 + 60 * Math.random()); // it is on your side: it throws them back up
+        b.vy = Math.max(b.vy, 110 + 60 * api.rand()); // it is on your side: it throws them back up
         fluff(e.x, e.y, 8);
       }
     });
@@ -202,11 +202,11 @@ export default {
     const fluff = (x, y, n) => {
       for (let i = 0; i < n; i++) {
         const f = flying[+(next++ % FEATHERS)];
-        const a = Math.random() * 6.28;
-        const v = 6 + 16 * Math.random();
+        const a = api.rand() * 6.28;
+        const v = 6 + 16 * api.rand();
         f.x = x; f.y = y; f.z = 2; f.a = a;
-        f.u = v * Math.cos(a); f.v = v * Math.sin(a); f.w = 14 + 12 * Math.random();
-        f.life = 4 + 2 * Math.random();
+        f.u = v * Math.cos(a); f.v = v * Math.sin(a); f.w = 14 + 12 * api.rand();
+        f.life = 4 + 2 * api.rand();
       }
     };
     const one = new T.Object3D();
@@ -249,7 +249,7 @@ export default {
           api.fx.popup(l.px + 4, l.py + 5, 'Z', { color: '#c9b8ff', size: 2.6, dur: 1.8 });
         }
       }
-      if (dream === 'fight' && Math.random() < dt * 5) fluff(4 + 44 * Math.random(), 45 + 45 * Math.random(), 1);
+      if (dream === 'fight' && api.rand() < dt * 5) fluff(4 + 44 * api.rand(), 45 + 45 * api.rand(), 1);
       glow += ((dream && dream !== 'fight' ? 0.05 : 1) - glow) * Math.min(1, dt * 3);
       glass.emissiveIntensity = glow;
       float(dt);

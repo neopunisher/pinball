@@ -1,0 +1,19 @@
+{
+  "tiltDeg": 7.4,
+  "bumper": {
+    "kick": 185
+  },
+  "sling": {
+    "kick": 215
+  },
+  "veils": {
+    "start": "a",
+    "wait": 0.5,
+    "spread": 320,
+    "button": true,
+    "colors": [
+      "#ff3b4a",
+      "#35e6ff"
+    ]
+  }
+}

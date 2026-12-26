@@ -1,0 +1,397 @@
+{
+  "howTo": [
+    "LAUNCH swaps the lens: house or picture.",
+    "Red: ropes guard the drains, balcony shut.",
+    "Cyan: the bog bubbles, the balcony is open.",
+    "Three tickets load a reel in the projector."
+  ],
+  "action": "swaps the lens: red for the picture house, cyan for the picture",
+  "game": {
+    "balls": 3,
+    "extraBalls": 1,
+    "replay": 550000,
+    "skill": {
+      "top1": 5000,
+      "top2": 15000,
+      "top3": 10000
+    }
+  },
+  "shots": {
+    "booth": {
+      "on": "kicker",
+      "id": "booth",
+      "lamp": "shotBooth",
+      "name": "PROJECTOR"
+    },
+    "seats": {
+      "on": "drop",
+      "lamp": "shotSeats",
+      "name": "ROW G"
+    },
+    "aisle": {
+      "on": "spinner",
+      "id": "turnstile",
+      "lamp": "shotAisle",
+      "name": "THE AISLE"
+    },
+    "balcony": {
+      "on": "ramp",
+      "id": "balcony",
+      "phase": "exit",
+      "lamp": "shotBalcony",
+      "name": "BALCONY"
+    },
+    "door": {
+      "on": "popup",
+      "id": "door",
+      "phase": "hit",
+      "lamp": "shotDoor",
+      "name": "STAFF DOOR"
+    },
+    "closet": {
+      "on": "lock",
+      "phase": "keep",
+      "lamp": "shotCloset",
+      "name": "CLOSET"
+    },
+    "bog1": {
+      "on": "veil",
+      "id": "bub1",
+      "phase": "hit",
+      "lamp": "shotBog",
+      "name": "THE BOG"
+    },
+    "bog2": {
+      "on": "veil",
+      "id": "bub2",
+      "phase": "hit",
+      "lamp": "shotBog",
+      "name": "THE BOG"
+    },
+    "bog3": {
+      "on": "veil",
+      "id": "bub3",
+      "phase": "hit",
+      "lamp": "shotBog",
+      "name": "THE BOG"
+    },
+    "ghost": {
+      "on": "phantom",
+      "id": "snorgle",
+      "lamp": "shotGhost",
+      "name": "ON SCREEN"
+    },
+    "lump": {
+      "on": "lurker",
+      "id": "lump",
+      "phase": "touch",
+      "lamp": "shotLump",
+      "name": "THE LUMP"
+    },
+    "red": {
+      "on": "lens",
+      "phase": "a",
+      "lamp": "lensRed",
+      "name": "RED LENS"
+    },
+    "cyan": {
+      "on": "lens",
+      "phase": "b",
+      "lamp": "lensCyan",
+      "name": "CYAN LENS"
+    }
+  },
+  "story": {
+    "name": "The Midnight Show",
+    "description": "Seats, 3-D targets, bog bubbles and the staff door tear tickets: three of them load a reel, and the projector runs it. Some reels play in the house and some in the picture. After five of them the Snorgle is loose for good.",
+    "start": "booth",
+    "qualify": {
+      "shot": [
+        "seats",
+        "door",
+        "red",
+        "cyan",
+        "bog1",
+        "bog2",
+        "bog3",
+        "balcony"
+      ],
+      "count": 3,
+      "say": "REEL LOADED  SHOOT THE PROJECTOR"
+    },
+    "chapters": [
+      {
+        "id": "usher",
+        "name": "PLEASE BE SEATED",
+        "lamp": "ch1",
+        "image": "art/chapters/usher.svg",
+        "intro": [
+          "WENDELL THE USHER SAYS",
+          "ROW G AND NO RUNNING"
+        ],
+        "time": 50,
+        "shotScore": 4000,
+        "award": 40000,
+        "onStart": [
+          {
+            "part": "rope",
+            "on": true
+          }
+        ],
+        "goals": [
+          {
+            "shot": "seats",
+            "count": 3,
+            "say": "TAKE THREE SEATS IN ROW G"
+          }
+        ],
+        "onComplete": [
+          {
+            "part": "kickL",
+            "on": true
+          },
+          {
+            "say": "WENDELL LIGHTS THE KICKBACK"
+          }
+        ]
+      },
+      {
+        "id": "bog",
+        "name": "REEL TWO: THE BOG",
+        "lamp": "ch2",
+        "image": "art/chapters/bog.svg",
+        "intro": [
+          "SWAMP SEVEN BUBBLES",
+          "IN GLORIOUS CYAN"
+        ],
+        "time": 55,
+        "shotScore": 3000,
+        "award": 50000,
+        "onStart": [
+          {
+            "part": "bub1",
+            "on": true
+          },
+          {
+            "smoke": 0.4,
+            "at": [
+              20.5,
+              79
+            ],
+            "color": "#9ff7ff",
+            "sec": 3
+          }
+        ],
+        "goals": [
+          {
+            "shot": [
+              "bog1",
+              "bog2",
+              "bog3"
+            ],
+            "count": 6,
+            "say": "POP SIX BOG BUBBLES"
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "rope",
+            "on": true
+          }
+        ]
+      },
+      {
+        "id": "lump",
+        "name": "UNDER ROW G",
+        "lamp": "ch3",
+        "image": "art/chapters/lump.svg",
+        "intro": [
+          "SOMETHING IS UNDER",
+          "THE SEATS IN ROW G"
+        ],
+        "time": 55,
+        "shotScore": 5000,
+        "award": 50000,
+        "onStart": [
+          {
+            "part": "rope",
+            "on": true
+          },
+          {
+            "quake": 0.4,
+            "sec": 1
+          }
+        ],
+        "goals": [
+          {
+            "shot": "lump",
+            "count": 3,
+            "say": "ROLL OVER THE LUMP"
+          }
+        ]
+      },
+      {
+        "id": "slip",
+        "name": "THE PROJECTOR SLIPS",
+        "lamp": "ch4",
+        "image": "art/chapters/slip.svg",
+        "intro": [
+          "THE LENS WILL NOT",
+          "HOLD STILL"
+        ],
+        "time": 60,
+        "shotScore": 4000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": [
+              "red",
+              "seats",
+              "lump"
+            ],
+            "count": 3,
+            "say": "THREE THINGS IN THE HOUSE"
+          },
+          {
+            "shot": [
+              "cyan",
+              "bog1",
+              "bog2",
+              "bog3",
+              "ghost"
+            ],
+            "count": 3,
+            "say": "THREE THINGS IN THE PICTURE"
+          }
+        ],
+        "every": {
+          "sec": 5,
+          "do": [
+            [
+              {
+                "part": "bub1",
+                "on": true
+              }
+            ],
+            [
+              {
+                "part": "rope",
+                "on": true
+              }
+            ]
+          ]
+        },
+        "onEnd": [
+          {
+            "part": "rope",
+            "on": true
+          }
+        ]
+      },
+      {
+        "id": "chase",
+        "name": "BACK IN THE PICTURE",
+        "lamp": "ch5",
+        "image": "art/chapters/chase.svg",
+        "intro": [
+          "SHOO IT UP THE BALCONY",
+          "AND BACK ON THE SCREEN"
+        ],
+        "time": 75,
+        "shotScore": 6000,
+        "award": 70000,
+        "ordered": true,
+        "onStart": [
+          {
+            "part": "bub1",
+            "on": true
+          }
+        ],
+        "goals": [
+          {
+            "shot": "balcony",
+            "count": 1,
+            "say": "UP THE BALCONY STAIRS"
+          },
+          {
+            "shot": "ghost",
+            "count": 2,
+            "say": "HIT IT ON THE SCREEN"
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "rope",
+            "on": true
+          }
+        ],
+        "onComplete": [
+          {
+            "extraBall": true
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "theend",
+      "name": "THE END?",
+      "lamp": "finale",
+      "image": "art/chapters/theend.svg",
+      "intro": [
+        "IT IS LOOSE IN THE HOUSE",
+        "LIT SHOTS ARE JACKPOTS"
+      ],
+      "time": 60,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "booth",
+          "seats",
+          "aisle",
+          "balcony",
+          "door"
+        ],
+        "value": 8000,
+        "step": 500
+      },
+      "onStart": [
+        {
+          "quake": 0.6,
+          "sec": 1.5
+        },
+        {
+          "smoke": 0.5,
+          "at": [
+            26,
+            86
+          ],
+          "color": "#ffd0d4",
+          "sec": 4
+        }
+      ],
+      "every": {
+        "sec": 6,
+        "do": [
+          [
+            {
+              "part": "bub1",
+              "on": true
+            }
+          ],
+          [
+            {
+              "part": "rope",
+              "on": true
+            }
+          ]
+        ]
+      },
+      "onEnd": [
+        {
+          "part": "rope",
+          "on": true
+        }
+      ]
+    }
+  }
+}

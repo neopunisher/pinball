@@ -1,0 +1,9 @@
+{
+  "tiltDeg": 7,
+  "bumper": {
+    "kick": 180
+  },
+  "sling": {
+    "kick": 210
+  }
+}

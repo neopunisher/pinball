@@ -82,7 +82,7 @@ export default {
     api.on('well', (e) => {
       if (e.phase !== 'go') return;
       const b = e.ball;
-      const a = Math.atan2(sun.y - b.y, sun.x - b.x) + (Math.random() - 0.5) * 0.4;
+      const a = Math.atan2(sun.y - b.y, sun.x - b.x) + (api.rand() - 0.5) * 0.4;
       send(b, a, THROW);
       api.fx.burst(b.x, b.y, { color: glow.get(e.id), count: 10, speed: 50 });
     });

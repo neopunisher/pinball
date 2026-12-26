@@ -6,13 +6,13 @@ export default {
   description: 'House lights flicker now and then, the ghost shrieks when hit, and a pipe organ plays the stings.',
   settings: [{ key: 'flicker', label: 'Flicker every (s)', type: 'range', min: 4, max: 40, step: 1, default: 14 }],
   setup(api) {
-    let next = 8;
+    let next = api.game.t + 8; // the first one, eight seconds into a game: this is set up anew before every game, and the clock runs on
     const own = () => api.own(() => ({ hits: 0 })); // every player angers their own ghost
     // a chapter brings its own light, also one that begins in the middle of a flicker
     const house = (level) => { if (!api.game.story) api.lights.gi(level); };
     api.onFrame(({ t }) => {
       if (t < next || api.state.mode !== 'play' || api.game.story) return;
-      next = t + api.settings.flicker * (0.6 + Math.random() * 0.8);
+      next = t + api.settings.flicker * (0.6 + api.rand() * 0.8);
       house(0.15);
       api.lights.flash('top', 0.25);
       api.after(0.12, () => house(0.8));

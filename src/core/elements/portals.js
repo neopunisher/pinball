@@ -35,7 +35,7 @@ export default {
         const wide = side ? 0 : c.r - RIM - 0.6;
         for (let s = -wide; s <= wide; s += 0.5) {
           const [px, py] = [c.x + ahead * nx - s * ny, c.y + ahead * ny + s * nx];
-          const k = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
+          const k = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax) * (bx - ax) + (by - ay) * (by - ay) || 1)));
           if (Math.hypot(px - ax - k * (bx - ax), py - ay - k * (by - ay)) < L.ballRadius - 0.01) return [...err, `the wall "${w.id || i}" stands in its opening: keep it 0.6 cm behind`];
         }
       }

@@ -3,11 +3,11 @@
 // drop targets, spinner, plunger, lamps) onto them. Where the camera stands is in cameras.js.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Cameras } from './cameras.js';
+import { Draw, Glow, Screen } from './glow.js';
+import { Pace, TIERS, detect, ladder, samples } from './quality.js';
+import { described, host } from './host.js';
 import { Fx } from './fx.js';
 import { Smoke } from './smoke.js';
 import { Balls } from './ball.js';
@@ -16,7 +16,7 @@ import { HARDWARE, assemble, place, relief } from './detail.js';
 import { whenLost } from './lost.js';
 import { Scoreboard, forgetPaint } from './scoreboard.js';
 import { PARTS } from './parts/index.js';
-import { buildBackbox, buildWorld } from './parts/cabinet.js';
+import { buildBackbox, buildWorld, glassAt } from './parts/cabinet.js';
 import { RENDER } from './elements/index.js';
 import { roomFor } from './room.js';
 
@@ -30,20 +30,20 @@ const ROOM = 0.015; // how bright the room around the machine may be
 const CEILING = 0.8; // the light overhead that the ball mirrors
 const FLASH = 1.4; // how much light flash() adds
 const CLOSE = new Set(['ball', 'follow', 'chase', 'drain']); // cameras that show the ball large
-const SLOW = 1 / 45; // seconds a picture may take before the resolution goes down
-const FINE = [2, 1.5, 1]; // the resolutions it goes through
+const DRAFT = 30; // the layer of what a picture of the half-built table shows: see draft()
 
 export class View extends Cameras {
-  constructor(el, { game, physics, lamps, layout, bus }) {
+  /** tier: 'high', 'mid' or 'low' (see quality.js) for a player who has chosen; else the device says which it is. */
+  constructor(el, { game, physics, lamps, layout, bus, tier = null }) {
     super({ game, physics, layout });
     this.el = el;
     this.lamps = lamps;
     this.bus = bus;
     this.skin = null;
-    const phone = matchMedia('(pointer: coarse)').matches;
-    this.quality = { shadows: true, bloom: true, reflections: true, glass: true, smooth: !phone, pbr: true, texRes: phone ? 512 : 1024, dpr: Math.min(window.devicePixelRatio || 1, 2) };
-    this.pacing = { dpr: this.quality.dpr, n: 0, slow: 0, sum: 0, tried: null }; // see pace()
+    this.quality = { shadows: true, bloom: true, reflections: true, glass: true, pbr: true };
     this.drawn = 0; // when the last picture was drawn
+    this.pictures = 0; // how many there have been
+    this.drafts = 0; // and how many of the table while it was built: see draft()
     this.ballMeshes = new Map();
     this._w = new THREE.Vector3();
     this._q = new THREE.Quaternion();
@@ -63,6 +63,9 @@ export class View extends Cameras {
     r.toneMapping = THREE.NeutralToneMapping; // colours stay what the skin says they are
     r.shadowMap.enabled = true;
     el.appendChild(r.domElement);
+    r.info.autoReset = false; // what a picture costs is counted over all its passes: see render()
+    this.host = host(r.getContext());
+    this.device = detect(this.host);
 
     this.scene = new THREE.Scene();
     const surroundings = () => { // the light of a bright room, that every surface mirrors a little
@@ -81,11 +84,8 @@ export class View extends Cameras {
       this.warm();
       this.update(0);
     });
-    // live mirror reflections for the chrome ball: a cube camera that follows the main ball
-    this.cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-    this.cubeCam = new THREE.CubeCamera(0.5, 400, this.cubeRT);
-    this.scene.add(this.cubeCam);
-    this.side = 0; // the side of it to draw next
+    this.side = 0; // the side of the ball's mirror to draw next
+    this.setTier(tier);
     this.anisotropy = r.capabilities.getMaxAnisotropy();
     this.stocks = new Map(); // materials that parts share: see stock(), still(), fasten()
     this.stills = new Map();
@@ -111,10 +111,76 @@ export class View extends Cameras {
     bus.on('*', (e) => this.onEvent(e), 'view');
   }
 
+  // ---- how much this device is asked to draw -----------------------------------
+  /**
+   * 'high', 'mid' or 'low', or nothing for what the device is by itself. It takes effect with the next setSkin(); what the
+   * player has set in the menu (smooth edges, texture detail, resolution) is put over it by whoever knows about that.
+   */
+  setTier(name = null) {
+    const t = (this.tier = TIERS[name] || TIERS[this.device]);
+    this.chosen = TIERS[name] ? name : null;
+    Object.assign(this.quality, { smooth: t.smooth, texRes: t.texRes });
+    // live mirror reflections for the chrome ball: a cube camera that follows the main ball
+    if (this.cubeRT?.width !== t.mirror) {
+      const old = this.cubeRT;
+      if (old) { this.scene.remove(this.cubeCam); this.gone.push(() => old.dispose()); }
+      this.cubeRT = new THREE.WebGLCubeRenderTarget(t.mirror, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+      this.cubeCam = new THREE.CubeCamera(0.5, 400, this.cubeRT);
+      this.cubeCam.children.forEach((c) => c.layers.enable(1));
+      this.scene.add(this.cubeCam);
+      this.mirrored = null;
+    }
+    const round = this._bg; // the balls are made as finely as the tier says
+    this._bg = null;
+    if (round) {
+      for (const b of this.ballMeshes.values()) if (b.geometry === round) b.geometry = this.ballGeo();
+      round.dispose();
+    }
+    this.govern();
+  }
+  /**
+   * Leave the resolution to the game: it begins as fine as the tier allows, and gets coarser if the pictures come too late.
+   * at: the step where it ended the last time, on a device that has been here before.
+   */
+  govern(at = 0) {
+    const most = Math.min(window.devicePixelRatio || 1, this.tier.dpr);
+    this.steps = ladder(most, (window.devicePixelRatio || 1) >= 2 ? 0.75 : 1);
+    this.pacing = new Pace(this.steps.length, at);
+    this.step(this.pacing.at, false);
+  }
+  /** What this device is and what it is asked to draw just now, for the site's counts of how well it keeps up (see meter.js). */
+  about() {
+    // own: the player has picked the detail or the resolution. held: a coarser picture was no help, so it is slow for another reason
+    return { tier: this.tier.name, own: !!this.chosen || !this.pacing, dpr: this.quality.dpr, held: !!this.pacing?.done, ...described(this.host, this.renderer.domElement) };
+  }
+  /** Take a step of the ladder. */
+  step(i, tell = true) {
+    const s = this.steps[i];
+    this.quality.dpr = s.dpr;
+    this.lean = s.lean;
+    if (!tell) return;
+    this.resize();
+    this.bus.emit('pace', { step: i, steps: this.steps.length, ...s });
+  }
+
   // ---- skin / table build ---------------------------------------------------
+  /** Dress the table in a skin: everything is built anew. */
   setSkin(skin) {
+    for (const steps = this.skinSteps(skin); !steps.next().done;);
+  }
+  /**
+   * The same, one kind of part at a time. After each it says how far the table is, up to 1 when all of it stands, and
+   * whoever asked may show what there is so far with draft(). shown: they will, so the pieces that become one shape only
+   * at the very end (see finish()) are put up for the time being.
+   */
+  *skinSteps(skin, shown = false) {
+    const mine = (this.latest = {}); // if another build begins while this one is between two steps, this one gives up
     this.skin = skin;
+    // written anew from its numbers: a text of the machine's own could make the page load something, even one that CSS takes for a colour
+    document.documentElement.style.setProperty('--ui', `#${new THREE.Color(skin.palette.ui || skin.palette.accent).getHexString()}`);
     this.pbrOn = this.quality.pbr !== false && skin.render?.pbr !== false;
+    this.coated = this.pbrOn && this.tier.coat > 0; // clear lacquer over the plastics
+    this.lacquered = this.pbrOn && this.tier.coat > 1; // and over the playfield's paint
     if (this.texRes !== this.quality.texRes) forgetTextures(); // made for another texture detail
     this.texRes = this.quality.texRes;
     const balls = this._faces || (this._bm ? [this._bm] : []);
@@ -130,15 +196,21 @@ export class View extends Cameras {
     this.renderer.domElement.style.imageRendering = this.pixelScale < 1 ? 'pixelated' : 'auto';
     this.buildBackground(lt.background);
     this.buildLights(lt);
-    this.buildTable();
+    for (const far of this.tableSteps(shown)) {
+      yield far;
+      if (this.latest !== mine) return;
+    }
     buildWorld(this);
     buildBackbox(this);
     this.room = roomFor(this); // a real one around the machine, if the skin has one
     this.world.traverse((o) => { if (o.material?.map === this.bbTex) this.screen = o; });
     this.buildComposer();
     this.resize();
-    // written anew from its numbers: a text of the machine's own could make the page load something, even one that CSS takes for a colour
-    document.documentElement.style.setProperty('--ui', `#${new THREE.Color(skin.palette.ui || skin.palette.accent).getHexString()}`);
+    if (this.ghost) { // nobody needs a picture of a table that is being built any more
+      this.ghost.matcap.dispose();
+      this.ghost.dispose();
+      this.ghost = null;
+    }
   }
 
   buildBackground([top, bottom]) {
@@ -174,7 +246,7 @@ export class View extends Cameras {
     const k = (this.keyLight = new THREE.DirectionalLight(lt.key.color, lt.key.intensity));
     k.position.set(...lt.key.pos);
     k.castShadow = this.shadowsOn;
-    k.shadow.mapSize.set(2048, 2048);
+    k.shadow.mapSize.setScalar(this.tier.shadow);
     const sc = k.shadow.camera;
     sc.left = -45;
     sc.right = 45;
@@ -210,7 +282,6 @@ export class View extends Cameras {
     ceiling.layers.set(1);
     rg.add(ceiling);
     this.scene.add(rg);
-    this.cubeCam.children.forEach((c) => c.layers.enable(1));
     this.pointLights = [];
     for (const l of lt.lights || []) {
       const p = new THREE.PointLight(l.color, l.intensity, l.distance, 2);
@@ -224,19 +295,21 @@ export class View extends Cameras {
     const old = this.composer;
     if (old) this.gone.push(() => { for (const o of [...old.passes, old]) o.dispose(); });
     const c = new EffectComposer(this.renderer);
-    if (this.quality.smooth && this.pixelScale === 1) c.renderTarget2.samples = 4; // the one that the scene is drawn into: no stair steps on wires and bevels
-    c.addPass(new RenderPass(this.scene, this.camera));
+    c.renderTarget2.samples = this.samples(); // the one that the scene is drawn into: no stair steps on wires and bevels
+    c.addPass(new Draw(this.scene, this.camera));
     const b = this.skin.lighting.bloom || { strength: 0, radius: 0, threshold: 1 };
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), b.strength * GLOW_SCALE, b.radius, Math.max(b.threshold, GLOW / this.exposure));
-    this.bloom.highPassUniforms.smoothWidth.value = this.bloom.threshold; // little by little, or the edge of a glow would flicker
-    const high = this.bloom.materialHighPassFilter;
-    high.fragmentShader = high.fragmentShader.replace('luminance( texel.xyz )', 'max( texel.r, max( texel.g, texel.b ) )'); // a blue lamp glows as well as a yellow one
+    this.bloom = new Glow(b.strength * GLOW_SCALE, b.radius, Math.max(b.threshold, GLOW / this.exposure), this.tier.glow);
     this.glow();
     c.addPass(this.bloom);
-    const out = new OutputPass();
-    out.needsSwap = false; // or every other picture would be drawn into the first target
-    c.addPass(out);
+    c.addPass(new Screen(this.bloom));
     this.composer = c;
+  }
+
+  /** How many samples smooth the edges, in a window of this size. */
+  samples() {
+    if (!this.quality.smooth || this.pixelScale !== 1) return 0;
+    const dpr = this.pacing ? this.steps[0].dpr : this.quality.dpr;
+    return samples((this.el.clientWidth || window.innerWidth) * (this.el.clientHeight || window.innerHeight) * dpr * dpr);
   }
 
   /** Light spreads from what shines, if the skin and the player want it. */
@@ -255,7 +328,7 @@ export class View extends Cameras {
     const finish = s.finish !== undefined ? s.finish : key ? this.skin.finishes?.[key] ?? DEFAULT_FINISH[key] ?? (FINISHES.includes(key) ? key : null) : null;
     const set = !this.pbrOn ? drawn && { map: drawn.map } : drawn || (finish ? pbrSet(finish, this.quality.texRes, this.anisotropy, s.grain ?? 1) : null);
     const glossy = s.clearcoat != null || (s.metalness ?? 0) < 0.5 && (s.roughness ?? 0.5) < 0.45;
-    const Mat = glossy ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
+    const Mat = glossy && this.coated ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
     const color = new THREE.Color(s.color);
     const lum = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
     const most = MAX_WHITE / ((this.skin.lighting.key.intensity || 1) * this.exposure);
@@ -272,7 +345,7 @@ export class View extends Cameras {
       ...(set && s.emissive && { emissiveMap: set.map }),
       ...extra,
     });
-    if (glossy && this.pbrOn) {
+    if (glossy && this.coated) {
       m.clearcoat = s.clearcoat ?? 0.6;
       m.clearcoatRoughness = 0.08;
     }
@@ -327,7 +400,66 @@ export class View extends Cameras {
     }));
   }
 
-  buildTable() {
+  /** Put up the still pieces and the hardware that have come since the last time, as shapes of their own: finish() wants the pieces as they are. */
+  sketch(draft) {
+    const plain = (draft.userData.plain ||= new THREE.MeshBasicMaterial());
+    for (const e of this.stills.values()) {
+      const fresh = e.pieces.slice(e.put || 0);
+      e.put = e.pieces.length;
+      if (fresh.length) draft.add(...assemble(fresh.map(([g, mat, m]) => [g.clone(), mat, m]), { shadow: false }).children);
+    }
+    for (const [kind, list] of this.fasteners) {
+      const had = draft.userData[kind] || 0;
+      draft.userData[kind] = list.length;
+      if (list.length === had) continue;
+      const mesh = new THREE.InstancedMesh(HARDWARE[kind].shape(), plain, list.length - had);
+      for (let i = had; i < list.length; i++) mesh.setMatrixAt(i - had, list[i]);
+      draft.add(mesh);
+    }
+  }
+
+  /**
+   * A picture of the table as far as it is built: its solid parts as shapes of light in the machine's own colour, and none
+   * of its paint. Their real materials are left alone until everything is there: each needs a shader that takes a moment to
+   * make, and all of them would be made again whenever a part brings one more lamp. This takes one for all.
+   */
+  draft() {
+    const { renderer: r, scene, camera } = this;
+    this.drafts++;
+    if (!this.ghost) {
+      // a ball that is dark where it faces you and bright around its rim: so every edge of a part shines
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const x = c.getContext('2d');
+      const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+      for (let i = 0; i <= 16; i++) g.addColorStop(i / 16, `rgb(${Array(3).fill(Math.round(255 * (0.07 + 0.93 * (i / 16) ** 3.2))).join()})`);
+      x.fillStyle = g;
+      x.fillRect(0, 0, 128, 128);
+      const matcap = new THREE.CanvasTexture(c);
+      matcap.colorSpace = THREE.SRGBColorSpace;
+      this.ghost = new THREE.MeshMatcapMaterial({ matcap, color: this.skin.palette.ui || this.skin.palette.accent, toneMapped: false });
+      this.resize();
+      // seen from where the first real picture will be taken, so that the table only has to light up. That camera looks at
+      // the scoreboard, which is not there yet: something stands in its place
+      if (!this.screen) (this.screen = new THREE.Object3D()).position.copy(glassAt(this));
+      this.camSmooth = 100;
+      this.updateCamera(0);
+    }
+    const solid = (m) => !m.transparent && m.opacity === 1 && m.visible && m.colorWrite;
+    this.tableRoot.traverse((o) => { if (o.isMesh && [].concat(o.material).every(solid)) o.layers.enable(DRAFT); });
+    const [mask, shadows] = [camera.layers.mask, r.shadowMap.autoUpdate];
+    camera.layers.set(DRAFT);
+    scene.overrideMaterial = this.ghost;
+    r.shadowMap.autoUpdate = false; // nothing in this picture takes a shadow
+    r.setRenderTarget(null);
+    r.render(scene, camera);
+    r.shadowMap.autoUpdate = shadows;
+    scene.overrideMaterial = null;
+    camera.layers.mask = mask;
+  }
+
+  /** Build the table. shown: see skinSteps(). */
+  *tableSteps(shown) {
     if (this.tableRoot.parent) this.gone.unshift(() => this.warm()); // before anything goes, what is out of sight in the new table takes over its shader as well
     this.tableRoot.parent?.remove(this.tableRoot);
     this.disposeGroup(this.tableRoot);
@@ -337,14 +469,28 @@ export class View extends Cameras {
     this.stills = new Map();
     this.fasteners = new Map();
     this.dyn = { bumpers: [], slings: [], flippers: [], drops: [], standups: [], lamps: [], spinners: [], kickers: [], holes: [], magnets: [], flashers: [], toys: [], gates: [], parts: [] };
-    for (const p of PARTS) p.build(this, root);
-
-    // parts from src/core/elements/, each drawn by its half in ./elements/
-    for (const it of this.physics.parts.values()) {
+    const draft = shown ? new THREE.Group() : null; // stands in for what finish() makes
+    if (draft) root.add(draft);
+    const own = [...this.physics.parts.values()].filter((it) => RENDER[it.type]); // parts from src/core/elements/, each drawn by its half in ./elements/
+    const all = PARTS.length + own.length + 1;
+    let done = 0;
+    for (const p of PARTS) {
+      p.build(this, root);
+      if (draft) this.sketch(draft);
+      yield ++done / all;
+    }
+    for (const it of own) {
       const R = RENDER[it.type];
-      if (R) this.dyn.parts.push({ it, R, node: R.build(this, it, root) });
+      this.dyn.parts.push({ it, R, node: R.build(this, it, root) });
+      if (draft) this.sketch(draft);
+      yield ++done / all;
+    }
+    if (draft) {
+      root.remove(draft);
+      draft.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); });
     }
     this.finish(root);
+    yield 1;
     // One material has one shader at a time. The one for shadows is the same for everything, and would change it back and
     // forth in every picture for pieces that bend or come in numbers: those get their own.
     root.traverse((o) => { if (o.castShadow && (o.isInstancedMesh || o.morphTargetInfluences)) o.customDepthMaterial = new THREE.MeshDepthMaterial(); });
@@ -387,36 +533,24 @@ export class View extends Cameras {
     this.renderer.setSize(w, h, false);
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
-    this.composer?.setPixelRatio(pr);
-    this.composer?.setSize(w, h);
+    if (this.composer) {
+      const to = this.composer.renderTarget2;
+      const n = this.samples();
+      if (to.samples !== n) { to.samples = n; to.dispose(); } // it is set up anew
+      this.composer.setPixelRatio(pr);
+      this.composer.setSize(w, h);
+    }
     this.frame(w, h);
   }
   /**
-   * A computer that is too slow gets a coarser picture instead of a jerky one. Every two seconds: a step down if most of the
-   * pictures took too long, and up again for good if the last step was no help. Whoever picks a resolution keeps it.
+   * A device that is too slow gets a coarser picture instead of a jerky one (see Pace in quality.js). Whoever picks a
+   * resolution keeps it.
    */
   pace(dt) {
     const p = this.pacing;
-    if (p.dpr !== this.quality.dpr || dt > 0.5) return; // so long: nobody was looking
-    p.n++;
-    p.slow += dt > SLOW;
-    p.sum += dt;
-    if (p.sum < 2) return;
-    const took = p.sum / p.n;
-    const slow = p.slow > p.n / 2; // a few long ones are nothing: something was loading
-    p.n = p.slow = p.sum = 0;
-    const down = FINE.find((v) => v < p.dpr);
-    if (p.tried && took > p.tried.took * 0.9) {
-      this.quality.dpr = p.tried.dpr;
-      p.dpr = null;
-    } else if (slow && down) {
-      p.tried = { dpr: p.dpr, took };
-      this.quality.dpr = p.dpr = down;
-    } else {
-      p.tried = null;
-      return;
-    }
-    this.resize();
+    if (!p || this.steps[p.at].dpr !== this.quality.dpr) return;
+    const to = p.frame(dt);
+    if (to != null) this.step(to);
   }
 
   // ---- per frame --------------------------------------------------------------
@@ -434,6 +568,14 @@ export class View extends Cameras {
     const t = this.t;
     const phys = this.physics;
     const gt = phys.time;
+    // A game from a tape begins at the time it was played, so the machine's clock can be set back (Game.power): what the
+    // picture keeps by that clock goes back with it, or a flasher lit until a time that now lies far ahead would burn on.
+    if (gt < this.gtWas) {
+      const by = gt - this.gtWas;
+      for (const f of this.dyn.flashers || []) f.until += by;
+      for (const o of this.dyn.spinners || []) o.at += by;
+    }
+    this.gtWas = gt;
 
     // record the last few seconds for the drain replay, or play them back
     let balls;
@@ -514,7 +656,7 @@ export class View extends Cameras {
   }
 
   ballGeo() {
-    return (this._bg ||= new THREE.SphereGeometry(this.layout.ballRadius, 96, 64));
+    return (this._bg ||= new THREE.SphereGeometry(this.layout.ballRadius, ...this.tier.ball));
   }
   /** Mirror-polished steel: fine scratches in the roughness/colour maps make the rolling visible. */
   scratchTexture(base) {
@@ -612,6 +754,7 @@ export class View extends Cameras {
     for (const o of hide) o.visible = false;
     const { shadowMap } = this.renderer;
     const first = this.mirrored !== this._bm; // for this material: all sides, and before the main pass, which draws the shadows
+    const { autoUpdate } = shadowMap;
     shadowMap.autoUpdate = first;
     if (first) {
       this.mirrored = this._bm;
@@ -625,7 +768,7 @@ export class View extends Cameras {
       }
       this.renderer.setRenderTarget(null);
     }
-    shadowMap.autoUpdate = true;
+    shadowMap.autoUpdate = autoUpdate;
     for (const o of hide) o.visible = true;
   }
   ballPos(b) {
@@ -701,13 +844,18 @@ export class View extends Cameras {
     const now = performance.now();
     this.pace((now - this.drawn) / 1000);
     this.drawn = now;
+    this.renderer.info.reset(); // from here on it counts the draw calls and triangles of this picture
     this.ballMat();
     this.fx.keepClear(this.camera, this.renderer.domElement.width, this.renderer.domElement.height);
     this.matter.draw();
     if (this.useReflections && this.mirrored !== this._bm) this.captureReflections(); // or the first picture of a ball would show what was left in the card's memory
+    // A device that has enough to do (see quality.js) draws the shadows for one picture and a side of the mirror for the next
+    const odd = this.lean && this.pictures++ % 2 === 1;
+    this.renderer.shadowMap.autoUpdate = !odd;
     this.composer.render();
     // after the main pass, which has drawn the shadows it needs
-    if (this.useReflections) this.captureReflections(CLOSE.has(this.camMode) ? 2 : 1);
+    const sides = this.lean && !odd ? 0 : this.tier.sides[+CLOSE.has(this.camMode)];
+    if (this.useReflections && sides) this.captureReflections(sides);
     for (const f of this.gone.splice(0)) f();
   }
 }

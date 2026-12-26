@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "row-g",
+  "name": "The Creature in Row G",
+  "version": "1.0.0",
+  "order": 190,
+  "theme": "future",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "A midnight monster movie in 3-D, and the monster has left the picture. Two tables in one: LAUNCH swaps the lens. Red is the picture house, where the usher's ropes guard the drains; cyan is the picture, where the bog bubbles and the balcony is open.",
+  "plugins": [
+    "plugins/shudder.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

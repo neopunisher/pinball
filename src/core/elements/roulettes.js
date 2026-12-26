@@ -10,6 +10,7 @@
 // the same time, each in a notch of its own. Switched off, the wheel runs down and stands, and all else goes on.
 // Like a bowl it needs its place for itself, and a ball at more than about 350 cm/s skips across.
 // Events: 'roulette' { phase: 'enter', ball }     'roulette' { phase: 'rest', ball, slot: its number, points, text }     'eject' { ball }
+import { pow } from '../sums.js'; // sums that come out the same everywhere (the build would turn Math.pow into **, each browser's own)
 import { bump, edge, gapTo, inBowl, inPlace, least, within } from './bowls.js';
 import { LID, carry, checkOut, outOf, swallow } from './trapdoors.js';
 
@@ -176,7 +177,7 @@ export default {
       return;
     }
     if (it.sunk[b.slot] < b.since) it.sunk[b.slot] = ph.time;
-    b.z = floor + b.r - 3 * ((t - c.hold) / 0.3) ** 2;
+    b.z = floor + b.r - 3 * (((t - c.hold) / 0.3) * ((t - c.hold) / 0.3));
     if (t > c.hold + 0.3) { b.sits = false; b.vz = -20; }
   },
   score: { roulette: (e) => (e.phase === 'rest' ? { points: e.points, bonus: 100 } : 0) },
@@ -190,7 +191,7 @@ export default {
     },
     // the last little knocks, then a chime: the richer the notch, the higher
     rouletteRest: (a, { points = 500 }) => {
-      const f = 440 * 2 ** (Math.min(12, Math.max(0, Math.round(3 * Math.log2(1 + points / 250)))) / 12);
+      const f = 440 * pow(2, Math.min(12, Math.max(0, Math.round(3 * Math.log2(1 + points / 250)))) / 12);
       for (const [t, gain] of [[0, 0.32], [0.06, 0.18]]) a.tone({ f: 900, f2: 620, dur: 0.03, gain, t });
       for (const [k, t] of [[1, 0.12], [1.5, 0.22], [2, 0.32]]) a.tone({ type: 'triangle', f: f * k, dur: 0.32, gain: 0.2, t });
     },

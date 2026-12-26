@@ -43,7 +43,7 @@ export function storyPlugin(rules) {
       const shotLamps = [...new Set(Object.values(shots).map((d) => d.lamp).filter(Boolean))];
       let st; // how far the player at the table has got
       let run = null;
-      let first = -1; // the chapter this game begins with
+      let first = 0; // the chapter this game begins with: the next one in every game (game.nth, which a tape has too)
 
       const say = (t, ms = 2200, pri = 4) => api.hud.message(t, ms, pri);
       const act = (list, ev) => {
@@ -290,7 +290,7 @@ export function storyPlugin(rules) {
         rest();
         paint();
       };
-      api.on('game:start', () => { first = chapters.length ? (first + 1) % chapters.length : 0; seat(); });
+      api.on('game:start', () => { first = chapters.length ? game.nth % chapters.length : 0; seat(); });
       api.on('player', seat);
       api.on('game:over', () => { run = null; rest(); });
       // attract mode: slow light shows roll over the table while nobody is playing

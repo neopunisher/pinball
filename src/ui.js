@@ -54,7 +54,7 @@ const HANDS = {
       [['P'], 'Pause'],
       [['Q', 'E'], 'To the machine before this one, and to the one after it'],
       [['C', 'B', 'F'], 'The next camera, behind the ball, following the ball'],
-      [['click'], 'A mouse will do, too: each half of the table is a flipper'],
+      [['click'], 'A mouse will do, too: each half of the table is a flipper, and the plunger can be taken and pulled back'],
       [['drag', 'wheel'], 'Turn the table and come closer. The keys for it: [ ] - = and 0, which puts it back'],
       [['M', 'Tab'], 'Sound, menu'],
     ],
@@ -65,6 +65,7 @@ const HANDS = {
     how: [
       [['click'], 'The left and the right half of the table are the flippers. The right button is always the right one'],
       [['LAUNCH'], 'Hold it to pull the plunger, let go to shoot'],
+      [['pull'], 'Or take the plunger itself, pull it back as far as you like, and let go. LAUNCH can be pulled down like that, too'],
       [['flick'], 'Bump the table: a quick move with the right button down'],
       [['drag', 'wheel'], 'Turn the table and come closer'],
       [['Z', '/', 'Space'], 'With keys it is easier: two flippers and the plunger'],
@@ -76,6 +77,7 @@ const HANDS = {
     how: [
       [['tap'], 'The left and the right half of the screen are the flippers'],
       [['LAUNCH'], 'Hold it to pull the plunger, let go to shoot'],
+      [['pull'], 'Or put a finger on the plunger, pull it back as far as you like, and let go'],
       [['swipe'], 'A quick swipe bumps the table that way'],
       [['+ player'], 'One more player, while ball 1 is played'],
     ],
@@ -103,12 +105,14 @@ const PLACES = {
   lock: 'ball lock', vari: 'sprung target', 'vari:full': 'sprung target', bash: 'toy', portal: 'portal', morph: 'ring of light', well: 'planet', laser: 'laser',
   fire: 'fire', clock: 'time machine', lurker: 'monster under the floor', shield: 'force field',
 };
+const DETAIL = { high: 'High', mid: 'Medium', low: 'Low' }; // the tiers of render/quality.js
 // what the launch button does while a ball is in play, by the kind of part
 const ACTIONS = { cannons: 'fires the cannon', magnasaves: 'switches on the magnet that saves the ball' };
 // the features that the card explains itself. Any other says what its author wrote about it
 const TOLD = new Set(['story', 'multiball', 'mystery-award', 'skill-shot', 'bonus-multiplier', 'ball-save']);
 
-export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySkin, skins, machine }) {
+/** tapes: { last: the last game the player played here, as its tape; playing: one is being played; watch(tape), stop(); counted(tape): what a score server said of it, if the site has one }, see play.js */
+export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySkin, skins, machine, tapes = null }) {
   const { bus } = game;
   const [drawer, card, sign, menuKey, soundKey, pauseKey, playerKey, launch, help, who, score, seats, ball, line] = ['drawer', 'card', 'paused', 'menu-btn', 'sound-btn', 'pause-btn', 'player-btn', 'launch', 'help', 'hud-who', 'hud-score', 'hud-players', 'hud-ball', 'hud-msg'].map((id) => document.getElementById(id));
   const own = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'; // what the visitor's device has by itself
@@ -267,7 +271,7 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
     const now = game.display.current(game.t) || game.story?.goal;
     // before the first click a page that embeds the game has the keyboard
     const start = using === 'keys' && !document.hasFocus() ? HANDS.mouse.start : HANDS[using].start;
-    put(line, 'textContent', view.replay ? 'FLIP TO SKIP' : now || (s.mode === 'attract' ? start : waits ? HANDS[using].launch : ''));
+    put(line, 'textContent', view.replay ? 'FLIP TO SKIP' : now || (tapes?.playing ? 'A GAME FROM ITS TAPE' : s.mode === 'attract' ? start : waits ? HANDS[using].launch : ''));
     put(pauseKey, 'hidden', !on || api.over);
     put(playerKey, 'hidden', !byHand || !on || api.over || s.ball !== 1 || players.length > 3);
     put(launch, 'hidden', !byHand || api.over || !(!on || s.mode === 'ready' || acts()));
@@ -384,12 +388,47 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
     add(el('div', { className: 'row' }, el('span', { textContent: 'New game for' }), ...fresh));
     add(el('div', { className: 'row wide' }, button('How to play', () => api.howTo()), ...(canFill ? [button(full() ? 'Leave full screen' : 'Full screen', fill)] : [])));
 
+    // Every game is written down as it is played (core/tape.js): the last one can be watched again, and kept as a file
+    if (tapes) {
+      title('The last game');
+      const last = tapes.last;
+      const show = (tape) => {
+        try {
+          tapes.watch(tape);
+          api.goOn();
+          audio.resume();
+        } catch (e) { api.toast('This tape cannot be played: ' + e.message, 6000); }
+      };
+      if (tapes.playing) add(el('div', { className: 'row wide' }, button('Stop the tape', () => { tapes.stop(); render(); }, 'main')));
+      else if (last) {
+        const told = tapes.counted?.(last);
+        add(el('small', { className: 'note', textContent: `${last.result.scores.map(num).join(' · ')} in ${Math.floor(last.result.secs / 60)}:${String(last.result.secs % 60).padStart(2, '0')}${last.end === 'over' ? '' : ', not played to its end'}${told ? (told.ok ? ', counted' : `, not counted: ${told.why}`) : ''}` }));
+        add(el('div', { className: 'row wide' }, button('Watch it again', () => show(last)), button('Keep its tape', () => {
+          const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(last)], { type: 'application/json' })), download: `${last.machine}-${Math.max(...last.result.scores)}.tape.json` });
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        })));
+        // where every ball of it went, drawn on the playfield (core/track.js)
+        add(el('div', { className: 'row wide' }, button('Keep a picture of where its balls went', () => {
+          const svg = tapes.picture?.();
+          if (!svg) { api.toast('There is no picture of this game'); return; }
+          const a = el('a', { href: URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), download: `${last.machine}-${Math.max(...last.result.scores)}.track.svg` });
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        })));
+      } else add(el('small', { className: 'note', textContent: 'Play a game, and it can be watched again here.' }));
+      const file = el('input', { type: 'file', accept: '.json,application/json' });
+      file.onchange = async () => { if (file.files[0]) try { show(JSON.parse(await file.files[0].text())); } catch (e) { api.toast('This tape cannot be played: ' + e.message, 6000); } };
+      add(row('Play a tape (.json)', file));
+    }
+
     title('Sound');
     const snd = box(!audio.muted, (on) => api.sound(on));
     snd.id = 'sound-toggle';
     add(row('Sound', snd));
     add(row('Volume', slider(audio.volume, (v) => { audio.setVolume(v); keep('volume', v); })));
     add(row('Music', slider(audio.musicVolume, (v) => { audio.setMusic(v); keep('music', v); })));
+    add(row('Recorded sounds', box(audio.recorded, (on) => { audio.setRecorded(on); keep('recorded', on); })));
     add(row('Rumble in the gamepad or phone', box(prefs.rumble !== false, (on) => keep('rumble', on))));
 
     title('Camera');
@@ -432,6 +471,13 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
     }
 
     title('Graphics');
+    // how much the device is asked to draw: what it is by itself, or what the player says it is
+    add(row('Detail', choice([['', `Automatic (${DETAIL[view.device]})`], ...Object.entries(DETAIL)], view.chosen || '', (v) => {
+      keep('detail', v || undefined);
+      view.setTier(v);
+      view.own();
+      again();
+    })));
     const look = (text, key, change = again) => add(row(text, box(view.quality[key], (on) => { view.quality[key] = on; keep(key, on); change(); })));
     look('Bloom glow', 'bloom', () => view.glow());
     look('Shadows', 'shadows');
@@ -444,7 +490,14 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
       keep('texRes', +v);
       again();
     })));
-    add(row('Resolution', choice([...new Set([0.75, 1, 1.5, 2, view.quality.dpr])].sort().map((v) => [v, `${+v.toFixed(2)}×`]), view.quality.dpr, (v) => { view.quality.dpr = +v; keep('dpr', +v); view.resize(); })));
+    // left to the game, it gets coarser when the pictures come too late; a resolution that the player picks stays
+    const fine = (v) => `${+v.toFixed(2)}×`;
+    add(row('Resolution', choice([['', `Automatic (${fine(view.quality.dpr)})`], ...[...new Set([0.75, 1, 1.5, 2, ...(prefs.dpr ? [prefs.dpr] : [])])].sort().map((v) => [v, fine(v)])], prefs.dpr || '', (v) => {
+      keep('dpr', +v || undefined);
+      view.own();
+      view.resize();
+      render();
+    })));
 
     if (CAN_ADD) {
       title('Add a plugin');

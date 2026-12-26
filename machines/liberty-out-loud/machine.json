@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "liberty-out-loud",
+  "name": "Liberty Out Loud",
+  "version": "1.0.0",
+  "order": 200,
+  "theme": "future",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "A town square on a summer evening, and the five freedoms of the First Amendment. Here the ball has a voice: fill it, press LAUNCH, and it speaks so loud that targets fall and the black bars of the Bureau of Hush go to pieces. A cracked bell, a press that hovers, lanterns in every colour.",
+  "plugins": [
+    "plugins/outloud.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

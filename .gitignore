@@ -2,5 +2,9 @@ node_modules
 dist
 packed
 heatmaps
-.claude
+tapes
+opening
+.claude/*
+!.claude/skills/
+workshop
 .DS_Store

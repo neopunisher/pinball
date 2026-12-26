@@ -16,6 +16,7 @@
 //   rubber    color: the caps, color2: the band around the middle            glass   color, color2: the twist in its heart
 //   ice       color: frost, color2: clear ice                                bubble  color: a tint for all of its colours
 //   molten    color: the cracks at their hottest, color2: where they cool
+//   mercury   color: the drop, color2: its rim
 // What a morph gate or a rule turns balls into is made ready together with the table. A machine whose own plugin does it says
 // so in its skin: "render": { "matter": ["star"] }, or the game may stop for a moment when it happens first.
 import * as THREE from 'three';
@@ -256,6 +257,21 @@ const LOOKS = {
       bump = (noise(O * 9.0).xyz - 0.5) * 0.9 * fine + (noise(O * 21.0).xyz - 0.5) * 0.4 * fine;
       glow = uColor2 * near * near * 0.16 * (0.4 + uOpen) * beat + mix(uColor2, uColor, crack * crack * beat) * crack * (0.7 + 1.1 * beat);`,
     extras: ['pool', 'trace'],
+  },
+  mercury: {
+    color: '#f2f6ff', color2: '#8fb8e6', lip: '#ffffff', swing: [19, 0.1, 0.0016, 0.36],
+    spec: { metalness: 1, roughness: 0.03 },
+    skin: `
+      // a drop that never quite comes to rest: slow swells run over it, and it mirrors the room better than steel does
+      float slow = uT * 0.9;
+      vec3 swell = noise(O * 1.3 + vec3(slow * 0.21, -slow * 0.16, slow * 0.11)).xyz - 0.5;
+      color = mix(uColor, uColor2, 0.45 * smoothstep(0.35, 0.0, mu));
+      metal = 1.0;
+      rough = 0.02;
+      blur = 0.0;
+      grey = 0.2;
+      bump = swell * 0.4 + (noise(O * 3.1 - vec3(0.0, slow * 0.3, 0.0)).xyz - 0.5) * 0.12 * fine;
+      glow = uColor2 * uLight * pow(1.0 - mu, 4.0) * 0.1;`,
   },
 };
 const known = (of) => (LOOKS[of] ? of : 'steel'); // a machine may bring matters of its own
@@ -660,9 +676,9 @@ export class Balls {
     this.root = view.tableRoot;
     this.group = this.behind = this.dusk = this.images = this.lamp = this.specks = null;
     this.tired = false;
-    const { morphs = [], portals = [] } = view.physics.el;
+    const { morphs = [], portals = [], splitters = [] } = view.physics.el;
     const told = JSON.stringify(view.rules || 0).matchAll(/"of":"(\w+)"/g);
-    const kinds = new Set([...(view.skin.render?.matter || []), ...morphs.map((it) => it.cfg.of), ...[...told].map((m) => m[1])].filter((of) => LOOKS[of]));
+    const kinds = new Set([...(view.skin.render?.matter || []), ...[...morphs, ...splitters].map((it) => it.cfg.of), ...[...told].map((m) => m[1])].filter((of) => LOOKS[of]));
     if (kinds.size || portals.length) this.warm(kinds.add('steel'));
   }
   /** Everything that all odd balls share. */

@@ -172,6 +172,20 @@ export async function run(A) {
   A.advance(3);
   check('whoever drops something that is no machine is told so', place() === last && text('.wrong') === 'this file is not a zip', `${place()}: ${text('.wrong')}`);
 
+  // ---- how a machine comes ----
+  go(2);
+  const one = spots[3];
+  const state = () => ({ y: Math.round(one.body.position.y), on: one.on, shadow: one.own.wood.castShadow, upright: one.body.rotation.z === 0 && one.body.scale.y === 1, still: A.still });
+  A.again(one.id);
+  A.advance(0.1);
+  const up = state();
+  A.advance(0.42); // it has just touched the floor, and hops
+  const hit = state();
+  A.advance(2);
+  const stands = state();
+  check('a machine comes down from the ceiling, and is switched on when it has landed', up.y > 150 && !up.on && !up.shadow && !up.still && hit.y < 15 && hit.on > 0 && hit.on < 1 && !hit.upright && !stands.y && stands.on === 1 && stands.shadow && stands.upright, JSON.stringify([up, hit, stands]));
+  check('and when it stands the room is still again: half the pictures will do', stands.still && !up.still && !hit.still);
+
   // ---- what it costs ----
   let painted = 0;
   const { initTexture } = renderer;
@@ -210,12 +224,23 @@ export async function run(A) {
   document.body.append(frame);
   let B = null;
   let early = null;
+  const bar = []; // what the bar said while the room was built, and then how many machines stood
+  const stood = [];
+  const note = (list, v) => { if (v != null && !Number.isNaN(+v) && list.at(-1) !== +v) list.push(+v); };
+  const meter = () => frame.contentDocument?.querySelector('.arcade-meter span')?.textContent.match(/(\d+) of (\d+)/);
   for (let i = 0; i < 2400 && !(B = frame.contentWindow?.__arcade); i++) {
     const c = frame.contentDocument?.querySelector('.arcade-card:not(.hidden) .name');
     if (c && !early) early = c.textContent;
+    if (!frame.contentDocument?.body.matches('.open')) note(bar, frame.contentDocument?.querySelector('#loading .bar')?.getAttribute('aria-valuenow'));
+    note(stood, meter()?.[1]);
     await wait(25);
   }
   if (B) {
+    B.advance(3);
+    const all = B.spots.filter((s) => !s.add);
+    note(stood, meter()?.[1] ?? all.length); // when all stand it has nothing more to say, and goes
+    const rising = (list) => list.every((v, i) => !i || v > list[i - 1]);
+    check('while the room opens a bar says how far it is, and then how many machines stand', bar.length > 1 && rising(bar) && stood.length > 2 && rising(stood) && stood.at(-1) === all.length && all.every((s) => s.down && !s.fall && s.body.visible && !s.body.position.y), `the bar ${bar}; machines ${stood}`);
     const spot = (id) => B.spots.find((s) => s.id === id);
     const middle = (id) => spot(id).boxes[0].getCenter(B.camera.position.clone());
     const order = B.came.map((id) => Math.round(middle(id).distanceTo(middle(mine)) / 128)); // how many machines away
@@ -233,7 +258,16 @@ export async function run(A) {
     B.advance(3);
     frame.contentWindow.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', button: 1 }));
     B.play();
-    for (let i = 0; i < 2400 && !frame.contentWindow.__pinball; i++) await wait(25);
+    const built = [];
+    const table = () => frame.contentDocument?.querySelector('body:not(.arcade) #loading');
+    for (let i = 0; i < 2400 && !frame.contentWindow.__pinball; i++) {
+      note(built, table()?.querySelector('.bar')?.getAttribute('aria-valuenow'));
+      await wait(25);
+    }
+    note(built, table()?.querySelector('.bar')?.getAttribute('aria-valuenow'));
+    check('a table says how far it is while it is built, and then the bar goes', built.length > 1 && rising(built) && built.at(-1) === 100 && frame.contentWindow.getComputedStyle(table()).display === 'none', built);
+    const drafts = frame.contentWindow.__pinball?.view.drafts;
+    check('and meanwhile you see the table itself, as far as it is built', drafts > 2 && frame.contentDocument.body.classList.contains('watched'), `${drafts} pictures of it`);
     const [to, using] = [new URLSearchParams(frame.contentWindow.location.search).get('machine'), frame.contentWindow.__pinball?.view.hand];
     check('Play opens the machine you stand at, and it asks for the buttons of what you have in hand', to === mine && using === 'touch', `${to}, ${using}`);
   } else check('the room opens a second time', false);

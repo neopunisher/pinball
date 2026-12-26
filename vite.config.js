@@ -3,6 +3,7 @@
 // file, reload, done); the production build writes the zips into dist/machines/.
 import { readFile } from 'node:fs/promises';
 import { defineConfig } from 'vite';
+import { gamePrint } from './tools/game-print.mjs';
 import { listMachineIds, machineIndex, packMachine } from './tools/machines-lib.mjs';
 
 function machines() {
@@ -43,9 +44,13 @@ function machines() {
   };
 }
 
+// A score server at another address than the site's own (VITE_SCORES=https://scores.example.com): the one the page may call.
+const scores = /^https?:\/\//.test(process.env.VITE_SCORES || '') ? new URL(process.env.VITE_SCORES).origin : '';
+
 /**
  * What the built page may load: its own files, and what a machine brings in its zip. So even a machine that gets past the scan
- * cannot make a player's browser call another server. Only a copy where people add plugins by their address may load those.
+ * cannot make a player's browser call another server. Only a copy where people add plugins by their address may load those,
+ * and only a copy with a score server elsewhere may call that one.
  */
 const policy = (hosted) => Object.entries({
   default: "'none'",
@@ -53,7 +58,7 @@ const policy = (hosted) => Object.entries({
   style: "'self' 'unsafe-inline'",
   img: "'self' blob: data:",
   media: 'blob:',
-  connect: "'self' blob:",
+  connect: `'self' blob:${scores ? ` ${scores}` : ''}`,
 }).map(([what, from]) => `${what}-src ${from}`).concat("base-uri 'none'", "form-action 'none'").join('; ');
 
 function page() {
@@ -75,8 +80,10 @@ function page() {
   };
 }
 
-export default defineConfig({
+export default defineConfig(async () => ({
   base: './',
+  // what the game is made of, as one word: a score server counts only games of its own make (src/scores.js)
+  define: { 'import.meta.env.VITE_GAME': JSON.stringify(await gamePrint()) },
   plugins: [machines(), page()],
   build: { rolldownOptions: { output: { hashCharacters: 'hex' } } }, // hex, so a site's publisher can tell a hashed name
-});
+}));

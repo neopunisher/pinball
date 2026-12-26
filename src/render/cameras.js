@@ -177,6 +177,17 @@ export class Cameras {
     };
   }
 
+  /** Where a place on the table is on the page (px), or null if it is behind the camera. */
+  onScreen(x, y, z = 0) {
+    const cam = this.camera;
+    cam.updateMatrixWorld();
+    const p = this.put(this._v, x, y, z).applyMatrix4(cam.matrixWorldInverse);
+    if (p.z > -cam.near) return null;
+    p.applyMatrix4(cam.projectionMatrix);
+    const r = this.el.getBoundingClientRect();
+    return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
+  }
+
   /**
    * For views that go along with a ball: the one to look at, which will not leave the picture. The same as before, unless
    * another is much nearer to the drain. One that waits, in the lane or in a hole, counts last.

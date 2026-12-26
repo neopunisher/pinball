@@ -3,6 +3,7 @@
 // Both the physics engine and the 3D builder read this file, so editing it
 // reshapes the whole machine. Plugins may also push extra elements at runtime.
 
+import '../core/sums.js'; // sums that come out the same everywhere: before anything here is worked out
 export const W = 56;
 export const L = 108;
 const LANE_X = 52; // inner wall of the plunger lane

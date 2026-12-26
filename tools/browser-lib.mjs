@@ -11,7 +11,7 @@ import { access, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createServer } from 'vite';
+import { build, createServer, preview } from 'vite';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CHROMES = [
@@ -49,6 +49,19 @@ export async function serve() {
     fresh: () => server.moduleGraph.invalidateAll(),
     close: async () => { await server.close(); await rm(cacheDir, { recursive: true, force: true }).catch(() => {}); },
   };
+}
+
+/**
+ * The game as it is built for a site (minified, in chunks, its machines as zips), served from a folder of its own: what
+ * players really get. Pass its `url` to open(). The build may do to the code what the dev server does not.
+ */
+export async function serveBuilt() {
+  const outDir = await mkdtemp(join(tmpdir(), 'pinball-built-'));
+  const common = { root: ROOT, configFile: join(ROOT, 'vite.config.js'), logLevel: 'error' };
+  await build({ ...common, build: { outDir, emptyOutDir: true } });
+  const server = await preview({ ...common, build: { outDir }, preview: { port: 0, host: '127.0.0.1', open: false } });
+  const { port } = server.httpServer.address();
+  return { url: `http://127.0.0.1:${port}/`, close: async () => { await server.close(); await rm(outDir, { recursive: true, force: true }).catch(() => {}); } };
 }
 
 // Chrome lives on when the script that started it is killed, and goes on drawing. This shell starts it, and stops it as soon
@@ -90,9 +103,11 @@ export async function open(machine = '', { width = 900, height = 1100, dpr = 1, 
   let n = 0;
   const waiting = new Map();
   const logs = [];
+  const told = new Map(); // what a caller wants to hear of: see on()
   ws.onmessage = (m) => {
     const d = JSON.parse(m.data);
     if (d.id) { const w = waiting.get(d.id); waiting.delete(d.id); if (d.error) w?.fail(new Error(d.error.message)); else w?.ok(d.result); return; }
+    told.get(d.method)?.(d.params);
     if (d.method === 'Runtime.consoleAPICalled') logs.push({ level: d.params.type, text: d.params.args.map((a) => a.value ?? a.description ?? a.type).join(' ') });
     if (d.method === 'Runtime.exceptionThrown') logs.push({ level: 'error', text: d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text });
     if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error') logs.push({ level: 'error', text: `${d.params.entry.text} ${d.params.entry.url || ''}` });
@@ -109,6 +124,8 @@ export async function open(machine = '', { width = 900, height = 1100, dpr = 1, 
     url: base,
     send,
     errors: () => logs.filter((l) => l.level === 'error').map((l) => l.text),
+    /** Hear what the browser tells by itself, e.g. 'Page.screencastFrame'. One listener for each kind. */
+    on: (method, fn) => told.set(method, fn),
     /** How often this page has lost the graphics card, because its driver started anew. */
     lost: () => s.eval('return window.__lost'),
     /** Run JavaScript in the page and return its (JSON) value. `await` works. */

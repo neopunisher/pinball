@@ -288,18 +288,21 @@ export function buildWorld(view) {
   view.skin.decorate?.({ THREE, world: w, view });
 }
 
+/** The middle of the scoreboard's glass. */
+export const glassAt = (view) => room(view).head.add(at(0, GLASS, 4.95));
+
 /** The scoreboard's glass. view.drawBackbox() paints it. */
 export function buildBackbox(view) {
   const wide = view.W + 4.8;
   view.bbCanvas = document.createElement('canvas');
-  view.bbCanvas.width = 1024;
-  view.bbCanvas.height = 660;
+  view.bbCanvas.width = Math.round(1024 * view.tier.board); // a phone has fewer pixels to show it on: see Board.draw() in scoreboard.js
+  view.bbCanvas.height = Math.round(660 * view.tier.board);
   view.bbTex = new THREE.CanvasTexture(view.bbCanvas);
   view.bbTex.colorSpace = THREE.SRGBColorSpace;
   view.bbTex.anisotropy = 4;
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(wide, (wide * 660) / 1024), new THREE.MeshBasicMaterial({ map: view.bbTex, toneMapped: false }));
   glass.material.userData.ownMap = true;
-  glass.position.copy(room(view).head).add(at(0, GLASS, 4.95));
+  glass.position.copy(glassAt(view));
   view.world.add(glass);
   view.bbKey = '';
 }

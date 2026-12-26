@@ -10,6 +10,7 @@
 //               parlour      a professor's study: books, an armchair, a tall clock, tea
 //               bedroom      a child's room at night: moonlight through the window, a night-light that throws stars
 //               laboratory   tiles, coils that spark, glass vessels that glow
+//               watchparty   an evening before two big screens with the results of the game on them: sofas, guests, balloons, confetti
 //               (anything else is taken for the hall)
 //     floor, walls    tint what they are made of ('#ffffff' leaves them as they are)
 //     light     colour of the lamps            accent   of what glows by itself (molten metal, windows, crystals, liquids)
@@ -30,6 +31,8 @@
 //                    'cage'    bars of light that walk around the machine: n 16 .. 30, spread 60 .. 170 is how far to the sides
 //               turn how fast it moves, turns a second (0.08)            color without one: that of the room, or the accent
 //
+// 'screens' is what stands on the big screens of a room that has them, sent by a plugin: see rooms/screens.js.
+//
 // 'quake' shakes room and camera against each other, lamps swing on, dust falls, loose things hop. When gravity is bent (physics.field)
 // whatever is loose falls that way, dust and lamps with it, and the camera leans a little to that side. When time runs slowly
 // (physics.pace) it does so in the whole room: sparks, dust and swinging lamps crawl.
@@ -39,6 +42,7 @@ import * as THREE from 'three';
 import { Beams } from './beam.js';
 import { assemble } from './detail.js';
 import { BLOBS, CUTS, GROUND, HEADS, LAMPS, MACHINE, Shell } from './rooms/shell.js';
+import { Screen } from './rooms/screens.js';
 import { Arcs, Cords, Dust, Hanging, Loose } from './rooms/things.js';
 import bedroom from './rooms/bedroom.js';
 import forge from './rooms/forge.js';
@@ -46,8 +50,9 @@ import hall from './rooms/hall.js';
 import laboratory from './rooms/laboratory.js';
 import observatory from './rooms/observatory.js';
 import parlour from './rooms/parlour.js';
+import watchparty from './rooms/watchparty.js';
 
-const KINDS = { __proto__: null, forge, hall, observatory, parlour, bedroom, laboratory };
+const KINDS = { __proto__: null, forge, hall, observatory, parlour, bedroom, laboratory, watchparty };
 const USUAL = 'hall';
 const STEP = 1 / 120; // s, at most
 const BAR = 4.08; // cm: the top of the steel bar in front of the player
@@ -132,6 +137,7 @@ class Room {
     this.dress();
     this.again = () => {
       this.environment = view.scene.environment; // the view has just made a new one
+      for (const o of this.screens) o.set(); // and a browser may have wiped what was painted
       this.shell.bake();
       this.mirror();
       view.update(0);
@@ -150,6 +156,8 @@ class Room {
     this.lamps = []; // the lamps of the room: { at, hue, k, cone, on: Hanging or null, low: how far under its cord it shines }
     this.sides = [{ color: look.light, k: 1 }, { color: look.light, k: 1 }];
     this.moves = [];
+    this.screens = [];
+    this.joy = { left: 0, right: 0, third: 0 }; // how glad the guests of either side are, 0 to 1
     const arcs = [];
     kind.build({
       S,
@@ -165,6 +173,7 @@ class Room {
       onMachine: (...sides) => { this.sides = sides.map((o) => ({ ...o, color: new THREE.Color(o.color) })); }, // what falls on the machine from the left, and from the right
       move: (pieces, fn) => { this.moves.push({ part: S.part(pieces), fn }); },
       arc: (o) => { arcs.push(o); },
+      screen: (o) => { this.screens.push(new Screen(view, group, o)); },
     });
     this.blobs = this.loose.map((o) => ({ o, r: Math.min(o.r, Math.sqrt(o.r * o.high)) })).sort((a, b) => b.r - a.r).slice(0, BLOBS);
     S.build(group, spec.floor || '#ffffff');
@@ -251,7 +260,7 @@ class Room {
     Object.assign(this, { now: { ...this.usual }, way: { t: 1, sec: 1 } }); // on an ordinary evening, whatever goes on just then
     this.shine(0);
     if (kind.sun) shell.shadow();
-    const hidden = [...this.small.map((o) => o.mesh), ...(shell.below ? [shell.below] : [])];
+    const hidden = [...this.small.map((o) => o.mesh), ...(shell.below ? [shell.below] : []), ...this.screens.flatMap((o) => [o.mesh, o.under])]; // what is on the screens changes, and this is drawn once
     const polish = u.polish.value.clone();
     u.polish.value.set(0, 0);
     const alone = new THREE.Scene();
@@ -292,6 +301,9 @@ class Room {
     if (e.event === 'room') this.ask(e);
     else if (e.event === 'quake') {
       Object.assign(this.shock, { power: number(e.power, 1, 0, 3), sec: number(e.sec, 1.5, 0.2, 8), t: 0 });
+    } else if (e.event === 'screens') {
+      for (const o of this.screens) o.set(e);
+      for (const side in this.joy) if (e.cheer === side || e.cheer === 'all') this.joy[side] = 1;
     }
   }
   ask({ color, level, sweep, strobe, haze, lasers, sec }) {
@@ -365,6 +377,7 @@ class Room {
     for (const o of this.hanging) o.pose(where.value, turns.value);
     for (const o of this.loose) o.pose(where.value, turns.value);
     for (const o of this.onBar) { o.mesh.position.copy(o.p); o.mesh.quaternion.copy(o.q); }
+    for (const side in this.joy) this.joy[side] = Math.max(0, this.joy[side] - dt / 2.6);
     for (const o of this.moves) o.fn(where.value[o.part], turns.value[o.part], t, dt, this);
     for (let i = 0; i < this.blobs.length; i++) {
       const { o, r } = this.blobs[i];
@@ -411,6 +424,7 @@ class Room {
     u.level.value = level;
     u.plain.value = this.slow ? 1 : 0;
     shell.spare(this.slow);
+    for (const o of this.screens) o.shine(level, !!shell.below?.visible);
     this.wash(u.above.value.copy(tones.above), 0.06).multiplyScalar(0.25 + 0.75 * level);
     this.wash(u.below.value.copy(tones.below), 0.03).multiplyScalar(0.25 + 0.75 * level);
     u.airy.value = 1 + tint * (enough(this.color) - 1);
@@ -626,7 +640,7 @@ class Room {
     this.surroundings.dispose();
     this.probe.dispose();
     this.shell.dispose();
-    for (const o of this.small) o.dispose();
+    for (const o of [...this.small, ...this.screens]) o.dispose();
     for (const l of this.rig) l.dispose();
   }
 }

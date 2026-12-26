@@ -1,5 +1,6 @@
 // Turns a raw table description (table.json, or the built-in layout object) into the layout the
 // engine reads: arcs expanded to points, "*Deg" keys converted to radians, defaults filled in.
+import '../core/sums.js'; // sums that come out the same everywhere: before anything here is worked out
 import { resolvePhysics } from '../core/physics-config.js';
 import { ELEMENTS, ELEMENT_LISTS } from '../core/elements/index.js';
 

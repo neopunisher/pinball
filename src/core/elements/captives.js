@@ -135,7 +135,7 @@ export default {
     const ty = Math.sin(angle);
     const end = len + ph.r + BEHIND;
     const mid = (end - AHEAD) / 2;
-    const gap = Math.sqrt((ph.r + PIN) ** 2 - AHEAD ** 2); // the captive ball lies against both pins
+    const gap = Math.sqrt((ph.r + PIN) * (ph.r + PIN) - (AHEAD * AHEAD)); // the captive ball lies against both pins
     const at = (a, l) => ({ x: x + a * tx - l * ty, y: y + a * ty + l * tx });
     return {
       s: 0, v: 0, u: 0, turn: 0, by: null, // where it is on its track, its speed, the speed its spin is worth, and who knocked it

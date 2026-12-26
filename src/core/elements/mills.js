@@ -43,7 +43,7 @@ export function away({ ax, ay, bx, by, thick }, x, y) {
   return Math.hypot(x - ax - k * lx, y - ay - k * ly) - thick;
 }
 /** How much of the ball is left at the height where something ends: one that is higher up touches it later. */
-export const reach = (b, top) => (b.z <= top ? b.r : b.z >= top + b.r ? 0 : Math.sqrt(b.r * b.r - (b.z - top) ** 2));
+export const reach = (b, top) => (b.z <= top ? b.r : b.z >= top + b.r ? 0 : Math.sqrt(b.r * b.r - ((b.z - top) * (b.z - top))));
 /** Is the point on the table? */
 export function onTable(L, x, y, room = 0) {
   const R = L.width / 2;
@@ -89,7 +89,7 @@ export default {
     const dx = b.x - x;
     const dy = b.y - y;
     const rb = reach(b, TALL);
-    if (!rb || b.z < 0 || dx * dx + dy * dy >= (len + rb) ** 2) return;
+    if (!rb || b.z < 0 || dx * dx + dy * dy >= (len + rb) * (len + rb)) return;
     let sp = ph.round(b, x, y, HUB, ph.mats.metal, 0, 0, 1, rb);
     if (sp >= 0) unbalance(ph, b);
     for (let i = 0; i < blades; i++) {

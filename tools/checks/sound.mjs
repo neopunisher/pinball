@@ -2,6 +2,7 @@
 // context that writes down which sound would start when. (How loud each voice is, the page checks: selfTest() in audio.js.)
 import { AudioEngine, problems } from '../../src/core/audio.js';
 import { BAND, Music, compile } from '../../src/core/music.js';
+import { FOLLOW, MIXED, Takes, begins, wanted } from '../../src/core/takes.js';
 import { bindSfx } from '../../src/core/sfx.js';
 import classic from '../../src/skins/classic.js';
 import neon from '../../src/skins/neon.js';
@@ -11,6 +12,8 @@ import songs from '../machines/songs.mjs';
 import { machineFromFiles } from '../../src/machine/machine.js';
 import { listMachineIds, readMachineDir } from '../machines-lib.mjs';
 import { headlessGame } from '../sim-lib.mjs';
+import { starter } from '../starter.mjs';
+import { readFile, readdir } from 'node:fs/promises';
 
 // ---- a pretend AudioContext: its clock is set by hand, and like the real one it refuses a number that is none
 const number = (...all) => { for (const n of all) if (!Number.isFinite(n)) throw new TypeError(`${n} is no number`); };
@@ -30,13 +33,13 @@ class Pretend {
   }
   node(kind, params) {
     this.made++;
-    const n = { kind, connect: (to) => (n.to = to), disconnect() {}, start: (t) => { number(t); n.from = Math.max(t, this.currentTime); this.started.push(n); this.playing.add(n); }, stop: (t) => { number(t); n.until = t; } };
+    const n = { kind, connect: (to) => (n.to = to), disconnect() {}, start: (t, offset, sec) => { number(t, offset ?? 0, sec ?? 0); Object.assign(n, { offset, sec }); n.from = Math.max(t, this.currentTime); this.started.push(n); this.playing.add(n); }, stop: (t) => { number(t); n.until = t; } };
     for (const p of params) n[p] = new Param(0);
     return n;
   }
   createBuffer(channels, length, rate) {
     const d = Array.from({ length: channels }, () => new Float32Array(length));
-    return { duration: length / rate, getChannelData: (i) => d[i] };
+    return { duration: length / rate, sampleRate: rate, getChannelData: (i) => d[i] };
   }
   suspend() { this.state = 'suspended'; }
   resume() { this.state = 'running'; }
@@ -131,6 +134,66 @@ export default async function sound(check) {
     console.error = error;
     const told = Object.keys(nonsense).filter((k) => k !== 'voices' && !problems(nonsense).some((p) => p.includes(`"${k}"`) || p.includes(`.${k}"`)));
     check('sound: a skin with nonsense in it still sounds, and its author hears what is wrong', !faults.length && !told.length, list([...faults, ...told.map((k) => `nothing said about ${k}`)]));
+  }
+
+  // ---- the recordings
+  {
+    const at = (path) => new URL(`../../${path}`, import.meta.url);
+    const [book, list] = await Promise.all(['src/sounds/takes.json', 'tools/sounds.json'].map(async (f) => JSON.parse(await readFile(at(f), 'utf8'))));
+    const files = (await readdir(at('src/sounds'))).filter((f) => f.endsWith('.mp3')).map((f) => f.replace('.mp3', ''));
+    const voices = new AudioEngine().voices;
+    // every file a voice can ask for, whatever happens
+    const asks = new Set([...MIXED, ...Object.entries(FOLLOW).flatMap(([name, how]) => [{}, { at: 'up' }, { at: 'rest' }, { phase: 'out' }, { phase: 'light' }].map(how).filter(Boolean).map((h) => h.take || name))]);
+    const wrong = [
+      ...files.filter((f) => !book[f]).map((f) => `${f}.mp3 is in no book`), ...Object.keys(book).filter((f) => !files.includes(f)).map((f) => `${f}: no such file`),
+      ...Object.keys(book).filter((f) => !list[f]).map((f) => `${f}: nobody knows how it was made`), ...Object.keys(book).filter((f) => !asks.has(f)).map((f) => `${f}: no voice plays it`),
+      ...[...asks].filter((f) => !book[f]).map((f) => `${f}: asked for, but there is none`), ...Object.keys(FOLLOW).filter((v) => !voices.has(v)).map((v) => `${v}: no such voice`),
+      ...Object.entries(book).flatMap(([f, b]) => (b.takes.length >= 3 && b.gain > 0.01 && b.gain < 20 && b.takes.every(([from, sec], i) => sec > 0.01 && from >= (i ? b.takes[i - 1][0] + b.takes[i - 1][1] + 0.09 : 0.09)) ? [] : [`${f}: takes too few, too short or on top of each other`])),
+    ];
+    const count = Object.values(book).reduce((n, b) => n + b.takes.length, 0);
+    check('recordings: every file is played by a voice, every voice has its files, and there are at least three takes of each', !wrong.length, wrong.length ? (wrong.slice(0, 6).join('; ') + (wrong.length > 6 ? ` … ${wrong.length - 6} more` : '')) : `${files.length} sounds, ${count} takes`);
+
+    /** An engine whose recordings are there, though nothing is in them. */
+    const recorded = async (sound = sounds.classic, broken = []) => {
+      const e = new AudioEngine(new Pretend());
+      e.setSkin({ sound });
+      e.takes = new Takes(Object.fromEntries(Object.entries(book).map(([f, b]) => [f, { ...b, url: f }])));
+      const { warn } = console;
+      e.ctx.decodeAudioData = async (f) => { if (broken.includes(f)) throw new Error('broken'); const end = book[f].takes.at(-1); const b = e.ctx.createBuffer(1, Math.ceil(8000 * (end[0] + end[1] + 0.2)), 8000); b.getChannelData(0)[Math.round(8000 * (book[f].first + 0.03))] = 1; b.name = f; return b; };
+      console.warn = () => {};
+      await e.takes.load(e.ctx, async (url) => url);
+      console.warn = warn;
+      e.init();
+      return e;
+    };
+    const e = await recorded();
+    const hear = (g, name, p = {}) => { g.ctx.go(g.ctx.currentTime + 5); const from = g.ctx.started.length; g.play(name, p); return g.ctx.started.slice(from); };
+    const rec = (g, name, p) => hear(g, name, p).find((n) => n.buffer?.name);
+    const loud = (n) => (n.to.kind === 'Gain' ? n.to : n.to.to).gain.value;
+
+    const silent = Object.keys(FOLLOW).filter((v) => { const n = rec(e, v, { at: 'rest' }); return !n || !(loud(n) > 0) || !(n.playbackRate.value > 0.3); });
+    check('recordings: once they are there, they are what is heard', !silent.length, silent.join());
+    const order = Array.from({ length: 200 }, () => rec(e, 'flipperUp').offset.toFixed(3));
+    check('recordings: never the same take twice running, and all of them come up', order.every((o, i) => !i || o !== order[i - 1]) && new Set(order).size === book.flipperUp.takes.length, `${new Set(order).size} takes in 200 flips`);
+    const late = rec(e, 'knocker').offset - 0.03;
+    check('recordings: a decoder that starts an mp3 late is found out', book.knocker.takes.some(([from]) => Math.abs(from - late) < 0.002), `${late.toFixed(3)}`);
+    const hit = (speed, p) => rec(e, 'impact', { mat: 'wood', speed, ...p });
+    const [soft, hard] = [hit(60), hit(300)];
+    check('recordings: a hard hit is louder and brighter than a soft one, and a big or slow ball deeper', loud(hard) > 2 * loud(soft) && soft.to.kind === 'BiquadFilter' && hard.to.kind === 'Gain' && Math.max(...Array.from({ length: 9 }, () => hit(300, { big: 2 }).playbackRate.value)) < Math.min(...Array.from({ length: 9 }, () => hit(300).playbackRate.value)), `${loud(soft).toFixed(2)} and ${loud(hard).toFixed(2)}`);
+    const mats = ['wood', 'metal', 'rubber', 'plastic', 'glass', undefined, 'jelly'].map((mat) => rec(e, 'impact', { mat, speed: 200 }).buffer.name.slice(6)).join();
+    check('recordings: every material sounds like itself, and one nobody knows like wood', mats === 'Wood,Metal,Rubber,Plastic,Glass,Wood,Wood', mats);
+
+    const poor = await recorded(sounds.classic, ['sling']);
+    const own = await recorded({ ...sounds.classic, voices: { sling: (a) => a.tone({}) } });
+    own.samples.set('eject', { buffer: { name: 'its own', duration: 0.2 }, gain: 1 });
+    e.setRecorded(false);
+    const synth = !rec(e, 'sling') && hear(e, 'sling').length > 3;
+    e.setRecorded(true);
+    check('recordings: one that is broken, or switched off, is synthesised, and what a machine brings along goes first', !rec(poor, 'sling') && hear(poor, 'sling').length > 3 && !!rec(poor, 'bumper') && synth && !rec(own, 'sling') && rec(own, 'eject').buffer.name === 'its own');
+    const skipped = (layout) => files.filter((f) => !wanted(layout)(f));
+    const bare = skipped({});
+    check('recordings: a table fetches only what it can play', bare.includes('cannonFire') && bare.includes('fireOut') && !bare.some((f) => MIXED.includes(f) || /^flipper|^plunger/.test(f)) && !skipped({ cannons: [{}] }).includes('cannonFire'), `without parts of its own: ${files.length - bare.length} of ${files.length}`);
+    check('recordings: silence has no beginning', begins(new Float32Array(100), 100) === 0);
   }
 
   // ---- what the game asks for
@@ -235,7 +298,9 @@ export default async function sound(check) {
 
   // ---- the songs
   const recordings = new Map();
-  const withSong = Object.entries(sounds).filter(([, s]) => s.music);
+  // and the song that `npm run new` hands out: a new machine has to pass with it as it comes
+  const fresh = JSON.parse(starter('starter', 'Starter', 'Ann Example').get('skin.json')).sound;
+  const withSong = [...Object.entries(sounds), ['a new machine', fresh]].filter(([, s]) => s.music);
   for (const [id, s] of withSong) {
     const wrong = problems(s);
     const song = compile(s.music, s);

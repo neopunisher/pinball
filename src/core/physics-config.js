@@ -34,6 +34,7 @@ export const DEFAULT_PHYSICS = {
     ice: { density: 0.12, weight: 1, iron: 0, bounce: 0.8, grip: 0.06, air: 0.0005 },
     bubble: { density: 0.05, weight: 0.3, iron: 0, bounce: 1.15, grip: 0.3, air: 0.008 },
     molten: { density: 0.9, weight: 1, iron: 0, bounce: 0.45, grip: 1.2, air: 0 },
+    mercury: { density: 1, weight: 1, iron: 0, bounce: 0.72, grip: 0.6, air: 0 }, // quicksilver: as heavy as steel, and two drops of it flow into one (elements/splitters.js)
   },
   deadSpeed: 12, // slower hits don't bounce at all (lets the ball settle)
   hop: { share: 0.5, min: 16 }, // a rolling ball climbs what it hits: how much of that becomes a hop

@@ -47,7 +47,7 @@ export default {
         const n = Math.sin(x * 1.3 + Math.sin(u * 0.7) * 1.6) + Math.sin(u * 1.1 - x * 0.6) + 0.6 * Math.sin(x * 2.9 + u * 1.9);
         const k = Math.max(0, Math.min(1, 0.45 + n * 0.32));
         const edge = Math.min((w - Math.abs(x) + 0.3 * Math.sin(u)) / 1.1, (l - Math.abs(y)) / 1.2, (y - l + flow * 2.3 * l) / 1.5);
-        tint.setXYZW(i, 0.12 + 1.9 * k * k, 0.02 + 0.75 * k * k * k, 0.01 + 0.12 * k ** 5, Math.max(0, Math.min(1, edge)) * 0.95);
+        tint.setXYZW(i, 0.12 + 1.9 * k * k, 0.02 + 0.75 * k * k * k, 0.01 + 0.12 * Math.pow(k, 5), Math.max(0, Math.min(1, edge)) * 0.95);
       }
       tint.needsUpdate = true;
     };

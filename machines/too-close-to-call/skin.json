@@ -1,0 +1,291 @@
+{
+  "emblem": "star",
+  "palette": {
+    "bg1": "#12234d",
+    "bg2": "#070d20",
+    "line": "#8fb4ff",
+    "accent": "#2f7bff",
+    "accent2": "#ff3b45",
+    "text": "#fff6e4",
+    "ui": "#ffd34a"
+  },
+  "playfield": {
+    "art": "art/playfield.svg",
+    "font": "\"Arial Narrow\", \"Helvetica Neue\", Arial, sans-serif",
+    "glow": 0
+  },
+  "finishes": {
+    "wall": "brushed",
+    "cabinet": "plastic",
+    "bumperCap": "plastic"
+  },
+  "materials": {
+    "wall": {
+      "color": "#1b2f63",
+      "roughness": 0.4,
+      "metalness": 0.5
+    },
+    "rail": {
+      "color": "#d5dae3",
+      "roughness": 0.18,
+      "metalness": 1
+    },
+    "plastic": {
+      "color": "#f4efe2",
+      "roughness": 0.3
+    },
+    "rubber": {
+      "color": "#f4efe2",
+      "roughness": 0.7
+    },
+    "post": {
+      "color": "#e6e9f0",
+      "roughness": 0.28,
+      "metalness": 0.8
+    },
+    "bumperBody": {
+      "color": "#17366f",
+      "roughness": 0.35,
+      "metalness": 0.3
+    },
+    "bumperCap": {
+      "color": "#eef3ff",
+      "roughness": 0.3,
+      "emissive": "#8fb4ff"
+    },
+    "bumperRing": {
+      "color": "#e6e9f0"
+    },
+    "flipper": {
+      "color": "#f7f3e8",
+      "roughness": 0.3
+    },
+    "flipperRubber": {
+      "color": "#c8152a"
+    },
+    "sling": {
+      "color": "#f4efe2",
+      "roughness": 0.6
+    },
+    "target": {
+      "color": "#f7f3e8",
+      "roughness": 0.35,
+      "emissive": "#5ab0ff"
+    },
+    "dropTarget": {
+      "color": "#ffb04a",
+      "roughness": 0.5
+    },
+    "cabinet": {
+      "color": "#0f1c40",
+      "roughness": 0.45
+    },
+    "ramp": {
+      "color": "#cfe0ff",
+      "roughness": 0.08,
+      "metalness": 0.2,
+      "opacity": 0.42
+    },
+    "ball": {
+      "color": "#c9ced6",
+      "roughness": 0.03,
+      "metalness": 1
+    },
+    "plunger": {
+      "color": "#c9ccd1",
+      "roughness": 0.3,
+      "metalness": 1
+    }
+  },
+  "room": {
+    "kind": "watchparty",
+    "level": 0.85
+  },
+  "lighting": {
+    "background": [
+      "#04070f",
+      "#12234d"
+    ],
+    "exposure": 1.36,
+    "env": 0.95,
+    "ambient": {
+      "color": "#e4ecff",
+      "intensity": 0.42
+    },
+    "key": {
+      "color": "#fff8ec",
+      "intensity": 0.95,
+      "pos": [
+        -20,
+        92,
+        36
+      ]
+    },
+    "lights": [
+      {
+        "color": "#4a8cff",
+        "intensity": 85,
+        "pos": [
+          8,
+          40,
+          40
+        ],
+        "distance": 60
+      },
+      {
+        "color": "#ff5560",
+        "intensity": 85,
+        "pos": [
+          44,
+          40,
+          40
+        ],
+        "distance": 60
+      }
+    ],
+    "bloom": {
+      "strength": 0.4,
+      "radius": 0.5,
+      "threshold": 1.62
+    }
+  },
+  "backbox": {
+    "title": "TOO CLOSE TO CALL",
+    "art": "art/backglass.svg",
+    "bg": "#070d20",
+    "fg": "#ffd34a",
+    "font": "\"Arial Narrow\", \"Helvetica Neue\", Arial, sans-serif",
+    "frame": "#17366f",
+    "display": {
+      "type": "dmd",
+      "color": "#ffc85a"
+    }
+  },
+  "sound": {
+    "style": "synth",
+    "root": 48,
+    "scale": "major",
+    "bright": 1,
+    "reverb": 0.24,
+    "bumperPitch": 1.05,
+    "music": {
+      "bpm": 126,
+      "beats": 4,
+      "echo": 0.4,
+      "band": {
+        "lead": [
+          "horn",
+          1.05
+        ],
+        "second": [
+          "strings",
+          0.55
+        ],
+        "arp": [
+          "xylophone",
+          0.34
+        ],
+        "pad": [
+          "strings",
+          0.42
+        ],
+        "bass": "contrabass",
+        "drums": "drums"
+      },
+      "parts": {
+        "greenroom": {
+          "chords": "I | I | IV | V",
+          "bass": "1 . . 1 5 . . . | 1 . . 1 5 . . . | 1 . . 1 5 . . . | 1 . . 1 5 . 3 .",
+          "arp": "1 1 . 1 5 . 1 .",
+          "pad": "x - - - - - - -",
+          "drums": {
+            "hat": "x x x x x x x x",
+            "kick": "x . . . x . . ."
+          }
+        },
+        "headline": {
+          "chords": "I | V | vi | IV | I | V | IV | V",
+          "lead": "1 . 5 5 1' - - . | 7 . 5 5 2' - - . | 1' . 6 6 3' - 2' 1' | 6 - 4 . 6 1' - .\n           | 1 . 5 5 1' - - . | 2' . 1' 7 5 - - . | 4 . 6 . 1' . 6 . | 5 - - 5 6 7 2' .",
+          "second": "5 - - - 3 - - - | 5 - - - 2 - - - | 3 - - - 6 - - - | 4 - - - 1 - - - | 5 - - - 3 - - - | 5 - - - 7 - - - | 6 - - - 4 - - - | 2 - - - 5 - - -",
+          "bass": "1 . 1 1 5 . 1 .",
+          "arp": "1 1 5 1 3 1 5 1",
+          "drums": {
+            "kick": "x . . x x . . .",
+            "snare": ". . x . . . x .",
+            "hat": "x x x x x x x x"
+          }
+        },
+        "counting": {
+          "chords": "vi | vi | ii | ii | IV | IV | V | V",
+          "lead": ". . 6 . 1' - 7 6 | 3 - - - - - . . | . . 2 . 4 - 6 4 | 2 - - - - - . . | . . 4 . 6 - 1' 6 | 2' - 1' - 6 - . . | 5 . 5 6 7 . 5 . | 2' - - - 7 - - .",
+          "bass": "1 . . 1 . . 5 .",
+          "arp": "1 5 8 5 3 5 8 5",
+          "pad": "x - - - x - - -",
+          "band": {
+            "lead": [
+              "vibes",
+              0.8
+            ]
+          },
+          "drums": {
+            "kick": "x . . . x . . .",
+            "rim": ". . x . . x . .",
+            "hat": "x o x o x o x o"
+          }
+        },
+        "race": {
+          "chords": "I | bVII | IV | I | vi | IV | V | V",
+          "lead": "1' 1' . 5 1' . 3' . | 2' b7 . 4 b7 . 2' . | 1' . 6 . 4 . 6 1' | 5 - - . 3 4 5 .\n           | 6 6 . 3 6 . 1' . | 1' . 6 . 2' . 1' . | 7 7 . 5 7 . 2' . | 5' - 4' - 2' - 7 .",
+          "bass": "1 1 . 1 5 . 1 1",
+          "arp": "1 3 5 8 5 3 5 3",
+          "pad": "x . . x . . x .",
+          "drums": {
+            "kick": "x . . x x . x .",
+            "snare": ". . x . . . x x",
+            "hat": "x x x x x x x x"
+          }
+        },
+        "landslide": {
+          "chords": "I | IV | V | I | vi | ii | IV V | I",
+          "lead": "1' 5 3 5 1' 3' 5' 3' | 4' 1' 6 1' 4' - 3' 1' | 2' 7 5 7 2' 4' 2' 7 | 1' - 5 - 3' - - .\n           | 3' 1' 6 1' 3' 6 1' 3' | 4' 2' 6 2' 4' - 2' . | 1' 6 4 6 2' 7 5 7 | 1' . 1' 1' 1' - - .",
+          "second": "1 - - - 5 - - - | 1 - - - 6 - - - | 2 - - - 5 - - - | 3 - - - 5 - - - | 6 - - - 3 - - - | 4 - - - 2 - - - | 4 - - - 5 - - - | 5 - - - 3 - - -",
+          "bass": "1 1 5 1 1 1 5 3",
+          "arp": "1 3 5 8 5 3 5 8",
+          "pad": "x . x . x . x .",
+          "band": {
+            "lead": [
+              "horn",
+              1.2
+            ]
+          },
+          "drums": {
+            "kick": "x . x . x . x .",
+            "snare": ". . X . . . X .",
+            "hat": "x x x x x x x x",
+            "tom": ". . . . . . o x"
+          }
+        },
+        "signoff": {
+          "chords": "IV | V | I | I",
+          "lead": "4 . 6 . 1' - 6 . | 5 . 7 . 2' - 7 . | 1' - 5 - 3 - 5 - | 1' - - - - - . .",
+          "bass": "1 . . . 5 . . . | 1 . . . 5 . . . | 1 . . . 5 . . . | 1 - - - . . . .",
+          "pad": "x - - - - - - -",
+          "drums": {
+            "hat": "o . . . o . . ."
+          }
+        }
+      },
+      "fill": {
+        "snare": ". . . . x x X X",
+        "tom": "o . o . . . . ."
+      },
+      "play": {
+        "wait": "greenroom",
+        "play": "headline counting headline",
+        "chapter": "race",
+        "multi": "landslide",
+        "over": "signoff"
+      }
+    }
+  }
+}

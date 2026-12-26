@@ -1,7 +1,9 @@
 // Entry point. With ?machine=<id> you are standing at that machine and playing it;
 // without it you are in the arcade room, walking along the row to pick one.
+import './core/sums.js'; // sums that come out the same everywhere: before anything here is worked out
 import { recall } from './core/store.js';
 import { askList, askZip, NO_ZIP } from './machine/ask.js';
+import { reach } from './loading.js';
 import { comes } from './way.js';
 
 const id = new URLSearchParams(location.search).get('machine');
@@ -65,5 +67,6 @@ const early = !id ? askList().then((r) => r.json()).then((list) => list.some((m)
 if (early) early.catch(() => {});
 
 if (id) comes();
+reach(0.03, 0.4); // the game itself is on its way: the largest part of what a slow line has to bring
 if (id) import('./play.js').then((m) => m.boot(id)).catch(fail);
 else import('./arcade.js').then((m) => m.startArcade()).then(() => setTimeout(() => import('./play.js').catch(() => {}), 1000), fail); // it is needed next

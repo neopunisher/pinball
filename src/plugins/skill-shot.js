@@ -21,7 +21,7 @@ export default {
     api.on('ball:ready', (e) => {
       clear();
       if (api.state.mode === 'attract' || e.relaunch || e.others || !lanes.length) return;
-      target = lanes[Math.floor(Math.random() * lanes.length)];
+      target = lanes[Math.floor(api.rand() * lanes.length)];
       lamps.blink(target.lamp, 5);
     });
     api.on('ball:launch', () => { until = api.game.t + 7; });

@@ -107,7 +107,7 @@ export default {
     const dy = b.y - c.y;
     const q = Math.hypot(dx, dy) || 1e-6;
     if (q > HINGE + c.len + b.r + 1) return;
-    const r = b.z > high ? Math.sqrt(Math.max(0, b.r * b.r - (b.z - high) ** 2)) : b.r;
+    const r = b.z > high ? Math.sqrt(Math.max(0, b.r * b.r - ((b.z - high) * (b.z - high)))) : b.r;
     const [ex, ey] = [Math.cos(c.angle), Math.sin(c.angle)];
     if (b.z < b.r && q < HOLE) edge(ph, it, b, dx / q, dy / q, HOLE - q, 0);
     if (dx * ex + dy * ey < 0 && it.out !== b) { // the wall around the back

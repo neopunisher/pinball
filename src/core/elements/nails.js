@@ -9,6 +9,7 @@
 // two out of three come out within 9 cm of where they went in. From below a hard shot climbs only a few rows.
 // Off, they stand there as before but count for nothing.
 // Events: 'nail' { ball, speed, i: which one, x, y }, no more than twelve a second
+import { pow } from '../sums.js'; // sums that come out the same everywhere (the build would turn Math.pow into **, each browser's own)
 import { unbalance } from './captives.js';
 import { least, points, rests, solid, stands, within } from './bowls.js';
 import { away, neighbours, onTable, reach } from './mills.js';
@@ -55,7 +56,7 @@ export default {
       if (!points(d.pts, 1)) return ['pts must be a list of points: [[x, y], ...]'];
       const apart = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
       // a gap between two nails counts only if no other nail stands in it
-      const gaps = d.pts.flatMap((p, i) => d.pts.slice(0, i).filter((q) => !d.pts.some((o) => o !== p && o !== q && apart(o, p) ** 2 + apart(o, q) ** 2 < apart(p, q) ** 2)).map((q) => apart(p, q)));
+      const gaps = d.pts.flatMap((p, i) => d.pts.slice(0, i).filter((q) => !d.pts.some((o) => o !== p && o !== q && pow(apart(o, p), 2) + pow(apart(o, q), 2) < pow(apart(p, q), 2))).map((q) => apart(p, q)));
       const wrong = gaps.find((k) => k < 0.8 || (k > 2.3 && k < LEAST - 0.001));
       if (wrong !== undefined) return [`two nails are ${wrong.toFixed(1)} cm apart, and a ball would stick there: 0.8 to 2.3 for a fence, else ${LEAST} or more`];
       const wall = rests(L, d.pts.map((p) => solid(p, undefined, NAIL.r)));

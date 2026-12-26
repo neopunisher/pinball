@@ -61,7 +61,7 @@ export default {
       return ((v1 - v) * sin + (u - u1) * cos) / Math.hypot(u1 - u, v1 - v) > 0.997;
     })) err.push('one of its sides lies level across the table and a ball would come to rest on it: turn angleDeg by 5 or more');
     // and between it and a wall one can come to rest as well. Its sides rise from nothing: the lower they are, the less they stick out for a ball
-    const reach = (h) => (h < r ? Math.sqrt(r * r - (r - h) ** 2) - r : 0);
+    const reach = (h) => (h < r ? Math.sqrt(r * r - ((r - h) * (r - h))) - r : 0);
     const own = [];
     for (let i = 0; i < 6; i++) for (const v of [-c.w / 2, c.w / 2]) own.push(solid(at((c.len * i) / 6, v), at((c.len * (i + 1)) / 6, v), reach((c.h * (i + 0.5)) / 6)));
     for (const v of [-c.w / 2, c.w / 2]) own.push(solid(at(c.len, v), at(outline(c)[3][0], 0), reach(c.h)));
@@ -189,7 +189,7 @@ export default {
     }
     const k = it.basket;
     if (!k) return false;
-    const off = (b.x - k.x) ** 2 + (b.y - k.y) ** 2 < k.r * k.r;
+    const off = (b.x - k.x) * (b.x - k.x) + (b.y - k.y) * (b.y - k.y) < k.r * k.r;
     const over = it.above.indexOf(b);
     if (off && b.z > k.z) { if (over < 0) it.above.push(b); return false; }
     if (over < 0) return false;
@@ -255,7 +255,7 @@ function hitBasket(ph, it, k, b) {
   const d = Math.hypot(gap, up);
   if (d < b.r + WIRE && q > 1e-6) bump(ph, it, b, (dx / q) * (gap / d), (dy / q) * (gap / d), up / d, b.r + WIRE - d);
   if (up > HIGH + b.r) return;
-  const t = Math.max(0, Math.min(1, ((b.x - k.ax) * (k.bx - k.ax) + (b.y - k.ay) * (k.by - k.ay)) / (4 * (k.r + 1) ** 2)));
+  const t = Math.max(0, Math.min(1, ((b.x - k.ax) * (k.bx - k.ax) + (b.y - k.ay) * (k.by - k.ay)) / (4 * ((k.r + 1) * (k.r + 1)))));
   const ex = b.x - k.ax - t * (k.bx - k.ax);
   const ey = b.y - k.ay - t * (k.by - k.ay);
   const ez = up - Math.max(-0.3, Math.min(HIGH, up)); // the board begins just below the hoop

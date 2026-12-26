@@ -19,6 +19,7 @@
 //     the holes are not alike: try it there, and turn the holes
 // Events: 'bowl' { phase: 'enter' | 'drop', ball, turns: how often it went round, hole: its id, if it has several }
 //         'eject' { ball }: thrown out again
+import { pow } from '../sums.js'; // sums that come out the same everywhere (the build would turn Math.pow into **, each browser's own)
 import { bounceOf } from '../physics-config.js';
 
 const BELOW = 0.2; // cm: even at the lowest side of the wall the middle of the ball stays this far below the rim
@@ -68,8 +69,8 @@ export function ringDish(it, dx, dy) {
   let i = 0;
   for (a -= TAU * Math.floor(a / TAU); i < holes.length - 1 && a > holes[i + 1].from; i++);
   const crest = Math.sin((Math.PI * (a - holes[i].from)) / holes[i].wide);
-  const near = Math.exp(-(((q - R) / 1.7) ** 2)) * Math.min(1, x * x);
-  return (x < 1 ? BOSS * (1 - x * x) ** 2 : it.k * rises(q, R)) + (c.ridge ?? RIDGE) * crest * crest * near - c.depth - it.lean * dy;
+  const near = Math.exp(-(((q - R) / 1.7) * ((q - R) / 1.7))) * Math.min(1, x * x);
+  return (x < 1 ? BOSS * ((1 - x * x) * (1 - x * x)) : it.k * rises(q, R)) + (c.ridge ?? RIDGE) * crest * crest * near - c.depth - it.lean * dy;
 }
 /** Its holes in the order in which they come round, each with its place and how far it is to the next one. */
 function placed(c) {
@@ -92,8 +93,8 @@ export const dish = (it, q, dy) => it.k * Math.log(q / it.cfg.hole) - it.cfg.dep
 // ---- also used by the other parts that change a ball's way -------------------
 
 /** A limit as a complaint names it, rounded so that whoever takes it at its word gets it right. */
-export const least = (v, digits = 1) => (Math.ceil(v * 10 ** digits - 1e-6) / 10 ** digits).toFixed(digits);
-export const most = (v, digits = 1) => (Math.floor(v * 10 ** digits + 1e-6) / 10 ** digits).toFixed(digits);
+export const least = (v, digits = 1) => (Math.ceil(v * pow(10, digits) - 1e-6) / pow(10, digits)).toFixed(digits);
+export const most = (v, digits = 1) => (Math.floor(v * pow(10, digits) + 1e-6) / pow(10, digits)).toFixed(digits);
 /** What is wrong with the numbers of a part. ranges: { name: [least, most] } */
 export const within = (c, ranges) => Object.entries(ranges).filter(([k, [lo, hi]]) => !(typeof c[k] === 'number' && c[k] >= lo && c[k] <= hi)).map(([k, [lo, hi]]) => `${k} must be between ${lo} and ${hi}`);
 /** Is it a list of at least n points [x, y]? */

@@ -1,5 +1,6 @@
 // What the player does with keys, fingers, a mouse or a gamepad. They all work the same buttons: a flipper stays up, and
-// the plunger stays pulled, for as long as one of them holds it. The card that H opens (src/ui.js) lists them all.
+// the plunger stays pulled, for as long as one of them holds it. A finger, the mouse and a gamepad's stick can also pull the
+// plunger just as far as they like. The card that H opens (src/ui.js) lists them all.
 //   press(event, act): the main loop calls act() at the moment in the game when the event happened
 const FLIPPERS = { KeyZ: 'left', ArrowLeft: 'left', ShiftLeft: 'left', Slash: 'right', Period: 'right', ArrowRight: 'right', ShiftRight: 'right' };
 const PLUNGER = new Set(['Space', 'ArrowDown']);
@@ -8,6 +9,9 @@ const BUMPS = { KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, 1] };
 const PAD_FLIPPERS = { 4: 'left', 6: 'left', 5: 'right', 7: 'right' };
 const PAD_BUMPS = { 12: [0, 1], 13: [0, -1], 14: [-1, 0], 15: [1, 0] };
 const SWIPE = { far: 56, ms: 250 }; // a finger that goes this far this soon is not flipping but bumping the table
+// The plunger in the hand: px around it that count as on it, px a hand on LAUNCH may tremble before it counts as pulling, and
+// how far down it pulls for a full shot (a share of the screen's height, and no less than `least` px where there is little room)
+const GRIP = { touch: 44, mouse: 24, slack: { touch: 12, mouse: 6 }, full: 0.2, least: 40 };
 
 export function bindControls({ game, view, audio, ui, prefs = {}, savePrefs = () => {}, press = (e, act) => act() }) {
   const { bus, physics } = game;
@@ -32,9 +36,17 @@ export function bindControls({ game, view, audio, ui, prefs = {}, savePrefs = ()
     if (on) return;
     press(null, () => {
       // a plunger that was let go meanwhile is eased back: going on never shoots a ball
-      if (told.plunger && !held.plunger.size) Object.assign(physics.plunger, { pulling: false, y: physics.plunger.rest, pull: 0 });
+      if (told.plunger && !held.plunger.size) game.ease();
       for (const what in held) tell(what, held[what].size > 0);
     });
+  }, 'controls');
+
+  // A machine that writes its games down is switched off and on before each of them (see Game.power), and its flippers
+  // come up at rest: a button that is held through that is pressed again.
+  bus.on('power', ({ on }) => {
+    if (!on) return;
+    for (const what in told) told[what] = false;
+    press(null, () => { for (const what in held) if (what !== 'plunger') tell(what, held[what].size > 0); });
   }, 'controls');
 
   /** Any button skips the replay of a lost ball. */
@@ -54,6 +66,57 @@ export function bindControls({ game, view, audio, ui, prefs = {}, savePrefs = ()
     if (on && idle()) start(1, true); else hold(e, 'plunger', by, on);
   }
   const bump = (e, dx, dy) => { if (!ui.still) press(e, () => game.nudge(dx, dy)); };
+
+  // ---- the plunger in the hand ----------------------------------------------
+  // A finger or the mouse on the plunger takes it: it goes down with the hand as far as that goes, and back up with it. Let
+  // go, and it shoots as hard as it was pulled. LAUNCH pulls it as it always has, further and further while it is held; a
+  // hand that moves down from there takes it along the same way, from where it is by then.
+  let grab = null; // { id: the finger or button, by: what holds the plunger, y, slack, range, base, k: how far the hand has pulled it, or null }
+  /** The plunger goes where it is put, and stays there, instead of going further and further. */
+  const reach = (k) => { if (told.plunger && !ui.still) game.pull(k); };
+  /** Is this place on the page on the plunger: its knob, its rod, or the ball that lies on it? Only while that ball waits to be shot. */
+  function onPlunger(x, y, near) {
+    const q = physics.plunger;
+    const b = physics.waiting;
+    const s = game.state;
+    if (!b || s.mode !== 'ready' || s.tilted || q.vy || game.entry) return false;
+    const mid = (q.x0 + q.x1) / 2;
+    const a = view.onScreen(mid, b.y + b.r, b.r);
+    const c = view.onScreen(mid, q.y - 10, b.r) || a; // the end of its knob
+    if (!a) return false;
+    const [dx, dy] = [c.x - a.x, c.y - a.y];
+    const t = Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(x - a.x - t * dx, y - a.y - t * dy) < near;
+  }
+  /**
+   * room: px the hand has below it. With too little, the plunger cannot be pulled by hand, only held.
+   * slack: px the hand may move before it has the plunger. None: it has it at once, and until then the plunger stays where it is.
+   */
+  function take(e, id, by, y, room, slack = 0) {
+    const range = room < GRIP.least * 0.75 ? 0 : Math.min(GRIP.full * window.innerHeight, Math.max(GRIP.least, room));
+    grab = { id, by, y, slack, range, base: 0, k: null };
+    hold(e, 'plunger', by, true);
+    if (!slack) pull(y);
+  }
+  function pull(y) {
+    const g = grab;
+    if (!g.range || ui.still) return;
+    if (g.k == null) {
+      if (Math.abs(y - g.y) < g.slack) return;
+      Object.assign(g, { y, base: g.slack ? physics.plunger.pull : 0 }); // from where it is by now
+    }
+    g.k = Math.min(1, Math.max(0, g.base + (y - g.y) / g.range));
+    press(null, () => reach(g.k));
+  }
+  /** `shoot`: false if the hand was taken away from it (a call comes in): then it is eased back. */
+  function drop(e, shoot = true) {
+    const g = grab;
+    grab = null;
+    if (!g) return;
+    if (!shoot) press(e, () => reach(0));
+    hold(e, 'plunger', g.by, false);
+  }
+
   function camera(mode) {
     if (mode) view.setCameraMode(view.camMode === mode ? 'player' : mode); else view.cycleCamera();
     ui.toast('Camera: ' + view.camMode);
@@ -132,10 +195,13 @@ export function bindControls({ game, view, audio, ui, prefs = {}, savePrefs = ()
     const t = { x, y, at: e.timeStamp, side: null, tap: ui.over || idle() };
     touches.set(id, t);
     if (t.tap || skip()) return;
+    const kind = e.type === 'mousedown' ? 'mouse' : 'touch';
+    if (!grab && !e.button && onPlunger(x, y, GRIP[kind])) { take(e, id, 'hand', y, window.innerHeight - y - 12); return; }
     t.side = side;
     hold(e, side, id, true);
   }
   function move(e, id, x, y) {
+    if (grab?.id === id) { pull(y); return; }
     const t = touches.get(id);
     const [dx, dy] = t ? [x - t.x, y - t.y] : [0, 0];
     if (!t?.side || e.timeStamp - t.at > SWIPE.ms || Math.hypot(dx, dy) < SWIPE.far) return;
@@ -151,7 +217,8 @@ export function bindControls({ game, view, audio, ui, prefs = {}, savePrefs = ()
   function up(e, id, counts = true) {
     const t = touches.get(id);
     touches.delete(id);
-    if (t?.side) hold(e, t.side, id, false);
+    if (grab?.id === id) drop(e, counts);
+    else if (t?.side) hold(e, t.side, id, false);
     else if (!t?.tap || !counts) return;
     else if (ui.over) ui.goOn();
     else start(1, true);
@@ -175,11 +242,13 @@ export function bindControls({ game, view, audio, ui, prefs = {}, savePrefs = ()
   stage.addEventListener('mousedown', (e) => {
     if (e.button === 1) return;
     ui.using = 'mouse';
-    if (!e.button) drag = { x: e.clientX, y: e.clientY, on: false };
     down(e, 'mouse' + e.button, e.clientX, e.clientY, e.button ? 'right' : undefined);
+    if (!e.button && grab?.id !== 'mouse0') drag = { x: e.clientX, y: e.clientY, on: false }; // with the plunger in hand, the table does not turn
   });
   window.addEventListener('mousemove', (e) => {
     move(e, 'mouse2', e.clientX, e.clientY);
+    if (grab?.id === 'mouse0') pull(e.clientY);
+    else if (!e.buttons) stage.classList.toggle('pulls', e.target instanceof Node && stage.contains(e.target) && onPlunger(e.clientX, e.clientY, GRIP.mouse)); // the mouse shows that it can be taken
     if (!drag) return;
     const [dx, dy] = [e.clientX - drag.x, e.clientY - drag.y];
     if (!drag.on) {
@@ -212,18 +281,22 @@ export function bindControls({ game, view, audio, ui, prefs = {}, savePrefs = ()
     ui.using = e.pointerType === 'mouse' ? 'mouse' : 'touch';
     if (skip()) return;
     armed = idle();
-    if (!armed) hold(e, 'plunger', 'button', true);
+    if (armed) return;
+    if (grab) hold(e, 'plunger', 'button', true); // a second hand: it only holds
+    else take(e, 'button', 'button', e.clientY, window.innerHeight - button.getBoundingClientRect().bottom, GRIP.slack[ui.using]); // at the lower edge of a phone there is no room to pull
   });
+  button.addEventListener('pointermove', (e) => { if (grab?.id === 'button') pull(e.clientY); });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     button.addEventListener(n, (e) => {
       if (armed && n === 'pointerup') start(1, true);
       armed = false;
+      if (grab?.id === 'button') drop(e);
       hold(e, 'plunger', 'button', false);
     });
   }
 
   // the player has gone to another window: the table waits, and nobody holds anything any more
-  window.addEventListener('blur', (e) => { ui.pause(); letGo(e); touches.clear(); dragEnd(); });
+  window.addEventListener('blur', (e) => { ui.pause(); letGo(e); touches.clear(); dragEnd(); grab = null; });
 
   // ---- gamepad --------------------------------------------------------------
   const pads = new Map(); // by index: { by, down: its buttons, bumped, pull: how far the plunger is pulled with the stick }
@@ -252,7 +325,6 @@ export function bindControls({ game, view, audio, ui, prefs = {}, savePrefs = ()
     // The right stick is the plunger, which goes as far as the stick is pulled, and back with it when that is eased back.
     // A stick that snaps back has been let go: then it shoots as hard as it was pulled.
     const now = Math.min(1, Math.max(0, (back - 0.15) / 0.75));
-    const reach = (k) => { const q = physics.plunger; if (told.plunger && q.pulling && !ui.still) Object.assign(q, { pull: k, y: q.rest - k * (q.rest - q.min) }); };
     if (!p.pull) {
       if (now && !skip()) { p.pull = now; hold(e, 'plunger', p.by, true); }
       return;

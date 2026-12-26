@@ -6,6 +6,10 @@ touching the game's code.
 
 ## Make it
 
+Have [Claude Code](https://claude.com/claude-code)? Open it in this folder and type `/make-a-machine`. It asks what you
+want (the era, the theme, the colours, what the ball should meet), builds the table, lets bots play it until it meets
+the marks below, and gets the pull request ready. The steps are the same as by hand:
+
 1. Fork this repository, clone your fork, and run `npm install`. You need Node 22 or newer.
 2. Start from a small table that works and passes every check, so whatever fails later is something you changed:
 
@@ -60,6 +64,14 @@ npm run heatmap -- my-machine   # a picture of where the ball goes, in heatmaps/
 npm run scan      # the safety check your pull request has to pass
 ```
 
+Every game is written down as it is played, so that it can be watched again and its score checked on a server (see *A
+game on tape* in the README). `npm run verify` plays a game on your machine again from its tape, and it has to come out the
+same. For a plugin that means three things: roll with `api.rand()`, never with `Math.random()`; keep what a game changes
+inside `setup()`, not in the file around it; and write `Math.pow(a, b)` or `a * a`, not `a ** b`. Time comes from
+`api.after` and `api.onFrame`, not from a clock. `setup()` runs anew before every game, so nothing in it lasts from one
+game to the next: what should differ from game to game (the chapter a story begins with, say) counts from `api.game.nth`,
+the number of games the machine had begun before this one.
+
 If you use `plugins/`, the scan is strict: no web page, network or saved data, no imports, no code hidden in text,
 nothing minified, and after a dot only names that JavaScript, three.js, the game or your machine defines. It tells the
 file and line of anything it refuses, and also what the game itself would say to your data files.
@@ -67,7 +79,7 @@ file and line of anything it refuses, and also what the game itself would say to
 ## Send it
 
 Commit your `machines/my-machine/` folder and nothing else, push it to your fork, and open a pull request with a
-screenshot. The scan and the checks run on it, then a person reads the script and plays the table. Changes to the game
+screenshot. Ticking its boxes is how you agree to the terms below. The scan and the checks run on it, then a person reads the script and plays the table. Changes to the game
 itself are welcome too, in a pull request of their own; the scan marks those as blocked until a person has read them.
 
 Changing a machine that is already here? Add your name to `authors`. The original names stay, and the scan checks that
@@ -75,14 +87,35 @@ they do.
 
 ## What you agree to
 
-By opening a pull request you confirm that you made what is in it, or have the right to contribute it on these terms.
-You keep the copyright.
+This is the contributor licence. By opening a pull request you agree to it for everything in that pull request, and the
+boxes you tick there say so: a pull request without them is not merged. You keep the copyright, and you can go on
+using, licensing and selling your work yourself.
 
-**For a machine**, you license it to everyone under [CC BY 4.0](machines/LICENSE.txt). Anyone may share, change and sell
-it as long as the people in `authors` are credited. That includes Carter Cole shipping it, with your credit, in versions
-of the game that are sold. You can go on selling it yourself.
+**It is yours to give.** You made what is in it, or have the right to contribute it on these terms. It copies no real
+table and nobody's characters, brands, music or likeness. If an employer, a school or a client owns what you make, you
+have their permission. If you are not yet an adult where you live, a parent or guardian agrees for you, and the pull
+request says so. If a tool such as an AI model made part of it, you chose what went in and checked it, the tool's terms
+let you license the result, and the pull request says which tool.
 
-**For anything else** (the game's code, tools and documents), you license it to everyone under this project's
-[licence](LICENSE.txt), and you also grant Carter Cole a perpetual, worldwide, non-exclusive, royalty-free, irrevocable
-licence, including under any patents you hold that cover it, to use, change, distribute and sell it as part of the game
-and its successors, and to license it to others on other terms. Your authorship stays on record in the commit history.
+**Everyone gets a licence.** A machine is licensed to everyone under [CC BY 4.0](machines/LICENSE.txt): anyone may
+share, change and sell it as long as the people in `authors` are credited. Anything else (the game's code, tools and
+documents) is licensed to everyone under this project's [licence](LICENSE.txt).
+
+**Carter Cole gets one of his own**, for machines and for everything else, so that the game can be sold with your work
+in it and a machine can be sold by itself. You grant him, and whoever he passes the game on to, a perpetual, worldwide,
+non-exclusive, royalty-free, irrevocable licence, including under any patents you hold that cover your contribution:
+
+* to use, copy, change, publish, perform and sell it, alone or as part of the game and its successors, in any form and
+  through any shop or service, also one that adds copy protection or terms of its own;
+* to license it to others on other terms;
+* to show its name, pictures of it and your credit when presenting and advertising the game.
+
+This licence stands beside CC BY 4.0 and is not limited by it. Where the law gives an author rights beyond copyright,
+you will not use them against what these terms allow.
+
+**You get credit, not payment.** The names in `authors` stay in the machine and are shown with it in the game. For
+anything else, your authorship stays on record in the commit history. Nothing is owed to you for your contribution,
+whatever is earned with it.
+
+**No promises beyond that.** Apart from what you confirm above, your work comes as it is, without warranty. Nobody has
+to merge it, ship it or keep it.

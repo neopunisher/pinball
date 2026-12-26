@@ -147,6 +147,22 @@ const MINI = {
   fires: ({ r, tall }) => [{ shape: 'cyl', size: [r * 0.7, r, 1.2], at: [0, 0, 0.6], color: '#3a3430' }, { shape: 'cone', size: [r * 0.75, Math.min(tall * 0.6, 7)], at: [0, 0, 1 + Math.min(tall * 0.3, 3.5)], color: DARK, emissive: '#ff6a1a' }, { shape: 'cone', size: [r * 0.4, Math.min(tall * 0.4, 5)], at: [0, -r * 0.4, 1 + Math.min(tall * 0.2, 2.5)], color: DARK, emissive: '#ffd050' }],
   clocks: ({ r }, P) => [{ shape: 'cyl', size: [r, r, 0.14], at: [0, 0, 0.1], color: '#f4ecd8' }, hoop(r, 0.3, P.accent), ...[[r * 0.75, 0.9], [r * 0.5, 3.6]].map(([far, a]) => bar([0, 0, 0.35], along(a, far, 0.35), 0.13, DARK))],
   lurkers: ({ r, h }, P) => [{ shape: 'sphere', size: [r, r * 0.8, h + 0.4], color: P.bg2 || '#2a2440' }],
+  splitters: ({ angle, len, w, color }, P) => [{ shape: 'plate', size: [2.9], at: [0, 0, 0.3], rot: [0, 0, angle], points: [[0, 0], [-len, w / 2], [-len, -w / 2]], color: '#e9eef6' }, { shape: 'box', size: [0.22, 0.22, 2.8], at: [0, 0, 1.7], color: DARK, emissive: color || P.accent2 }],
+  echoes: ({ r, color }, P) => [{ shape: 'cyl', size: [r, r, 0.1], at: [0, 0, 0.08], color: DARK, emissive: color || P.accent2 }, hoop(r + 0.3, 0.25, STEEL, 0.14), ...[[r * 0.74, 2.2], [r * 0.5, 0.4]].map(([far, a]) => bar([0, 0, 0.24], along(a, far, 0.24), 0.12, '#f4f8ff'))],
+  veils: ({ a, b, path, r, world, start, color, colors }) => {
+    const look = { color: DARK, emissive: color || (colors || ['#ffb04a', '#62e6ff'])[world === 'a' ? 0 : 1], opacity: world === start ? 1 : 0.3 }; // what is in the other world is only a glimmer
+    const way = path || (a ? [a, b] : null);
+    if (!way) return [{ shape: 'cyl', size: [r, r, 2.6], at: [0, 0, 1.3], ...look }];
+    return way.slice(1).map((q, i) => ({ shape: 'box', size: [Math.hypot(q[0] - way[i][0], q[1] - way[i][1]), 0.26, 2.6], at: [(q[0] + way[i][0]) / 2, (q[1] + way[i][1]) / 2, 1.3], rot: [0, 0, Math.atan2(q[1] - way[i][1], q[0] - way[i][0])], ...look }));
+  },
+  shouts: ({ kind, on, a, b, r, w }, P) => (kind === 'bar'
+    ? (on === true ? [{ shape: 'box', size: [Math.hypot(b[0] - a[0], b[1] - a[1]), w, 2.1], at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1.05], rot: [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])], color: '#0a0a0d' }] : [])
+    : [{ shape: 'cyl', size: [r, r, 0.12], at: [0, 0, 0.08], color: '#9a6a3c' }, hoop(r + 0.3, 0.22, '#c9a04a', 0.12)]),
+  needles: ({ angle, len, arm, colors: [l, r] = [] }, P) => [{ shape: 'cyl', size: [1, 1, 2.8], at: [0, 0, 1.4], color: STEEL }, bar([0, 0, 2.5], along(angle, len, 2.5), 0.4, '#ffd34a'),
+    bar([0, 0, 1.6], along(angle + 2.18, arm, 1.6), 0.55, r || P.accent2), bar([0, 0, 1.6], along(angle - 2.18, arm, 1.6), 0.55, l || P.accent)],
+  seesaws: ({ r, angle, colors: [l, c] = [] }, P) => [[-1, l || P.accent], [1, c || P.accent2]].map(([k, color]) => ({ shape: 'plate', size: [0.12], at: [0, 0, 0.1], rot: [0, 0, angle - Math.PI / 2], points: Array.from({ length: 9 }, (_, i) => along(((i - 4) * Math.PI) / 8 + (k < 0 ? Math.PI : 0), r)), color })).concat(hoop(r + 0.2, 0.2, '#c9a04a', 0.12)),
+  ballots: ({ x, y, w, h, box, r, colors: [c] = [] }, P) => [{ shape: 'cyl', size: [r, r, 4.4], at: [box[0] - x, box[1] - y, 2.2], color: c || P.accent }, { shape: 'box', size: [r * 1.2, r * 0.8, 0.3], at: [box[0] - x, box[1] - y, 4.5], color: '#f4efe2' },
+    ...Array.from({ length: 9 }, (_, i) => ({ shape: 'box', size: [1.7, 1.2, 0.1], at: [w * (((i * 0.618) % 1) - 0.5), h * (((i * 0.37 + 0.2) % 1) - 0.5), 0.1], rot: [0, 0, i * 2.4], color: '#fbf8ef' }))],
   shields: ({ on, a, b, color }, P) => (on ? [{ shape: 'box', size: [Math.hypot(b[0] - a[0], b[1] - a[1]), 0.2, 4], at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 2], rot: [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])], color: DARK, emissive: color || P.accent, opacity: 0.4 }] : []),
   phantoms: ({ parts }) => (parts || []).map((p) => ({ ...p, opacity: 0.5 })),
   reels: ({ angle, w, lie }, P) => (lie ? [{ shape: 'cyl', size: [0.68 * w, 0.68 * w, 0.12], at: [0, 0, 0.1], color: P.bg2 }, { shape: 'box', size: [0.8 * w, 2.8, 0.1], at: [0, 0, 0.2], color: '#f7f1e0' }]

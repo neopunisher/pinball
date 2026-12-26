@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pinball sounds</title>
+<style>
+:root { color-scheme: light dark; --line: #8885; --on: #c2410c; --soft: #8882 }
+body { font: 16px/1.45 system-ui, sans-serif; max-width: 980px; margin: 0 auto; padding: 1.5rem 1rem 4rem }
+h1 { font-size: 1.5rem; margin: 0 0 .25rem }
+p { margin: 0 0 1rem; max-width: 65ch; opacity: .8 }
+#find { font: inherit; padding: .5rem .7rem; width: min(100%, 22rem); border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit }
+section { border-top: 1px solid var(--line); padding: .9rem 0 1rem; margin-top: 1rem }
+h2 { font-size: 1.05rem; margin: 0 }
+section p { font-size: .88rem; margin: .15rem 0 .6rem }
+.row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center }
+button { font: inherit; min-width: 44px; min-height: 40px; padding: 0 .7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); color: inherit; cursor: pointer }
+button:focus-visible, #find:focus-visible { outline: 2px solid var(--on); outline-offset: 2px }
+button.on { background: var(--on); border-color: var(--on); color: #fff }
+button.many { background: transparent; font-weight: 600 }
+details { margin-top: .6rem; font-size: .9rem }
+summary { cursor: pointer; opacity: .75; margin-bottom: .5rem }
+</style>
+<h1>Pinball sounds</h1>
+<p>The numbers are the takes in the game. “As in play” plays them in a random order, the way the engine does. Under “First tries” are the ones that were left out: to swap one in, name the sound and its number.</p>
+<input id="find" type="search" placeholder="Find a sound" aria-label="Find a sound">
+<main></main>
+<script>
+const ROWS = /*ROWS*/[];
+const ctx = new AudioContext();
+const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer;
+const made = new Map();
+const decoded = (key, b64) => { if (!made.has(key)) made.set(key, ctx.decodeAudioData(bytes(b64))); return made.get(key); };
+let playing = [];
+let turn = 0;
+function hush() { turn++; for (const [src, b] of playing) { src.onended = null; try { src.stop(); } catch {} b.classList.remove('on'); } playing = []; }
+function sound(buffer, b, from = 0, sec = buffer.duration, at = 0) {
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.connect(ctx.destination);
+  src.start(ctx.currentTime + at, from, sec);
+  b.classList.add('on');
+  playing.push([src, b]);
+  src.onended = () => { playing = playing.filter(([x]) => x !== src); if (!playing.some(([, x]) => x === b)) b.classList.remove('on'); };
+}
+/** Decoders start an mp3 a little earlier or later. */
+function late(buffer, row) {
+  const d = buffer.getChannelData(0);
+  const n = Math.floor((row.takes[0][0] + row.takes[0][1]) * buffer.sampleRate);
+  let top = 0;
+  for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(d[i]));
+  for (let i = 0; i < n; i++) if (Math.abs(d[i]) > 0.1 * top) return i / buffer.sampleRate - row.first;
+  return 0;
+}
+const button = (text, title, act, cls = '') => { const b = Object.assign(document.createElement('button'), { textContent: text, title, className: cls }); b.onclick = async () => { hush(); const mine = turn; await ctx.resume(); await act(b, () => mine === turn); }; return b; };
+for (const row of ROWS) {
+  const s = document.createElement('section');
+  s.dataset.name = (row.name + ' ' + row.about).toLowerCase();
+  s.innerHTML = `<h2>${row.name}</h2><p>${row.about}</p><div class="row"></div>`;
+  const line = s.querySelector('.row');
+  const take = async (i, b, still, at = 0) => { const buf = await decoded(row.name, row.file); if (still()) sound(buf, b, Math.max(0, row.takes[i][0] + late(buf, row)), row.takes[i][1], at); };
+  const longest = Math.max(...row.takes.map((t) => t[1]));
+  line.append(button('As in play', 'Ten of them, one after the other', async (b, still) => {
+    let last = -1;
+    for (let k = 0; k < (longest > 1 ? 4 : 10); k++) { let i; do i = Math.floor(Math.random() * row.takes.length); while (row.takes.length > 1 && i === last); last = i; await take(i, b, still, k * Math.max(0.28, longest + 0.08)); }
+  }, 'many'), ...row.takes.map((t, i) => button(String(i + 1), `${row.from[i]}, ${t[1].toFixed(2)} s`, (b, still) => take(i, b, still))));
+  if (row.others.length) {
+    const d = document.createElement('details');
+    d.innerHTML = '<summary>First tries</summary><div class="row"></div>';
+    d.lastChild.append(...row.others.map(([name, b64]) => button(name.replace('first-', 'first '), name, async (b, still) => { const buf = await decoded(row.name + name, b64); if (still()) sound(buf, b); })));
+    s.append(d);
+  }
+  document.querySelector('main').append(s);
+}
+document.getElementById('find').oninput = (e) => { for (const s of document.querySelectorAll('section')) s.hidden = !s.dataset.name.includes(e.target.value.toLowerCase()); };
+</script>
+</html>

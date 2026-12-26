@@ -2,6 +2,7 @@
 // cumulative arc length. Shared by the physics (1-D motion along ramps, wire rails and
 // tunnels) and the renderer, so the ball is exactly where the model is.
 // Points are [x, y, z]: table x/y in cm, z = height of the running surface above the playfield.
+import './sums.js'; // sums that come out the same everywhere: before anything here is worked out
 export function samplePath(ctrl, perSeg = 16) {
   const P = ctrl.map((p) => [p[0], p[1], p[2] ?? 0]);
   const n = P.length;

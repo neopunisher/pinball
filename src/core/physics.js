@@ -18,6 +18,7 @@
 // Every other kind of part (captive balls, discs, cannons, ...) is one file in elements/.
 //
 // Every tunable number comes from physics-config.js, overridden per machine by its physics.json.
+import { pow } from './sums.js'; // sums that come out the same everywhere (the build would turn Math.pow into **, each browser's own)
 import { samplePath } from './path.js';
 import { DEFAULT_PHYSICS, bounceOf, resolvePhysics } from './physics-config.js';
 import { ELEMENTS } from './elements/index.js';
@@ -34,7 +35,7 @@ const FIT = 1.75; // cm: the biggest ball a ramp, a saucer or a hole takes; a bi
 const LOW = 4; // cm: targets, posts and slings end here, and a ball in the air passes over them. Walls reach the glass.
 
 /** How far a ball sticks out at the height of a part's upper edge: its radius, and less once its middle is above that. */
-const reach = (b, top) => (b.z <= top ? b.r : b.z >= top + b.r ? 0 : Math.sqrt(b.r * b.r - (b.z - top) ** 2));
+const reach = (b, top) => (b.z <= top ? b.r : b.z >= top + b.r ? 0 : Math.sqrt(b.r * b.r - ((b.z - top) * (b.z - top))));
 /** Does the ball touch this wall, or lie across it? */
 const touches = (b, s) => {
   const dx = s.bx - s.ax;
@@ -154,7 +155,7 @@ export class Physics {
     this.ramps = this.rides;
     this.gates = (L.gates || []).map((def) => ({ def, a: def.a0, w: 0, moving: false }));
     const pl = L.plunger;
-    this.plunger = { ...pl, y: pl.rest, vy: 0, pulling: false, pull: 0 };
+    this.plunger = { ...pl, y: pl.rest, vy: 0, pulling: false, pull: 0, held: null }; // held: how far a hand has pulled it (0 to 1), where one has
 
     // parts from elements/. Each kind has its own list in the layout (layout.captives, layout.discs, ...);
     // an item's cfg is the kind's defaults ← physics.json ← what the part itself says.
@@ -296,7 +297,7 @@ export class Physics {
       b.r = Math.abs(goal - b.r) <= d ? goal : b.r + Math.sign(goal - b.r) * d;
     }
     b.odd = b.r !== this.r || b.goal !== this.r || b.of !== 'steel';
-    b.m = b.matter.density * (b.r / this.r) ** 3;
+    b.m = b.matter.density * pow(b.r / this.r, 3);
   }
 
   /**
@@ -364,9 +365,11 @@ export class Physics {
     const p = this.plunger;
     if (on && !p.pulling && p.vy === 0) {
       p.pulling = true;
+      p.held = null;
       this.emit('plunger', { phase: 'pull' });
     } else if (!on && p.pulling) {
       p.pulling = false;
+      p.held = null;
       const power = p.pull;
       if (power > 0.03) {
         const pc = this.cfg.plunger;
@@ -375,6 +378,13 @@ export class Physics {
         this.emit('plunger', { phase: 'fire', power });
       }
     }
+  }
+  /** A pulled plunger stays where a hand puts it, instead of going further back by itself. k: 0 at rest, 1 pulled all the way. */
+  plungerHold(k) {
+    const p = this.plunger;
+    if (!p.pulling) return;
+    p.held = p.pull = Math.min(1, Math.max(0, k));
+    p.y = p.rest - p.held * (p.rest - p.min);
   }
 
   /**
@@ -583,7 +593,7 @@ export class Physics {
     // plunger
     const p = this.plunger;
     if (p.pulling) {
-      p.y = Math.max(p.min, p.y - this.cfg.plunger.pullRate * h);
+      if (p.held == null) p.y = Math.max(p.min, p.y - this.cfg.plunger.pullRate * h);
       p.vy = 0;
     } else if (p.vy > 0) {
       p.y += p.vy * h;
@@ -1092,7 +1102,7 @@ export class Physics {
     if (a.held?.el?.ghost || c.held?.el?.ghost) return;
     const dx = c.x - a.x;
     const dy = c.y - a.y;
-    const rr2 = (a.r + c.r) ** 2 - (a.z - c.z) ** 2; // the higher one lies above the other, the nearer they get to each other on the table
+    const rr2 = (a.r + c.r) * (a.r + c.r) - ((a.z - c.z) * (a.z - c.z)); // the higher one lies above the other, the nearer they get to each other on the table
     const d2 = dx * dx + dy * dy;
     if (d2 >= rr2) return;
     const rr = Math.sqrt(rr2);

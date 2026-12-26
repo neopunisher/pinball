@@ -10,6 +10,7 @@
 // It never shuts on a ball: it waits until none is over it. A ball that comes at more than about 500 cm/s can hop over the lip.
 // Events: 'trapdoor:open'     'trapdoor' { ball, got, count }: ball number `got` is in     'trapdoor:full' { got }     'trapdoor:shut' { got }
 //         'eject' { ball }: it comes up again
+import { pow } from '../sums.js'; // sums that come out the same everywhere (the build would turn Math.pow into **, each browser's own)
 import { bump, edge, gapTo, inBowl, inPlace, within } from './bowls.js';
 
 export const LIP = 1.1; // cm: the short end of the door, and how high it stands when it is open
@@ -166,7 +167,7 @@ export default {
     const s = Math.tan(it.a); // it still lies on the door that falls away under it
     g.z = Math.max(g.z, b.r * (Math.hypot(1, s) - 1) - v * s);
     g.sy = -s;
-    if (it.w < 0) g.rise = (-it.w * v) / Math.cos(it.a) ** 2;
+    if (it.w < 0) g.rise = (-it.w * v) / pow(Math.cos(it.a), 2);
   },
   collide(ph, it, b) {
     if (!it.a) return;
@@ -224,7 +225,7 @@ export default {
     },
     // into the box, and a bell one step higher with every ball
     trapIn: (a, { n = 1 }) => {
-      const f = 392 * 2 ** ([0, 2, 4, 7, 9][(n - 1) % 5] / 12 + Math.min(2, Math.floor((n - 1) / 5)));
+      const f = 392 * pow(2, [0, 2, 4, 7, 9][(n - 1) % 5] / 12 + Math.min(2, Math.floor((n - 1) / 5)));
       a.tone({ f: 210, f2: 120, dur: 0.09, gain: 0.32, body: 0.8 });
       a.noise({ f: 1100, q: 1.4, dur: 0.03, gain: 0.3 });
       a.tone({ type: 'triangle', f, dur: 0.3, gain: 0.26, t: 0.04 });

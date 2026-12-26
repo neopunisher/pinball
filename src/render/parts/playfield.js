@@ -25,8 +25,7 @@ function openings(view) {
 /** The art on a canvas, 38 pixels per cm at the usual texture detail, and nothing outside the table. A phone takes no canvas above 16 million pixels. */
 function paint(view) {
   const { W, L } = view;
-  const most = matchMedia('(pointer: coarse)').matches ? 3072 : 6144;
-  const S = Math.min(view.quality.texRes * 4, most, view.renderer.capabilities.maxTextureSize) / L; // pixels per cm
+  const S = Math.min(view.quality.texRes * 4, view.tier.art, view.renderer.capabilities.maxTextureSize) / L; // pixels per cm
   const old = view.art;
   if (old?.skin === view.skin && old.S === S && view.renderer.properties.has(old.tex)) return old.tex; // the card has it already, and it is the largest picture there is
   if (old) view.gone.push(() => old.tex.dispose());
@@ -94,7 +93,7 @@ export default {
     const mat = new THREE.MeshPhysicalMaterial({ map: paint(view), alphaTest: 0.5, roughness: glass ? 0.7 : 0.9, specularIntensity: 0.05 });
     mat.color.setScalar(Math.min(1.5, Math.max(0.6, 1.3 / daylight(view)))); // bright paint is bright in a dim room too, and in none does it glow like a lamp
     if (view.pbrOn) {
-      mat.clearcoat = glass ? 0.3 : 0;
+      mat.clearcoat = glass && view.lacquered ? 0.3 : 0;
       mat.clearcoatRoughness = 0.06;
       mat.normalMap = veneer(view);
       mat.normalMap.repeat.set(W / VENEER, L / VENEER);

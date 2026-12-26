@@ -14,12 +14,18 @@
     "heatmap": "node tools/heatmap.mjs",
     "verify": "node tools/verify.mjs",
     "playtest": "node tools/playtest.mjs",
+    "replay": "node tools/replay.mjs",
+    "scores": "node tools/scores.mjs",
     "shoot": "node tools/shoot.mjs",
+    "perf": "node tools/perf.mjs",
+    "meter": "node tools/meter.mjs",
+    "opening": "node tools/opening.mjs",
     "plan": "node tools/plan.mjs",
     "scan": "node tools/scan.mjs",
     "pack": "node tools/pack-machine.mjs",
     "machines": "node tools/make-machines.mjs",
-    "new": "node tools/new-machine.mjs"
+    "new": "node tools/new-machine.mjs",
+    "sounds": "node tools/sounds.mjs"
   },
   "dependencies": {
     "three": "^0.188.0",

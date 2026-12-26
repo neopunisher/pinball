@@ -7,13 +7,26 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 #stage canvas { display: block; touch-action: none; }
 body.playing #stage { cursor: grab; }
 body.playing #stage.dragging { cursor: grabbing; }
+body.playing #stage.pulls { cursor: ns-resize; }
 
 /* before the first picture there is nothing to play with yet, so there is nothing to press either */
-#loading { position: fixed; inset: 0; display: grid; place-content: center; font-size: 18px; letter-spacing: .2em; text-transform: uppercase; opacity: .7; }
+#loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; font-size: 18px; letter-spacing: .2em; text-transform: uppercase; opacity: .7; }
 #loading { gap: 6px; text-align: center; }
 #loading b { font-size: 34px; letter-spacing: .02em; text-transform: none; color: var(--ui); }
-#loading small { font-size: 13px; }
-body.playing #loading, body.arcade #loading { display: none; }
+#loading.named span { font-size: 13px; }
+#loading .bar { margin-top: 12px; }
+#loading .bar i { transition: none; will-change: transform; } /* loading.js moves it */
+body.playing #loading, body.arcade.open #loading { display: none; }
+/* a table that is built in front of you (see view.draft()): what the page says moves out of its way, into the corner where the buttons will be, and when it is done its lights come on */
+body.watched #loading { place-content: end start; justify-items: start; gap: 2px; padding: 0 0 16px 18px; text-align: left; opacity: .9; background: linear-gradient(to top, rgba(0, 0, 0, .8), transparent 120px); pointer-events: none; }
+body.watched #loading b { font-size: 22px; }
+body.watched #loading span { font-size: 12px; }
+body.watched #loading .bar { margin-top: 8px; }
+body.watched.playing #stage { animation: lights .45s ease-out; }
+@keyframes lights { from { filter: brightness(.3); } }
+/* how far it is: see loading.js, and the arcade's count of machines */
+.bar { width: min(240px, 60vw); height: 4px; border-radius: 2px; background: rgba(255,255,255,.18); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 2px; background: var(--ui); transform-origin: 0 50%; transform: scaleX(0); transition: transform .3s ease-out; }
 /* from machine to machine: one slides out to one side, the next comes in from the other. See way.js */
 body.goes #stage { transform: translateX(calc(var(--way) * -35%)); opacity: 0; transition: transform .26s ease-in, opacity .26s ease-in; }
 body.goes > :not(#stage) { opacity: 0; transition: opacity .15s; }
@@ -22,7 +35,7 @@ body.comes.playing #stage { transition: transform .5s cubic-bezier(.2, .7, .2, 1
 body.comes #loading b { animation: comes .4s cubic-bezier(.2, .7, .2, 1); }
 @keyframes comes { from { transform: translateX(calc(var(--way) * 30vw)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { body { --way: 0 !important; } }
-body:has(#fatal) :is(#loading, .arcade-status) { display: none; } /* on its own, because a browser that does not know :has() skips the whole line */
+body:has(#fatal) :is(#loading, .arcade-meter) { display: none; } /* on its own, because a browser that does not know :has() skips the whole line */
 body:not(.playing) :is(#hud, #keys) { display: none; }
 
 /* ---- the strip over the table ---- */
@@ -161,7 +174,9 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; border-radius: 5p
 /* the arcade room */
 #arcade-ui { position: fixed; inset: 0; pointer-events: none; }
 body:not(.arcade) #arcade-ui { display: none; }
-.arcade-status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 18px; letter-spacing: .2em; text-transform: uppercase; opacity: .7; }
+/* while the machines come down: how many stand already. In a corner, because in the middle is the machine you came back to */
+.arcade-meter { position: absolute; left: 14px; top: 14px; display: grid; gap: 7px; width: max-content; max-width: calc(100vw - 24px); padding: 8px 18px 11px; border-radius: 14px; background: var(--bg); border: 1px solid rgba(255,255,255,.2); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; font-variant-numeric: tabular-nums; transition: opacity .5s .5s; }
+.arcade-meter.done { opacity: 0; }
 .arcade-hint { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); padding: 9px 18px; border-radius: 99px; background: var(--bg); border: 1px solid rgba(255,255,255,.2); transition: opacity .25s, visibility .25s; width: max-content; max-width: calc(100vw - 24px); line-height: 1.6; text-align: center; }
 .arcade-hint.hidden, .arcade-card.hidden { opacity: 0; visibility: hidden; }
 .arcade-card { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); width: min(620px, 92vw); padding: 14px 18px 16px; border-radius: 14px; background: var(--bg); backdrop-filter: blur(10px); border: 1px solid var(--line); pointer-events: auto; touch-action: none; transition: opacity .25s, visibility .25s; text-align: center; }

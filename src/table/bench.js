@@ -1,5 +1,6 @@
 // A bare table for trying out parts: walls, plunger lane, inlanes and two flippers, nothing else.
 // The headless checks build on it, and in development ?machine=bench&parts={"discs":[...]} shows it.
+import '../core/sums.js'; // sums that come out the same everywhere: before anything here is worked out
 import { layout } from './layout.js';
 
 const KEEP = ['walls', 'flippers', 'gates'];
