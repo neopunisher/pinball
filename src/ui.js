@@ -5,12 +5,8 @@ import { fullScreen } from './full.js';
 import { catalog, addUserMachine, removeUserMachine } from './machine/load.js';
 import { byline } from './machine/machine.js';
 import { brought, goes } from './way.js';
+import { el } from './dom.js';
 
-const el = (tag, props = {}, ...kids) => {
-  const e = Object.assign(document.createElement(tag), props);
-  for (const k of kids) e.append(k);
-  return e;
-};
 let printed = new Map(); // what is printed on the keys, by where they are. HANDS has them as on an English keyboard: on a German one Z and / are Y and -
 const kbd = (keys) => keys.flatMap((k) => [el('kbd', { textContent: printed.get(k === '/' ? 'Slash' : `Key${k}`)?.toUpperCase() ?? k }), ' ']);
 /** Change something on the page only if it is different: this is asked sixty times a second. */

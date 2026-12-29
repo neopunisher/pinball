@@ -808,13 +808,14 @@ export async function run(P) {
 
   // what was built in front of the player, a few parts between two pictures, is the table that a build in one go makes
   const sum = () => { let [models, points] = [0, 0]; view.tableRoot.traverse((o) => { if (o.isMesh) { models++; points += o.geometry.attributes.position.count * (o.count ?? 1); } }); return `${models} models with ${points} points`; };
-  const watchedIt = view.drafts;
+  const watchedIt = view.drafts; // the whole table in any case, and before that one now and then: a fast computer has no time for many
+  const took = [...(window.cl?.q ?? [])].find((c) => c[1] === 'game_load')?.[2].build_ms ?? Infinity;
   for (const steps = view.skinSteps(view.skin, true); !steps.next().done;) view.draft();
   const bit = sum();
   view.setSkin(view.skin);
   const whole = sum();
   P.applySkin(view.skin.id); // and everybody else hears of the new one
-  check('a table is built in front of you, a few parts between two pictures, and it is the same table as one built in one go', watchedIt > 2 && !view.ghost && bit === whole, `${watchedIt} pictures while it loaded; ${bit}, in one go ${whole}`);
+  check('a table is built in front of you, a few parts between two pictures, and it is the same table as one built in one go', watchedIt > Math.min(2, Math.floor(took / 400)) && !view.ghost && bit === whole, `${watchedIt} pictures in the ${took} ms while it loaded; ${bit}, in one go ${whole}`);
 
   // skins hot-swap + plugin disable/enable leaves no leaked handlers
   const skins = machine.skins.map((s) => s.id);

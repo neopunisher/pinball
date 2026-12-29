@@ -124,7 +124,6 @@ const glsl = {
     float net = 0.10 * smoothstep(0.90, 0.96, max(fract(q.x * 4.0), fract(q.y * 4.0)));
     return hue * glow.x * (0.07 + 0.55 * min(line1, 2.2) + net) * smoothstep(1.0, 0.9, length(q)) * (0.8 + 0.2 * q.y);
   }`,
-  ground: 'vec3 ground(vec3 p, vec3 paint, vec3 n, vec3 ray, vec3 light) { return vec3(0.0); }',
   sun: `
   vec3 sunlight(vec3 p) {
     float t = (p.z - low.z) / sunTo.z;
@@ -201,7 +200,6 @@ export default {
     const rnd = dice(51);
     const [steel, copper, iron, wood] = ['steel', 'copper', 'iron', 'wood'].map((skin) => ({ skin }));
     const paint = (color, more) => ({ skin: 'smooth', color, rough: 0.6, relief: 0.4, ...more });
-    const lay = (pieces, m = null) => { for (const [g, look1, own] of pieces) S.add(g, look1, own && m ? m.clone().multiply(own) : own || m); };
     const tall = size.top - F;
     const DADO = 120;
 
@@ -233,7 +231,7 @@ export default {
     // the coils: copper wire around a tall drum, a hollow ring on top, and what jumps from there to the rod beside it
     const coil = (x, z, h, side) => {
       const m = at(x, F, z);
-      lay([
+      S.lay([
         [turned([[0, 0], [31, 0, 1], [31, 6, 1], [27, 8, 1], [27, 26, 1], [31, 28, 1], [31, 33, 1.4], [0, 33]], { seg: 64, flutes: { n: 16, deep: 0.8, from: 8, to: 26 } }), wood],
         ...[0, 1, 2, 3, 4].map((i) => [ring(18 + i * 2.6, 0.95, 10, 56), copper, at(0, 36 + i * 1.5, 0)]),
         ...[0, 1, 2, 3].map((i) => [box(3, 9, 16, 0.6), wood, at(24 * Math.cos(i * 1.5708 + 0.4), 38, 24 * Math.sin(i * 1.5708 + 0.4), [0, -i * 1.5708 - 0.4 + 1.5708, 0])]),
@@ -244,7 +242,7 @@ export default {
         [turned([[0, h + 5], [17, h + 5, 0.4], [17, h + 6, 0.4], [0, h + 7]], { seg: 40 }), steel],
       ], m);
       const post = x + side * 45;
-      lay([
+      S.lay([
         [turned([[0, 0], [11, 0, 0.8], [11, 4, 1.2], [3, 7, 2], [2, 12, 1], [2, h - 22], [0, h - 22]], { seg: 32 }), iron],
         ...[0, 1, 2, 3, 4].map((i) => [turned([[0, 0], [5.6, 0, 0.5], [6, 1.4, 0.8], [3, 3.4, 0.8], [3, 5], [0, 5]], { seg: 32 }), paint('#7a3a22', { rough: 0.3 }), at(0, h - 48 + i * 5, 0)]),
         [ball(5.4, 32), copper, at(0, h - 18, 0)],
@@ -258,7 +256,7 @@ export default {
     // vessels with something in them
     const liquid = look.accent.clone();
     [[70, -112, 0], [108, -104, -0.06], [142, -78, 0.09]].forEach(([x, z, turn], i) => {
-      lay([
+      S.lay([
         [turned([[0, 0], [21, 0, 1], [21, 5, 1.4], [18.6, 7, 1], [18.6, 15, 1], [20.4, 17, 0.8], [20.4, 21, 1], [0, 21]], { seg: 56, flutes: { n: 12, deep: 0.7, from: 7, to: 15 } }), steel],
         [turned([[TANK, 20], [TANK, 126]], { seg: 64, round: 0 }), { skin: 'smooth', color: liquid.clone().offsetHSL(turn * 1.4, 0, 0), glow: [1.05, 3], rough: 0.12, relief: 0, bare: true }],
         [turned([[0, 125], [20.4, 125, 1], [20.4, 130, 1], [18, 132, 1], [17, 140, 4], [8, 146, 3], [4.4, 147, 0.6], [4.4, 156, 0.6], [0, 156]], { seg: 56 }), steel],
@@ -277,12 +275,12 @@ export default {
     pipe([[153, 88, 220], [153, 88, -141], [44, 88, -141], [44, 210, -141]], 4.6, iron);
     for (let z = -120; z < 210; z += 46) { S.add(turned([[4, -2], [5.8, -2, 0.5], [5.8, 2, 0.5], [4, 2]], { seg: 28 }).rotateX(Math.PI / 2), steel, at(-155, 78, z)); S.add(turned([[4, -2], [6.4, -2, 0.5], [6.4, 2, 0.5], [4, 2]], { seg: 28 }).rotateX(Math.PI / 2), steel, at(153, 88, z)); }
     for (const [x, y, z, turn, color] of [[-146, 64, -28, Math.PI / 2, '#b8301f'], [-146, 78, 52, Math.PI / 2, '#c89a20'], [145, 88, 10, -Math.PI / 2, '#b8301f']]) {
-      lay([[rod([v3(0, 0, -8), v3(0, 0, 3)], 1.3, { seg: 10 }), steel], [ring(9, 1.1, 10, 40).rotateX(Math.PI / 2), paint(color), at(0, 0, 3)], ...[0, 1, 2].map((i) => [rod([v3(-9 * Math.cos(i * 1.047), -9 * Math.sin(i * 1.047), 0), v3(9 * Math.cos(i * 1.047), 9 * Math.sin(i * 1.047), 0)], 0.7, { seg: 8 }), paint(color), at(0, 0, 3)]), [ball(2, 16), steel, at(0, 0, 3.4)]], at(x, y, z, [0, turn, 0]));
+      S.lay([[rod([v3(0, 0, -8), v3(0, 0, 3)], 1.3, { seg: 10 }), steel], [ring(9, 1.1, 10, 40).rotateX(Math.PI / 2), paint(color), at(0, 0, 3)], ...[0, 1, 2].map((i) => [rod([v3(-9 * Math.cos(i * 1.047), -9 * Math.sin(i * 1.047), 0), v3(9 * Math.cos(i * 1.047), 9 * Math.sin(i * 1.047), 0)], 0.7, { seg: 8 }), paint(color), at(0, 0, 3)]), [ball(2, 16), steel, at(0, 0, 3.4)]], at(x, y, z, [0, turn, 0]));
     }
 
     // the control desk on the left
     const desk = at(-128, F, 14, [0, 1.25, 0]);
-    lay([
+    S.lay([
       [box(98, 62, 34, 1.6), { skin: 'plates', color: '#c4d4cc', scale: 0.8 }, at(0, 33, 0)], [box(104, 5, 40, 1.6), steel, at(0, 65, 0)], [box(100, 7, 38, 1), iron, at(0, 3.5, 0)],
       [box(98, 44, 9, 1.6), { skin: 'plates', color: '#c4d4cc', scale: 0.5 }, at(0, 86, -9, [-0.42, 0, 0])],
       ...[-34, 0].flatMap((x) => [[turned([[13, 0], [15.6, 0, 0.6], [15.6, 2.6, 0.8], [13, 2.6, 0.5], [13, 0]], { seg: 48 }), steel, at(x, 88, -5.6, [Math.PI / 2 - 0.42, 0, 0])], [disc(13.2, 0.8, 0.3).rotateX(Math.PI / 2), { skin: 'smooth', color: x ? look.accent : '#7ad8ff', glow: [1.1, 4], raw: true, relief: 0, bare: true }, at(x, 87.8, -5.2, [-0.42, 0, 0])]]),
@@ -296,7 +294,7 @@ export default {
     const bench = at(122, F, 16, [0, -1.42, 0]);
     const filled = (color, r) => paint(new THREE.Color(color).multiplyScalar(0.55), { glow: [1.7, 5 + r / 40], rough: 0.12, relief: 0, raw: true });
     const glass = (color) => paint(new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.35).multiplyScalar(0.14), { glow: [3.4, 6], rough: 0.08, relief: 0, raw: true });
-    lay([
+    S.lay([
       [box(116, 5, 48, 1), steel, at(0, 68, 0)], [box(112, 3, 44, 0.6), steel, at(0, 18, 0)], ...[-1, 1].flatMap((s) => [-1, 1].map((e) => [box(5, 67, 5, 0.8), steel, at(s * 54, 33, e * 20)])),
       [box(34, 30, 26, 1.2), { skin: 'plates', color: '#a8bcb4', scale: 0.4 }, at(-30, 35, 0)], [box(24, 20, 30, 1), wood, at(18, 30, 0)],
       [turned([[0, 0], [6, 0, 0.6], [6, 1.6, 0.6], [1.7, 3.4, 1], [1.7, 13, 0.3], [2.1, 13.4, 0.3], [2.1, 16, 0.3], [0, 16]], { seg: 28 }), copper, at(-42, 70.4, -6)],

@@ -13,6 +13,7 @@
 // Events: 'mover' { ball, speed }  a ball has hit it, or it a ball, at `speed` cm/s
 import { samplePath } from '../path.js';
 import { edge, least, points, rests, solid, stands, within } from './bowls.js';
+import { knock } from './shared.js';
 
 export const TALL = 3.4; // cm: a ball higher up flies over it
 export const POST = 0.45; // cm: radius of the post a pendulum hangs on
@@ -107,7 +108,7 @@ export default {
     const c = it.cfg;
     if (!it.path && b.z - b.r < HUB) {
       const sp = ph.round(b, c.x, c.y, POST, ph.mats.metal);
-      if (sp > 0) ph.impact(b, 'post', 'metal', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+      if (sp > 0) knock(ph, it, b, sp, 'post', 'metal');
     }
     if (b.z - b.r > TALL || b.z < -b.r) return; // too high, or deep in a bowl that it passes over
     const dx = b.x - it.x;
@@ -137,7 +138,7 @@ export default {
       it.power = Math.min(1, sp / 250);
       ph.tell(it, 'mover', { ball: b, speed: sp, x: it.x, y: it.y });
     } else if (sp <= HIT) return;
-    ph.impact(b, 'post', 'rubber', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+    knock(ph, it, b, sp, 'post', 'rubber');
   },
   score: { mover: (e) => ({ points: e.def.points ?? 500, bonus: 20 }) },
   hum: (it) => (0.16 * Math.abs(it.rate) * it.secs) / TURN,

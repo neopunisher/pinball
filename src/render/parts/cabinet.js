@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { box, merge, outline, place, plate, seenFrom, sweep, turned } from '../detail.js';
 import { disk, emblem, label } from '../draw.js';
-import { TILE } from '../pbr.js';
+import { TILE } from '../grain.js';
 import { board, satin } from './walls.js';
 
 const UP = Math.PI / 2; // stands a flat piece up, facing the player

@@ -21,6 +21,7 @@
 import { least, solid, stands, within } from './bowls.js';
 import { unbalance } from './captives.js';
 import { away, neighbours, onTable, reach } from './mills.js';
+import { located, rap, strike } from './shared.js';
 
 export const TALL = 2.4; // cm: the top of the pointer and of the paddles
 export const THICK = 0.26; // half as thick as this
@@ -43,7 +44,7 @@ export default {
   types: { list: 'colors' },
   check(d, L) {
     const c = { ...USUAL, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     const deg = Math.PI / 180;
     const err = within({ ...c, spanDeg: c.span / deg }, { spanDeg: [15, 32], len: [4, 12], arm: [3.5, 7], home: [-1, 1], sure: [0.4, 0.95], rest: [0.2, 20], inertia: [20, 1000], drag: [2, 60], pull: [0, 5], jitter: [0, 3], third: [0, 1] });
     if (!Number.isFinite(c.angle)) err.push('angleDeg must be a number');
@@ -118,37 +119,18 @@ export default {
     if (sp >= 0) unbalance(ph, b);
     let paddle = null;
     for (const { off, len, paddle: name } of it.blades) {
-      const ex = Math.cos(c.angle + it.a + off);
-      const ey = Math.sin(c.angle + it.a + off);
-      const t = Math.min(len - THICK, (b.x - x) * ex + (b.y - y) * ey);
-      if (t <= 0) continue;
-      let nx = b.x - x - t * ex;
-      let ny = b.y - y - t * ey;
-      const d = Math.hypot(nx, ny);
-      if (d >= rb + THICK) continue;
-      if (d < 1e-6) [nx, ny] = [-ey, ex];
-      else [nx, ny] = [nx / d, ny / d];
-      const qx = t * ex + THICK * nx; // from the pin to where they touch
-      const qy = t * ey + THICK * ny;
-      const lever = qx * ny - qy * nx;
       const fixed = !!it.side && it.side !== 'middle';
-      const { vx, vy } = b;
-      const hit = ph.round(b, x + t * ex, y + t * ey, THICK, ph.mats.plastic, fixed ? 0 : -it.w * qy, fixed ? 0 : it.w * qx, fixed ? 1 : 1 / (1 + (b.m * lever * lever) / c.inertia), rb);
-      if (hit < 0) continue;
+      const met = strike(ph, b, { x, y, a: c.angle + it.a + off, len, thick: THICK, w: fixed ? 0 : it.w, inertia: fixed ? Infinity : c.inertia }, rb);
+      if (!met || met.speed < 0) continue;
+      const { speed: hit, lever } = met;
       if (!fixed) {
-        // what the ball has gained the needle has lost, friction and all
-        it.w = Math.max(-FASTEST, Math.min(FASTEST, it.w - (b.m * (qx * (b.vy - vy) - qy * (b.vx - vx))) / c.inertia));
+        it.w = Math.max(-FASTEST, Math.min(FASTEST, met.w));
         if (hit > 12) { it.touchT = ph.time; it.by = b; it.homing = false; }
       }
       if (hit > sp) paddle = name || (lever > 0 ? 'right' : 'left'); // on the pointer itself it counts as the paddle that would have moved it that way
       sp = Math.max(sp, hit);
     }
-    if (sp < 25 || it.cool > 0) return;
-    it.cool = 0.1;
-    it.hitT = ph.time;
-    it.hitK = Math.min(1, sp / 300);
-    ph.impact(b, 'post', 'plastic', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
-    if (it.on && paddle) ph.tell(it, 'needle', { phase: 'hit', ball: b, paddle, lean: it.lean, speed: sp });
+    if (rap(ph, it, b, sp) && it.on && paddle) ph.tell(it, 'needle', { phase: 'hit', ball: b, paddle, lean: it.lean, speed: sp });
   },
   set(ph, it, on, { home, to, free } = {}) {
     it.on = !!on;

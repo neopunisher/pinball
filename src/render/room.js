@@ -37,23 +37,15 @@
 // whatever is loose falls that way, dust and lamps with it, and the camera leans a little to that side. When time runs slowly
 // (physics.pace) it does so in the whole room: sparks, dust and swinging lamps crawl.
 //
-// view.js calls: roomFor(view)  on(event)  update(dt)  look(camera). The kinds are in rooms/.
+// view.js calls: roomFor(view)  on(event)  update(dt)  look(camera). The kinds are in rooms/, and rooms/index.js loads this file and them.
 import * as THREE from 'three';
 import { Beams } from './beam.js';
 import { assemble } from './detail.js';
 import { BLOBS, CUTS, GROUND, HEADS, LAMPS, MACHINE, Shell } from './rooms/shell.js';
 import { Screen } from './rooms/screens.js';
 import { Arcs, Cords, Dust, Hanging, Loose } from './rooms/things.js';
-import bedroom from './rooms/bedroom.js';
-import forge from './rooms/forge.js';
-import hall from './rooms/hall.js';
-import laboratory from './rooms/laboratory.js';
-import observatory from './rooms/observatory.js';
-import parlour from './rooms/parlour.js';
-import watchparty from './rooms/watchparty.js';
+import { KINDS, kindOf } from './rooms/index.js';
 
-const KINDS = { __proto__: null, forge, hall, observatory, parlour, bedroom, laboratory, watchparty };
-const USUAL = 'hall';
 const STEP = 1 / 120; // s, at most
 const BAR = 4.08; // cm: the top of the steel bar in front of the player
 const SKY = 95; // cm: how far away the light is that the ball mirrors overhead, around the machine and inside every room
@@ -90,10 +82,8 @@ const enough = (c) => 0.36 / Math.max(0.36, 0.2126 * c.r + 0.7152 * c.g + 0.0722
 /** skin.room as it is meant: whatever is missing or misspelt gets what the kind has. */
 export function read(spec) {
   const s = typeof spec === 'string' ? { kind: spec } : spec || {};
-  const word = String(s.kind ?? USUAL).toLowerCase();
-  const kind = KINDS[word] ? word : Object.keys(KINDS).find((k) => word && (k.startsWith(word.slice(0, 3)) || word.includes(k))) || USUAL;
   const tint = (c) => (typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c) ? c : null);
-  return { kind, floor: tint(s.floor), walls: tint(s.walls), light: tint(s.light), accent: tint(s.accent), level: number(s.level, 1, 0.1, 2), haze: number(s.haze, null, 0, 1) };
+  return { kind: kindOf(s), floor: tint(s.floor), walls: tint(s.walls), light: tint(s.light), accent: tint(s.accent), level: number(s.level, 1, 0.1, 2), haze: number(s.haze, null, 0, 1) };
 }
 
 /** The room for the skin that the machine wears now, or null: the one that is there already, if it is to be the same. */

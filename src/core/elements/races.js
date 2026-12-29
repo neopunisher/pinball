@@ -16,6 +16,7 @@
 //   'race:finish' { runner, name, mine, places: [names, the first one first] }, and with it 'race:win' (a runner with `by`) or 'race:lost' (a rival)
 import { again, counts, house, live, placed, roofOf, strangers, wallsOf } from './reels.js';
 import { blocks } from './captives.js';
+import { located } from './shared.js';
 
 export const FIGURES = ['horse', 'tortoise', 'rocket', 'snail', 'duck', 'car'];
 export const TIER = 1.6; // cm: how deep the track of one runner is,
@@ -83,7 +84,7 @@ export default {
   list: 'races',
   defaults: USUAL,
   check(d, L) {
-    if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) return ['needs x and y'];
+    if (!located(d)) return ['needs x and y'];
     const c = { ...this.defaults, ...d };
     const err = [];
     if (!Array.isArray(c.runners) || c.runners.length < 2 || c.runners.length > 5) return ['runners must be a list of 2 to 5, like { "name": "Clover", "color": "#2faa5a", "figure": "horse", "by": ["rampL"] }'];

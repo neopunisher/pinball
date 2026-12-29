@@ -17,6 +17,7 @@
 // it.pose, it.since (physics.time when it took it), it.to: what it looks at, it.says ({ text, form, to } or null), it.ball: the ball it carries
 // Events: 'contraption' { phase: 'pose', pose, was }   { phase: 'take' | 'give', ball }   { phase: 'hit', ball, speed }
 import { rests, solid, within } from './bowls.js';
+import { knock, located } from './shared.js';
 
 /** What a node can do, and the shapes of its pieces. */
 export const MOVES = ['spin', 'swing', 'bob', 'orbit', 'slide', 'tick', 'flip', 'mesh', 'with', 'aim', 'look', 'hold', 'blink', 'pulse', 'shiver', 'swell'];
@@ -81,7 +82,7 @@ export default {
   defaults: { z: 24, scale: 1, turn: 0, float: 1, hum: 0.05, on: true, pose: 'rest' },
   check(d, L) {
     const c = { ...this.defaults, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     const err = [...within(c, { z: [-40, 90], scale: [0.05, 10], float: [0, 4], hum: [0, 1] }), ...faults(d, L)];
     if (c.r === undefined) return err;
     err.push(...within(c, { r: [0.4, 6] }));
@@ -135,7 +136,7 @@ export default {
     if (!r || b.z - b.r > z) return;
     const sp = ph.round(b, x, y, r, ph.mats.metal);
     if (sp <= 0) return;
-    ph.impact(b, 'post', 'metal', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+    knock(ph, it, b, sp, 'post', 'metal');
     if (sp < HIT || ph.time - it.hitT < 0.15) return;
     Object.assign(it, { hitT: ph.time, power: Math.min(1, sp / 300), nx: -b.nx, ny: -b.ny });
     ph.tell(it, 'contraption', { phase: 'hit', ball: b, speed: sp });

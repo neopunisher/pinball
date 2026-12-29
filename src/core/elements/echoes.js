@@ -17,6 +17,7 @@
 // Events: 'echo' { phase: 'start' | 'loop' | 'end' | 'meet', count, ball, echo, loops }      count: how many echoes there are now
 import { pow } from '../sums.js'; // sums that come out the same everywhere (the build would turn Math.pow into **, each browser's own)
 import { within } from './bowls.js';
+import { located } from './shared.js';
 
 const HZ = 60; // how often a ball's place is written down
 const BACK = 0.55; // s: an echo takes so long to run back to its beginning
@@ -58,7 +59,7 @@ export default {
   types: { texts: 'plays' },
   check(d) {
     const c = { ...this.defaults, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     const err = within(c, { r: [1.5, 8], sec: [2, 20], loops: [1, 12], most: [1, 4], wait: [0.5, 30] });
     const odd = (c.plays || []).filter((n) => !CAN.includes(n));
     if (odd.length) err.push(`\`plays\` knows ${CAN.join(', ')}, but not ${odd.join(', ')}`);

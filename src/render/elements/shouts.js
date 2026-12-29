@@ -7,13 +7,13 @@
 import * as THREE from 'three';
 import { box, merge, outline, place, plate, turned } from '../detail.js';
 import { voiceOf } from '../../core/elements/shouts.js';
+import { FLAT } from '../sprites.js';
 
 const COLOR = '#ffd76a';
 const RINGS = 6; // shouts drawn at a time, and balls that glow
 const HIGH = 2.1; // cm: a bar
 const FALL = 0.14; // s: so long a bar takes to come down
 const SINK = 0.16; // s: and to go when the rules lift it
-const FLAT = 'varying vec2 at; void main() { at = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const adding = (uniforms, fragmentShader, more = {}) => new THREE.ShaderMaterial({ uniforms, vertexShader: FLAT, fragmentShader, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, ...more });
 
 // the voice: twenty strokes round the soapbox, lit clockwise from the top

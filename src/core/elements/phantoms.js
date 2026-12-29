@@ -11,6 +11,7 @@
 // it.px, it.py: where it is; it.k: 0..1, how much of it there is. The way it is drawn: src/render/elements/phantoms.js
 // Events: 'phantom' { phase: 'hit' | 'pop' (the last hit) | 'fake', left, ball }, 'apparition' { phase: 'in' | 'out' }
 import { within } from './bowls.js';
+import { located } from './shared.js';
 
 const FADE = 0.45; // s: to appear, and to fade away
 const THERE = 0.6; // from this much of it on, it can be hit
@@ -58,7 +59,7 @@ export default {
   types: { text: 'gait post', yes: 'fake' },
   check(d, L) {
     const c = { ...this.defaults, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     const err = within(c, { r: [1, 6], roam: [0, 30], speed: [0, 120], hits: [1, 99], back: [0, 60] });
     if (!GAITS.includes(c.gait)) err.push(`gait must be one of ${GAITS.join(', ')}`);
     if (d.post && !L?.popups?.some((p) => p.id === d.post)) err.push(`there is no pop-up "${d.post}" for its post`);

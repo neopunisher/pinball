@@ -2,7 +2,7 @@
 // a patchwork quilt that something friendly crawls about under, toys, a little train that still goes round, and a wardrobe that
 // is not quite shut.
 import * as THREE from 'three';
-import { GROUND } from './shell.js';
+import { GROUND, panes } from './shell.js';
 import { SURFACES, around, at, ball, book, box, ceiling, dice, disc, fine, outline, plate, ring, rod, turned, v3, wall } from './props.js';
 
 const size = { x: 150, back: -140, front: 215, top: 170 };
@@ -117,38 +117,13 @@ const glsl = {
     vec2 look = vec2(sin(floor(time * 0.31) * 2.4), 0.35 * sin(floor(time * 0.31) * 5.1)) * 0.10;
     return hue * glow.x * lid * smoothstep(0.07, 0.10, length((uv - look * 0.6) * vec2(1.7, 1.0)));
   }`,
-  ground: 'vec3 ground(vec3 p, vec3 paint, vec3 n, vec3 ray, vec3 light) { return vec3(0.0); }',
   sun: `
   vec3 sunlight(vec3 p) {
     float t = (p.x - high.x) / sunTo.x;
     vec2 q = p.zy - sunTo.zy * t;
     return vec3(smoothstep(-0.3 - t * 0.003, 0.4 + t * 0.004, pane(q, 1.6)));
   }
-  vec3 shaft(vec3 o, vec3 d, float far) {
-    vec2 lean = sunTo.zy / sunTo.x;
-    vec2 q = o.zy - lean * (o.x - high.x);
-    vec2 dq = d.zy - lean * d.x;
-    vec2 e = 1.0 / (dq + vec2(0.00001));
-    vec2 way = between(q.y, e.y, ${PANE.y0.toFixed(1)}, ${PANE.y1.toFixed(1)});
-    vec2 wide = between(q.x, e.x, ${PANE.z0.toFixed(1)}, ${PANE.z1.toFixed(1)});
-    way = vec2(max(max(way.x, wide.x), 0.0), min(min(way.y, wide.y), far));
-    if (way.y <= way.x) return vec3(0.0);
-    const vec2 one = vec2(${((PANE.z1 - PANE.z0) / 2).toFixed(2)}, ${((PANE.y1 - PANE.y0) / 3).toFixed(2)});
-    float sum = 0.0;
-    for (int j = 0; j < 3; j++) { // the panes one by one: between them the bars throw their shadow into the air
-      float y = ${PANE.y0.toFixed(1)} + one.y * float(j);
-      vec2 row = between(q.y, e.y, y + 1.6, y + one.y - 1.6);
-      row = vec2(max(row.x, way.x), min(row.y, way.y));
-      for (int i = 0; i < 2; i++) {
-        float z = ${PANE.z0.toFixed(1)} + one.x * float(i);
-        vec2 s = between(q.x, e.x, z + 1.6, z + one.x - 1.6);
-        sum += max(0.0, min(s.y, row.y) - max(s.x, row.x));
-      }
-    }
-    vec3 m = o + d * 0.5 * (way.x + way.y);
-    sum *= 0.45 + 1.1 * wave(vec2(m.z * 0.05 + time * 0.03, m.y * 0.03 + m.x * 0.03));
-    return vec3(sum);
-  }`,
+${panes(PANE, { wall: 'high', across: 2, up: 3, bar: 1.6, drift: '+' })}`,
 };
 
 const extra = {
@@ -320,7 +295,6 @@ export default {
     const cloth = (color, more) => ({ skin: 'cloth', color, ...more });
     const brass = { skin: 'brass' };
     const [RED, YELLOW, BLUE, GREEN, CREAM, TEAL] = ['#c23a2a', '#e8b23a', '#2d5fb0', '#4c8a4a', '#f3e6c8', '#3c8f96'];
-    const lay = (pieces, m = null) => { for (const [g, look1, own] of pieces) S.add(g, look1, own && m ? m.clone().multiply(own) : own || m); };
     const tall = size.top - F;
     const [mid, deep] = [(size.front + size.back) / 2, size.front - size.back];
 
@@ -340,7 +314,7 @@ export default {
     around(inner, (w) => box(w, 12, 4, 1), (g, m) => S.add(g, paint('#eef0e6'), m.clone().multiply(at(0, 6, 0))));
     S.add(ceiling(size), { skin: 'paper', color: '#7f86a8', scale: 1.2 });
     const [cz, cy, ww, wh] = [(a0 + a1) / 2, (y0 + y1) / 2, a1 - a0, y1 - y0];
-    lay([
+    S.lay([
       [wall(ww + 10, wh + 10, 30), { skin: 'paint', glow: [1, 2], bare: true }, at(cz, y0 - 5, -16)],
       ...[-1, 0, 1].map((i) => [box(i ? 5 : 3, wh + 4, 4, 0.7), paint(CREAM), at(cz + (i * ww) / 2, cy, -7)]),
       ...[0, 1, 2, 3].map((i) => [box(ww + 4, i % 3 ? 3 : 5, 4, 0.7), paint(CREAM), at(cz, y0 + (i * wh) / 3, -7)]),
@@ -353,7 +327,7 @@ export default {
     // the bed
     const { x: bx, w: bw, z0, z1, y: by } = BED;
     const post = (x, z, h) => [[turned([[0, 0], [2.4, 0, 0.6], [3.2, 6, 1.6], [3.6, 9, 0.8], [3.6, h - 14, 0.8], [2.4, h - 11, 1], [3.8, h - 8, 1], [3.4, h - 6, 1], [0, h - 5.6]], { seg: 28 }), paint(CREAM), at(x, F, z)], [ball(5, 24), paint(CREAM), at(x, F + h - 2, z)]];
-    lay([...post(bx + 3, z0, 104), ...post(bx + bw - 1, z0, 104), ...post(bx + 3, z1, 76), ...post(bx + bw - 1, z1, 76)]);
+    S.lay([...post(bx + 3, z0, 104), ...post(bx + bw - 1, z0, 104), ...post(bx + 3, z1, 76), ...post(bx + bw - 1, z1, 76)]);
     const head = (h, r) => { const s = new THREE.Shape(); const w = bw / 2 - 3; s.moveTo(-w, 0); s.lineTo(w, 0); s.lineTo(w, h); s.quadraticCurveTo(w * 0.5, h + r * 0.3, 0, h + r); s.quadraticCurveTo(-w * 0.5, h + r * 0.3, -w, h); s.closePath(); return plate(s, 4, { round: 1, steps: 2 }).rotateX(Math.PI / 2); };
     S.add(head(60, 18), paint(TEAL), at(bx + bw / 2, F + 26, z0 - 2));
     S.add(head(34, 13), paint(TEAL), at(bx + bw / 2, F + 24, z1 - 2));
@@ -433,12 +407,12 @@ export default {
     }));
 
     // a chest of drawers with the night-light, and the wardrobe
-    lay([
+    S.lay([
       [box(48, 62, 34, 1.4), paint(CREAM), at(0, 35, 0)], [box(53, 3.6, 38, 1.4), paint(CREAM), at(0, 67.6, 0)],
       ...[14, 33, 52].flatMap((y, i) => [[box(41, 16, 3, 1.2), paint([TEAL, '#d98a6a', YELLOW][i]), at(0, y + 1, 17)], ...[-11, 11].map((x) => [ball(1.9, 16), paint(CREAM), at(x, y + 1, 20)])]),
       ...[-1, 1].flatMap((s) => [-1, 1].map((e) => [ball(3.4, 16), paint(CREAM), at(s * 20, 2.6, e * 13)])),
     ], at(LIGHT[0], F, LIGHT[2] + 1));
-    lay([
+    S.lay([
       [turned([[0, -9.4], [8, -9.4, 0.6], [8.6, -7.4, 0.8], [7, -6.4, 0.5], [0, -6.4]], { seg: 40 }), paint(CREAM)],
       [ball(7.4, 48), { skin: 'paint', color: look.accent, glow: [1.9, 3], relief: 0, bare: true }],
       [turned([[0, 6.4], [2.6, 6.6, 0.4], [1.2, 8, 0.4], [0.5, 9.6, 0.3], [0, 9.8]], { seg: 24 }), brass],
@@ -448,7 +422,7 @@ export default {
     lamp({ at: [-60, 48, size.back + 16], k: 0.42, size: 30, color: '#ffb884' }); // the little lamps on the wall
     lamp({ at: [52, F + 14, 30], k: 0.34, size: 50, color: '#8fb0ff', own: true }); // the moon again, from the floor
     const robe = at(121, F, -110, [0, -0.5, 0]);
-    lay([
+    S.lay([
       ...[-1, 1].map((s) => [box(3, 172, 42, 0.8), paint(TEAL), at(s * 34, 94, 0)]), [box(71, 172, 2, 0.4), paint('#2a4a50'), at(0, 94, -20)],
       [box(71, 6, 42, 0.8), paint(TEAL), at(0, 10, 0)], [box(78, 7, 48, 2.4), paint(CREAM), at(0, 183, 0)], [box(75, 9, 46, 1.6), paint(CREAM), at(0, 4.5, 0)],
       [box(33.4, 166, 2.4, 0.8), paint(TEAL), at(-17, 96, 21)], ...[56, 136].map((y) => [box(24, 62, 1.6, 0.8), paint('#d98a6a'), at(-17, y, 22.6)]),
@@ -456,7 +430,7 @@ export default {
       ...[[0, '#8a3a4a'], [7, '#c8a050'], [-8, '#3a5a8a']].map(([x, color], i) => [folds(9, 86, 10, (u, v) => 1.6 * Math.sin(u * 1.4 + i) + 0.4 * Math.sin(v * 0.2)), cloth(color, { upright: true }), at(16 + x, 62, -6 + i * 2)]),
     ], robe);
     const door = robe.clone().multiply(at(33.4, 0, 21, [0, 1.05, 0]));
-    lay([[box(33.4, 166, 2.4, 0.8), paint(TEAL), at(-16.7, 96, 0)], ...[56, 136].map((y) => [box(24, 62, 1.6, 0.8), paint('#d98a6a'), at(-16.7, y, 1.6)]), [ball(1.9, 16), brass, at(-30, 92, 3.6)]], door);
+    S.lay([[box(33.4, 166, 2.4, 0.8), paint(TEAL), at(-16.7, 96, 0)], ...[56, 136].map((y) => [box(24, 62, 1.6, 0.8), paint('#d98a6a'), at(-16.7, y, 1.6)]), [ball(1.9, 16), brass, at(-30, 92, 3.6)]], door);
     for (const x of [6.4, 13.6]) S.add(disc(2.5, 0.4, 0.1).rotateX(Math.PI / 2), { skin: 'paint', color: '#ffe066', glow: [1.6, 4], raw: true, bare: true }, robe.clone().multiply(at(x, 44, 4)));
 
     // things that hang: a mobile over the bed, a kite, a string of flags and lights along the wall

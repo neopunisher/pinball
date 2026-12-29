@@ -2,8 +2,12 @@
 // game has exactly one way of loading a table: dev zips the folder on every request (edit a JSON
 // file, reload, done); the production build writes the zips into dist/machines/.
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { gamePrint } from './tools/game-print.mjs';
+import { normalizeLayout } from './src/machine/normalize.js';
+import { needsOf } from './src/render/needs.js';
+import { layout as classic } from './src/table/layout.js';
 import { listMachineIds, machineIndex, packMachine } from './tools/machines-lib.mjs';
 
 function machines() {
@@ -44,6 +48,26 @@ function machines() {
   };
 }
 
+/**
+ * 'virtual:needs': for every machine that comes with the site, which models of parts and which room it needs. So a page can ask
+ * for them at once, and not only when it has read the machine. The dev server says nothing: there a folder may change any time.
+ */
+function needs() {
+  let built = false;
+  return {
+    name: 'pinball-needs',
+    configResolved(config) { built = config.command === 'build'; },
+    resolveId: (id) => (id === 'virtual:needs' ? '\0virtual:needs' : null),
+    async load(id) {
+      if (id !== '\0virtual:needs') return null;
+      if (!built) return 'export default {}';
+      const all = await Promise.all((await listMachineIds()).map(async (m) => [m, needsOf((await packMachine(m)).machine)]));
+      all.push(['classic', needsOf({ layout: normalizeLayout(classic), skins: [] })]); // it has no zip, and its skins no room
+      return `export default ${JSON.stringify(Object.fromEntries(all))}`;
+    },
+  };
+}
+
 // A score server at another address than the site's own (VITE_SCORES=https://scores.example.com): the one the page may call.
 const scores = /^https?:\/\//.test(process.env.VITE_SCORES || '') ? new URL(process.env.VITE_SCORES).origin : '';
 
@@ -70,13 +94,36 @@ function page() {
       handler(html, { bundle }) {
         // what the arcade and the table both need, three.js above all: fetch it along with the page, not after its first script has run
         const pages = Object.values(bundle).filter((c) => c.isDynamicEntry && /src\/(play|arcade)\.js$/.test(c.facadeModuleId));
-        const shared = pages[0].imports.filter((f) => !bundle[f].isEntry && pages.every((c) => c.imports.includes(f)));
+        const shared = new Set(pages[0].imports.filter((f) => !bundle[f].isEntry && pages.every((c) => c.imports.includes(f))));
+        for (const f of shared) for (const to of bundle[f].imports) if (!bundle[to].isEntry) shared.add(to);
         return [
           { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: policy(process.env.VITE_HOSTED) }, injectTo: 'head-prepend' },
-          ...shared.map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `./${f}` }, injectTo: 'head' })),
+          ...[...shared].map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `./${f}` }, injectTo: 'head' })),
         ];
       },
     },
+  };
+}
+
+const HEX = { hashCharacters: 'hex' }; // so a site's publisher can tell a hashed name
+
+/**
+ * Which file of the built site a source file goes into. What every table needs is one file, and what the arcade needs as well
+ * another: left to itself the bundler would cut both to pieces, wherever a model that few tables have shares something with them.
+ */
+function chunkOf() {
+  let has = null;
+  return (id, graph) => {
+    if (!has) {
+      const closure = (file) => {
+        const all = new Set([fileURLToPath(new URL(file, import.meta.url))]);
+        for (const m of all) for (const to of graph.getModuleInfo(m)?.importedIds ?? []) all.add(to);
+        return all;
+      };
+      has = { page: closure('src/main.js'), table: closure('src/play.js'), arcade: closure('src/arcade.js') };
+    }
+    if (has.page.has(id) || !has.table.has(id) || id.endsWith('/src/play.js')) return null;
+    return has.arcade.has(id) ? 'both' : 'table';
   };
 }
 
@@ -84,6 +131,7 @@ export default defineConfig(async () => ({
   base: './',
   // what the game is made of, as one word: a score server counts only games of its own make (src/scores.js)
   define: { 'import.meta.env.VITE_GAME': JSON.stringify(await gamePrint()) },
-  plugins: [machines(), page()],
-  build: { rolldownOptions: { output: { hashCharacters: 'hex' } } }, // hex, so a site's publisher can tell a hashed name
+  plugins: [machines(), needs(), page()],
+  build: { rolldownOptions: { output: { ...HEX, codeSplitting: { includeDependenciesRecursively: false, groups: [{ name: chunkOf(), debugName: 'both, table' }] } } } },
+  worker: { rolldownOptions: { output: HEX } },
 }));

@@ -4,6 +4,7 @@ import { HEAD } from '../../core/elements/kickbacks.js';
 import { HARDWARE, box, merge, outline, place, plate, seenFrom } from '../detail.js';
 import { emblem, label } from '../draw.js';
 import { lit, shine } from '../parts/lamps.js';
+import { painted } from './bowls.js';
 
 export const WHITE = new THREE.Color('#ffffff');
 export const INK = '#0c0c12';
@@ -22,17 +23,7 @@ export function printed(view, spec, key, size, colour, heights) {
   const relief = view.relief(key, { ...size, colour }, heights);
   if (relief) return view.mat(spec, { relief });
   const { w, h = w, px = 56 } = size;
-  const cv = document.createElement('canvas');
-  cv.width = Math.round(w * px);
-  cv.height = Math.round(h * px);
-  const c = cv.getContext('2d');
-  c.translate(cv.width / 2, cv.height / 2);
-  c.scale(px, px);
-  colour(c, w, h);
-  const map = new THREE.CanvasTexture(cv);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = view.anisotropy;
-  const mat = view.mat(spec, { map });
+  const mat = view.mat(spec, { map: painted(w, h, colour, { px, anisotropy: view.anisotropy }) });
   mat.userData.ownMap = true;
   return mat;
 }

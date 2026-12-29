@@ -1,6 +1,6 @@
 // Ramps of clear vacuum-formed plastic and rails of bent wire, drawn along the very path the physics rolls the ball on.
 import * as THREE from 'three';
-import { TILE } from '../pbr.js';
+import { TILE } from '../grain.js';
 import { merge, rod, sweep, turned } from '../detail.js';
 import { room, satin, seat } from './walls.js';
 

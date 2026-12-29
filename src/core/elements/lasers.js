@@ -11,6 +11,7 @@
 // Events: 'laser' { phase: 'cut' | 'clear', ball }  a ball rolls into the beam, and out of it again
 //         'laser' { phase: 'hit', aim, ball }       the beam finds a crystal. ball: the last one that threw it there, if one did
 import { within } from './bowls.js';
+import { located } from './shared.js';
 
 const RATE = 1 / 60; // s: how often its way is worked out
 const TURNS = 5; // how often it is thrown back at most
@@ -59,7 +60,7 @@ export default {
   defaults: { range: 130, angle: 0, sweep: 0, sec: 4, on: true },
   check(d) {
     const c = { ...this.defaults, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     const err = within(c, { range: [5, 300], sec: [0.3, 60] });
     for (const a of c.aims || []) if (!a.id || !Number.isFinite(a.x) || !Number.isFinite(a.y)) err.push('every one of its aims needs id, x and y');
     return err;

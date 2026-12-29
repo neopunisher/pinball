@@ -11,6 +11,8 @@ import { PluginManager } from './core/plugins.js';
 import { storyPlugin } from './core/story.js';
 import { bindControls } from './core/controls.js';
 import { store, recall } from './core/store.js';
+import { hire, settled } from './render/crew.js';
+import { fetchNeeds, needsOf } from './render/needs.js';
 import { View } from './render/view.js';
 import { createUI } from './ui.js';
 import { loadMachine, machinePlugins } from './machine/load.js';
@@ -32,8 +34,10 @@ export async function boot(id) {
   prefs.lastMachine = id;
   savePrefs();
 
+  hire(); // they are here by the time the machine is
   reach(0.4, 0.55);
   const machine = await loadMachine(id);
+  await fetchNeeds(needsOf(machine)); // on the site they are on their way since the page began, see main.js
   const fetched = performance.now();
   const { layout, manifest, rules } = machine;
   reach(0.55, 0.85, 'Building the table…');
@@ -297,7 +301,9 @@ export async function boot(id) {
   // the first picture takes a moment: only then is there something to play with
   reach(0.85, 0.98, 'Switching on…');
   tick(1 / 60);
-  await view.warm();
+  const warm = view.warm(); // the graphics card makes the shaders while the page helps with the last surfaces
+  await settled();
+  await warm;
   reach(1);
   draw();
   document.body.classList.add('playing');

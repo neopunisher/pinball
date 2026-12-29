@@ -1,7 +1,7 @@
 // A professor's study in the evening: low sun through a tall window, books up to the ceiling, an armchair with a cat asleep in it,
 // tea, a tall clock, and a good carpet. When gravity takes the day off, all of it goes for a walk.
 import * as THREE from 'three';
-import { GROUND } from './shell.js';
+import { GROUND, panes } from './shell.js';
 import { SURFACES, around, at, ball, book, box, ceiling, dice, disc, facets, fine, limb, plate, ring, rod, spine, turned, v3, wall } from './props.js';
 
 const size = { x: 160, back: -145, front: 225, top: 196 };
@@ -137,7 +137,6 @@ const glsl = {
     sky += vec3(0.5, 0.25, 0.12) * smoothstep(0.45, 0.8, waves(vec2(q.x * 1.2 + time * 0.004, q.y * 5.0))) * 0.8;
     return mix(vec3(0.05, 0.03, 0.03), sky, smoothstep(0.0, 0.03, q.y - trees + 0.12)) * glow.x * (0.35 + 0.65 * level);
   }`,
-  ground: 'vec3 ground(vec3 p, vec3 paint, vec3 n, vec3 ray, vec3 light) { return vec3(0.0); }',
   sun: `
   vec3 sunlight(vec3 p) {
     float t = (p.x - low.x) / sunTo.x;
@@ -145,31 +144,7 @@ const glsl = {
     float k = smoothstep(-0.4 - t * 0.004, 0.5 + t * 0.006, pane(q, 1.3));
     return vec3(k > 0.0 ? k * (0.75 + 0.5 * waves(q * 0.22)) : 0.0); // old glass is not quite flat
   }
-  vec3 shaft(vec3 o, vec3 d, float far) {
-    vec2 lean = sunTo.zy / sunTo.x;
-    vec2 q = o.zy - lean * (o.x - low.x);
-    vec2 dq = d.zy - lean * d.x;
-    vec2 e = 1.0 / (dq + vec2(0.00001));
-    vec2 way = between(q.y, e.y, ${PANE.y0.toFixed(1)}, ${PANE.y1.toFixed(1)});
-    vec2 wide = between(q.x, e.x, ${PANE.z0.toFixed(1)}, ${PANE.z1.toFixed(1)});
-    way = vec2(max(max(way.x, wide.x), 0.0), min(min(way.y, wide.y), far));
-    if (way.y <= way.x) return vec3(0.0);
-    const vec2 one = vec2(${((PANE.z1 - PANE.z0) / 3).toFixed(2)}, ${((PANE.y1 - PANE.y0) / 2).toFixed(2)});
-    float sum = 0.0;
-    for (int j = 0; j < 2; j++) { // the panes one by one: between them the bars throw their shadow into the air
-      float y = ${PANE.y0.toFixed(1)} + one.y * float(j);
-      vec2 row = between(q.y, e.y, y + 1.3, y + one.y - 1.3);
-      row = vec2(max(row.x, way.x), min(row.y, way.y));
-      for (int i = 0; i < 3; i++) {
-        float z = ${PANE.z0.toFixed(1)} + one.x * float(i);
-        vec2 s = between(q.x, e.x, z + 1.3, z + one.x - 1.3);
-        sum += max(0.0, min(s.y, row.y) - max(s.x, row.x));
-      }
-    }
-    vec3 m = o + d * 0.5 * (way.x + way.y);
-    sum *= 0.45 + 1.1 * wave(vec2(m.z * 0.05 + time * 0.03, m.y * 0.03 - m.x * 0.03));
-    return vec3(sum);
-  }`,
+${panes(PANE, { wall: 'low', across: 3, up: 2, bar: 1.3, drift: '-' })}`,
 };
 
 const extra = {
@@ -319,7 +294,6 @@ export default {
     const hide = { skin: 'leather' };
     const china = { skin: 'china' };
     const page = { skin: 'cloth', color: '#fff0d2', relief: 0.4 };
-    const lay = (pieces, m = null) => { for (const [g, paint, own] of pieces) S.add(g, paint, own && m ? m.clone().multiply(own) : own || m); };
     const tall = size.top - F;
 
     // walls; the one on the left has the window in it
@@ -334,7 +308,7 @@ export default {
     const onLeft = at(-size.x, F, mid, [0, Math.PI / 2, 0]);
     S.add(plate(left, 12, { round: 0.4, steps: 1 }).rotateX(Math.PI / 2), paper, onLeft.clone().multiply(at(0, 0, -12)));
     const [cz, cy, ww, wh] = [mid - (PANE.z0 + PANE.z1) / 2, (y0 + y1) / 2, PANE.z1 - PANE.z0, PANE.y1 - PANE.y0];
-    lay([
+    S.lay([
       [wall(ww + 8, wh + 8, 30), { skin: 'plaster', glow: [1.15, 2], bare: true }, at(cz, y0 - 4, -14)],
       ...[-1, 0, 1, 2].map((i) => [box(i === -1 || i === 2 ? 5 : 2.4, wh + 4, 4, 0.6), wood, at(cz - ww / 2 + (i + 1) * (ww / 3), cy, -7)]),
       ...[0, 1, 2, 3, 4].map((i) => [box(ww + 4, i % 4 ? 2.4 : 5, 4, 0.6), wood, at(cz, y0 + i * (wh / 4), -7)]),
@@ -356,7 +330,7 @@ export default {
     // bookcases on both sides of the back wall
     const shelf = (cx, w, m) => {
       const [h, d] = [236, 30];
-      lay([
+      S.lay([
         ...[-1, 1].map((s) => [box(5, h, d, 0.8), up, at(cx + s * (w / 2), h / 2, d / 2)]),
         [box(w + 14, 9, d + 5, 1.6), wood, at(cx, h + 3, d / 2)], [box(w + 8, 13, d + 3, 1.2), wood, at(cx, 6.5, d / 2)],
         [wall(w, h, 30), { ...up, color: '#8a7a70' }, at(cx, 0, 1)],
@@ -413,7 +387,7 @@ export default {
 
     // tea on a small table, a lamp behind it
     const table = at(-66, F, -96);
-    lay([
+    S.lay([
       [turned([[0, 51], [23, 51, 0.3], [24.5, 52, 0.7], [23.6, 54, 0.5], [22, 53.6, 0.3], [0, 53.6]], { seg: 56 }), wood],
       [turned([[0, 14], [3.4, 14, 1], [5, 20, 2], [2.4, 27, 2], [3.4, 40, 3], [2.4, 44, 1], [6, 51, 1], [0, 51]], { seg: 32 }), wood],
       ...[0.4, 2.5, 4.6].map((a) => [rod([v3(1.5 * Math.cos(a), 20, 1.5 * Math.sin(a)), v3(11 * Math.cos(a), 17, 11 * Math.sin(a)), v3(18 * Math.cos(a), 5, 18 * Math.sin(a)), v3(23 * Math.cos(a), 1.8, 23 * Math.sin(a))], 1.9, { seg: 10, smooth: true, per: 0.6 }), wood]),
@@ -433,7 +407,7 @@ export default {
     loose({ at: [-72, F + 54, -100], turn: [0, 0.7, 0], pieces: pot, r: 12, high: 10 });
     loose({ at: [-57, F + 54, -92], turn: [0, 2, 0], pieces: cup(), r: 7, high: 3.5 });
     const shade = turned([[13, 0], [23, 0, 0.3], [13.6, 27, 0.3], [12.8, 27, 0.2], [22, 0.6]], { seg: 48 });
-    lay([
+    S.lay([
       [turned([[0, 0], [15, 0, 0.8], [15.6, 2.4, 1], [8, 4.4, 2], [3, 9, 2], [0, 9]], { seg: 40 }), brass],
       [turned([[0, 6], [1.5, 6], [1.5, 60, 0.4], [2.8, 62, 0.8], [1.5, 64, 0.4], [1.5, 128], [0, 128]], { seg: 20 }), brass],
       [shade, { skin: 'cloth', color: look.light, glow: [1.25, 1], bare: true }, at(0, 116, 0)],
@@ -445,7 +419,7 @@ export default {
 
     // the tall clock; its pendulum obeys gravity like everything else
     const clock = at(133, F, -62, [0, -Math.PI / 2 + 0.25, 0]);
-    lay([
+    S.lay([
       [box(50, 34, 32, 1.2), wood, at(0, 17, 0)], [box(56, 7, 36, 1.4), wood, at(0, 3.5, 0)], [box(52, 5, 34, 1.6), wood, at(0, 36, 0)],
       ...[-1, 1].map((s) => [box(8, 96, 26, 1), up, at(s * 15, 86, 0)]), [box(38, 96, 3, 0.4), { ...up, color: '#6a5a50' }, at(0, 86, -11.5)],
       [box(38, 8, 26, 1), wood, at(0, 42, 0)], [box(38, 8, 26, 1), wood, at(0, 131, 0)],
@@ -486,7 +460,7 @@ export default {
 
     // the desk: books, papers, a lamp with a green shade
     const desk = at(112, F, 22, [0, -Math.PI / 2 - 0.12, 0]);
-    lay([
+    S.lay([
       ...[-1, 1].flatMap((s) => [
         [box(38, 62, 54, 1), wood, at(s * 44, 35, 0)], [box(41, 6, 57, 1.2), wood, at(s * 44, 3, 0)],
         ...[15, 34, 52].flatMap((y) => [[box(31, 15, 2.4, 0.8), { ...wood, color: '#ffe6cc' }, at(s * 44, y, 27)], [ring(2.6, 0.42, 7, 20).rotateX(Math.PI / 2), brass, at(s * 44, y - 1, 29)], [ball(1, 12), brass, at(s * 44, y + 1.6, 28.6)]]),
@@ -498,7 +472,7 @@ export default {
     const glass = v3(-46, 70.6 + 31, -11).applyMatrix4(desk);
     const half = turned([[0, -17], [4.2, -16.4, 1.6], [6.6, -13, 4], [6.8, 0], [6.6, 13, 4], [4.2, 16.4, 1.6], [0, 17]], { seg: 40 }).rotateX(Math.PI / 2);
     for (let i = 0, { position: p } = half.attributes; i < p.count; i++) if (p.getY(i) < 0) p.setY(i, 0); // it is open below
-    lay([
+    S.lay([
       [half, { skin: 'plaster', color: '#2be07e', glow: [1, 3], relief: 0, rough: 0.3, bare: true }],
       [rod([[6.7, -12.4], [4.6, -16], [0, -17], [-4.6, -16], [-6.7, -12.4], [-6.8, 0], [-6.7, 12.4], [-4.6, 16], [0, 17], [4.6, 16], [6.7, 12.4], [6.8, 0]].map(([x, z]) => v3(x, 0, z)), 0.4, { seg: 7, smooth: true, closed: true, per: 0.6 }), brass],
       [ring(6.9, 0.34, 6, 36).rotateX(Math.PI / 2), brass],
@@ -541,7 +515,7 @@ export default {
 
     // two pictures and a lamp of glass and brass that hangs from the ceiling
     for (const [x, y, z, w, h, turn] of [[size.x - 4, 62, -8, 58, 44, -Math.PI / 2], [size.x - 4, 60, 74, 40, 52, -Math.PI / 2]]) {
-      lay([
+      S.lay([
         [wall(w, h, 60).translate(0, -h / 2, 0), { skin: 'plaster', color: '#4a4030', scale: 2, rough: 0.6 }],
         ...[-1, 1].flatMap((s) => [[box(w + 10, 5.4, 4.4, 1.4), brass, at(0, s * (h / 2 + 1.4), 1)], [box(5.4, h + 10, 4.4, 1.4), brass, at(s * (w / 2 + 1.4), 0, 1)]]),
       ], at(x, y, z, [0, turn, 0]));

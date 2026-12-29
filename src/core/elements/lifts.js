@@ -12,6 +12,7 @@
 import { within } from './bowls.js';
 import { above, blockSides, blocks, hitBlock, pocket, roof } from './captives.js';
 import { away, neighbours, onTable } from './mills.js';
+import { knock } from './shared.js';
 
 export const LIFT = { half: 2.9, post: 0.35, hang: 1.55, low: 2.8, top: 10.1 }; // cm: half as wide as this; posts beside the mouth; a ball hangs so far below its pivot; height of the housing; of the highest pivot
 const WIDE = 1.75; // cm: a bigger ball does not get in
@@ -214,7 +215,7 @@ export default {
         sp = Math.max(sp, ph.round(b, it.def.x + a * m.tx - l * m.ty, it.def.y + a * m.ty + l * m.tx, LIFT.post, plastic));
       }
     }
-    if (sp > 0) ph.impact(b, 'wall', 'plastic', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+    if (sp > 0) knock(ph, it, b, sp, 'wall', 'plastic');
   },
   sense(ph, it, b) {
     if (it.waiting || it.flap > 0.5 || b.r > WIDE || it.gone.includes(b) || above(b, LIFT.low)) return false;

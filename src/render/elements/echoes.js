@@ -5,6 +5,7 @@
 //   colors   of the echoes, one after the other: ['#7fe9ff', '#ff8adf', '#ffd76a', '#9dff9a']
 import * as THREE from 'three';
 import { turned } from '../detail.js';
+import { FLAT } from '../sprites.js';
 
 const COLORS = ['#7fe9ff', '#ff8adf', '#ffd76a', '#9dff9a'];
 const EVERY = 2; // of the frames an echo has, the ribbon takes every second one
@@ -14,7 +15,7 @@ const IMAGES = 5;
 const _p = new THREE.Vector3();
 
 const FACE = {
-  vertexShader: 'varying vec2 at; void main() { at = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  vertexShader: FLAT,
   fragmentShader: `
     uniform vec3 color; uniform float k, time, ready, flash;
     varying vec2 at;

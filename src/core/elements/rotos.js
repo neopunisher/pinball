@@ -7,7 +7,8 @@
 // between housing and wall: leave 2.8 cm there, or lay a wall over the gap.
 // While the wheel turns no number shows, and a hit pays nothing. Switched off, it neither pays nor turns.
 // Events: 'roto' { ball, value }  hit while this number showed       'roto:stop' { value }  it has stopped at this one
-import { above, blockSides, blocks, hitBlock, pocket, roof } from './captives.js';
+import { beside, blockSides, blocks, hitBlock, pocket, roof } from './captives.js';
+import { knock, located } from './shared.js';
 
 export const HIGH = 3.6; // cm: the top of the housing
 export const CHEEK = 0.4; // thickness of its sides
@@ -51,7 +52,7 @@ export default {
   list: 'rotos',
   defaults: USUAL,
   check(d, L) {
-    if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) return ['needs x and y'];
+    if (!located(d)) return ['needs x and y'];
     const { angle, w, faces } = { ...this.defaults, ...d };
     const err = [];
     if (!(w >= 2)) err.push('w must be 2 or more');
@@ -96,9 +97,7 @@ export default {
   },
   ground: (ph, it, b, g) => roof(b, g, it.sides, HIGH),
   collide(ph, it, b) {
-    const dx = b.x - it.mid.x;
-    const dy = b.y - it.mid.y;
-    if (Math.hypot(dx, dy) > it.reach + b.r || above(b, HIGH)) return;
+    if (!beside(b, it, HIGH)) return;
     const { plastic, rubber } = ph.mats;
     let sp = hitBlock(ph, b, it.sides, plastic);
     if (Math.abs((b.x - it.def.x) * it.front[1] - (b.y - it.def.y) * it.front[0]) > it.cfg.w / 2) {
@@ -106,10 +105,10 @@ export default {
     } else {
       const [p, q] = it.face;
       const hit = ph.seg(b, p.x, p.y, q.x, q.y, rubber, 0, 0, it.front);
-      if (hit > 0) ph.impact(b, 'wall', 'rubber', hit, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+      if (hit > 0) knock(ph, it, b, hit, 'wall', 'rubber');
       if (ph.blow(b, hit) > 20 && it.on && !it.w && it.cool <= 0) spin(ph, it, b);
     }
-    if (sp > 0) ph.impact(b, 'wall', 'plastic', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+    if (sp > 0) knock(ph, it, b, sp, 'wall', 'plastic');
   },
   score: { roto: (e) => e.value },
   sound: {

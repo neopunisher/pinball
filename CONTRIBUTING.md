@@ -51,7 +51,7 @@ npm run shoot -- my-machine --at 26,49,30 # a picture from the game, close up; -
   place, one chapter is started every other ball, and one game in eight reaches the `replay` score. The finale pays between one
   and six balls' worth, and not mostly on one shot: a toy that is hit again and again soon outweighs everything else.
 * **Rich surfaces cost little.** `skin.json` chooses an `emblem` (it is embossed on flippers, caps and the apron) and a finish
-  for each material: `"finishes": { "wall": "stone" }`. `src/render/pbr.js` lists them. Toys take edges, grooves and reliefs from
+  for each material: `"finishes": { "wall": "stone" }`. `src/render/grain.js` lists them. Toys take edges, grooves and reliefs from
   a few words in `table.json` (see the top of `src/render/parts/toys.js`).
 * **Painted labels** should stand where no part, lamp or ball hides them. The bundled machines' art scripts (`tools/art/`) do
   that by themselves, and `marks` in them moves or hides a label.

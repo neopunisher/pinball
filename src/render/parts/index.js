@@ -20,9 +20,12 @@ import flashers from './flashers.js';
 import toys from './toys.js';
 import lamps from './lamps.js';
 import ramps from './ramps.js';
-import flights from './flights.js';
 import plunger from './plunger.js';
 import apron from './apron.js';
 import cabinet from './cabinet.js';
+import { RENDER } from '../elements/index.js';
+
+// loaded only for a table that has any, see ../elements/index.js
+const flights = { build: (view, root) => RENDER.flights?.build(view, root), update: (view, now) => RENDER.flights?.update(view, now) };
 
 export const PARTS = [playfield, walls, bumpers, slings, flippers, targets, spinners, holes, magnets, flashers, toys, lamps, ramps, flights, plunger, apron, cabinet];

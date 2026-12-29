@@ -19,6 +19,7 @@
 // Events: 'seesaw' { phase: 'tip', side, ball } a ball has tipped it over to that side | { phase: 'third', side, ball } or brought it to rest level
 //   | { phase: 'lean', side } the rules have tipped it | { phase: 'face', face } or turned it round
 import { inPlace, gapTo, most, within } from './bowls.js';
+import { located } from './shared.js';
 
 export const FLAT = 0.4; // so much of its radius is a stiff board, the rest bends
 const SETTLED = 0.3; // s: it does not tip back sooner than this
@@ -50,7 +51,7 @@ export default {
   types: { list: 'colors picture faces' },
   check(d, L) {
     const c = { ...USUAL, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     const err = within({ ...c, leanDeg: (c.lean * 180) / Math.PI }, { r: [5, 12], leanDeg: [1, 6], weight: [0.3, 5], third: [0, 1], rest: [0.5, 10] });
     if (!Number.isFinite(c.angle)) err.push('angleDeg must be a number');
     if (c.side !== 'left' && c.side !== 'right') err.push('side must be "left" or "right"');

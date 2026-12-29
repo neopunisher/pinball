@@ -8,6 +8,7 @@ import { HUB, SPREAD, TALL, THICK } from '../../core/elements/needles.js';
 import { merge, outline, place, plate, seenFrom, turned } from '../detail.js';
 import { band, emblem } from '../draw.js';
 import { ink, printed } from './captives.js';
+import { FLAT } from '../sprites.js';
 
 const LOW = 0.4; // cm: it clears the playfield by this much
 const STROKES = 9; // to either side
@@ -35,7 +36,6 @@ void main() {
   #endif
   gl_FragColor = vec4(sum * on, 1.0);
 }`;
-const FLAT = 'varying vec2 at; void main() { at = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 
 /** A bar with round ends that lies along x from the pin, half as thick as t. */
 const bar = (len, t, from = 0) => {

@@ -12,6 +12,7 @@
 //         'eject' { ball }: it comes up again
 import { pow } from '../sums.js'; // sums that come out the same everywhere (the build would turn Math.pow into **, each browser's own)
 import { bump, edge, gapTo, inBowl, inPlace, within } from './bowls.js';
+import { located } from './shared.js';
 
 export const LIP = 1.1; // cm: the short end of the door, and how high it stands when it is open
 export const STRIP = 1.6; // the strip with the lamps and the counter, below the lip
@@ -110,7 +111,7 @@ export default {
   ghost: true,
   check(d, L) {
     const c = { ...USUAL, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     const err = within(c, { w: [6, 14], d: [3.6, 6], sec: [1, 120], count: [1, 99], gap: [0.25, 5] });
     if (err.length) return err;
     if (c.x - c.w / 2 < 1 || c.x + c.w / 2 > L.width - 1 || c.y - c.d / 2 < 4 || c.y + c.d / 2 > L.length - 4) return ['it reaches over the edge of the table'];

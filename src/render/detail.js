@@ -4,7 +4,7 @@
 // cylinders, but from
 //   box()  turned()  plate()  sweep()  rod()  spring()     shapes with every edge rounded
 // and on top of the shape, three ways to add detail, from cheap to real:
-//   a finish     view.mat(spec, {}, 'stone')      a tiling surface (pbr.js): wood grain, brushed steel, masonry ...
+//   a finish     view.mat(spec, {}, 'stone')      a tiling surface (grain.js): wood grain, brushed steel, masonry ...
 //   relief()     view.mat(spec, { relief })       a drawing of heights turned into a normal map with dark hollows and worn
 //                                                 edges: lettering, ribs, bullseyes, screw heads. Looks deep, is flat
 //   displace()                                    the vertices really move, so the outline and the shadow show it too: for
@@ -16,10 +16,10 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { TILE, cached, heightAt, noise3, normalBytes, texture } from './pbr.js';
+import { TILE, heightAt, noise3 } from './grain.js';
+import { cached, made } from './pbr.js';
 
 const TAU = Math.PI * 2;
-const sat = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
 function eachUv(g, fn) {
   const uv = g.attributes.uv;
@@ -130,11 +130,20 @@ export function turned(outline, { round = 0.08, seg = 48, steps = 4, flutes = nu
     }
     along += len;
   }
+  return solid(pos, nor, uv, idx);
+}
+
+/**
+ * Lists of numbers → a shape: where its corners are, which way each faces, its place on the finish, and three corners for every
+ * triangle. nor null: it is worked out from the triangles. No idx: the corners come three by three.
+ */
+export function solid(pos, nor, uv, idx = null) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  if (nor) g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
+  if (idx) g.setIndex(idx);
+  if (!nor) g.computeVertexNormals();
   return g;
 }
 
@@ -261,12 +270,7 @@ export function rod(points, r, { seg = 10, bend = r * 3, smooth = false, per = 3
       for (let k = 0; k < seg; k++) { const a = i * (seg + 1) + k; idx.push(...(out < 0 ? [tip, a + 1, a] : [tip, a, a + 1])); }
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  return g;
+  return solid(pos, nor, uv, idx);
 }
 
 /**
@@ -350,12 +354,7 @@ export function sweep(profile, path, { round = 0.05, steps = 3, closed = false }
       }
     }
   });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  return g;
+  return solid(pos, nor, uv, idx);
 }
 
 /** A coil spring standing on height 0. */
@@ -482,30 +481,6 @@ export function rock(w, h, d, seed = 1, { rough = 0.35, cut = 7, detail = 5 } = 
 
 // ---- relief ------------------------------------------------------------------
 
-// box blurs, twice each way: close to a gaussian. r in texels
-function blur(src, w, h, r, tiled) {
-  const n = Math.round(r * 0.9);
-  if (n < 1) return src;
-  const k = 1 / (2 * n + 1);
-  const pass = (from, len, lines, stepIn, stepLine) => {
-    const to = new Float32Array(from.length);
-    const at = tiled ? (i) => ((i % len) + len) % len : (i) => Math.max(0, Math.min(len - 1, i));
-    for (let l = 0; l < lines; l++) {
-      const o = l * stepLine;
-      let sum = 0;
-      for (let i = -n; i <= n; i++) sum += from[o + at(i) * stepIn];
-      for (let i = 0; i < len; i++) {
-        to[o + i * stepIn] = sum * k;
-        sum += from[o + at(i + n + 1) * stepIn] - from[o + at(i - n) * stepIn];
-      }
-    }
-    return to;
-  };
-  let a = src;
-  for (let i = 0; i < 2; i++) a = pass(pass(a, w, h, 1, w), h, w, w, 1);
-  return a;
-}
-
 /**
  * A drawing of heights → { map, normalMap, roughnessMap } for view.mat(spec, { relief }).
  *
@@ -514,7 +489,7 @@ function blur(src, w, h, r, tiled) {
  * paint(c, w, h) draws on a 2D canvas in cm: the origin is the middle, x goes right, y goes DOWN (so text comes out upright).
  * It starts out mid grey (`level`); white stands proud, black is sunk, `deep` cm from black to white.
  *   soft     how far an edge slopes, in cm: the bevel       hollow   how dark the hollows get, 0..1
- *   worn     how much raised edges shine through, 0..1      finish   the grain on top of it (see pbr.js), true to scale
+ *   worn     how much raised edges shine through, 0..1      finish   the grain on top of it (see grain.js), true to scale
  *   colour   (c, w, h) => paints colours the same way; without it the material's own colour shows
  *   px       texels per cm (at the default texture detail)  tiled    the drawing repeats; for a strip that goes around
  * `key` names the drawing: the same key always gives the same textures, so put everything that changes it into the key.
@@ -543,30 +518,8 @@ export function relief(key, { w, h = w, deep = 0.12, soft = 0.04, level = 0.5, h
     const grey = Math.round(level * 255);
     const ink = draw(`rgb(${grey},${grey},${grey})`, paint);
     const col = colour ? draw('#ffffff', colour) : null;
-    const flat = new Float32Array(W * Hh);
-    for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) flat[(Hh - 1 - y) * W + x] = (ink[(y * W + x) * 4] / 255) * deep;
-    const H = blur(flat, W, Hh, soft * k, tiled);
-    const wide = blur(H, W, Hh, Math.max(3, Math.min(0.3, soft * 4) * k), tiled);
-    const map = new Uint8ClampedArray(W * Hh * 4);
-    const rough = new Uint8ClampedArray(W * Hh * 4);
-    for (let y = 0; y < Hh; y++) {
-      for (let x = 0; x < W; x++) {
-        const i = y * W + x;
-        const d = (H[i] - wide[i]) / (deep * 0.25); // > 0 on an edge that stands out, < 0 in a hollow
-        const dark = 1 - hollow * sat(-d);
-        const shine = worn * sat(d);
-        const from = ((Hh - 1 - y) * W + x) * 4;
-        for (let c = 0; c < 3; c++) map[i * 4 + c] = (col ? col[from + c] : 255 * (1 - 0.12 * worn)) * dark * (1 + 0.35 * shine);
-        rough[i * 4] = rough[i * 4 + 1] = rough[i * 4 + 2] = 255 * sat(0.85 + 0.15 * (1 - dark) - 0.35 * shine);
-        map[i * 4 + 3] = rough[i * 4 + 3] = 255;
-        if (finish) H[i] += heightAt(finish, x / k / TILE, y / k / TILE);
-      }
-    }
-    return {
-      map: texture(map, W, Hh, { srgb: true, tiled, anisotropy }),
-      normalMap: texture(normalBytes(H, W, Hh, 1 / k, tiled), W, Hh, { tiled, anisotropy }),
-      roughnessMap: texture(rough, W, Hh, { tiled, anisotropy }),
-    };
+    const look = { tiled, anisotropy };
+    return made('relief', { ink, col, w: W, h: Hh, k, deep, soft, hollow, worn, finish, tiled }, W, Hh, { map: { ...look, srgb: true }, normalMap: look, roughnessMap: look });
   });
 }
 

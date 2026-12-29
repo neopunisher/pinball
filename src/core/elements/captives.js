@@ -9,6 +9,7 @@
 // Events: 'captive' { ball, speed }  it was knocked, and sets off at this speed       'captive:target' { ball, speed }  it reached the end
 import { bounceOf } from '../physics-config.js';
 import { solid, stands } from './bowls.js';
+import { knock, located } from './shared.js';
 
 export const HIGH = 2.95; // cm: the wires over the track
 export const PIN = 0.35; // radius of the pins in front
@@ -102,6 +103,8 @@ export function unbalance(ph, b) {
 }
 /** Is the ball above something this high? */
 export const above = (b, high) => b.z - b.r > high - 0.3;
+/** Whether a ball is where it could touch a housing, and not on top of it. */
+export const beside = (b, it, high) => Math.hypot(b.x - it.mid.x, b.y - it.mid.y) <= it.reach + b.r && !above(b, high);
 /** A ball that comes down on top of the block rolls across it and off its edge. */
 export function roof(b, g, sides, high) {
   if (!above(b, high)) return;
@@ -117,7 +120,7 @@ export default {
   list: 'captives',
   defaults: USUAL,
   check(d, L) {
-    if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) return ['needs x and y'];
+    if (!located(d)) return ['needs x and y'];
     const { angle, len } = { ...this.defaults, ...d };
     const err = [];
     if (!(len >= 2)) err.push('len must be 2 or more, or the captive ball has nowhere to run');
@@ -179,9 +182,7 @@ export default {
   },
   ground: (ph, it, b, g) => roof(b, g, it.sides, HIGH),
   collide(ph, it, b) {
-    const dx = b.x - it.mid.x;
-    const dy = b.y - it.mid.y;
-    if (Math.hypot(dx, dy) > it.reach + b.r || above(b, HIGH)) return;
+    if (!beside(b, it, HIGH)) return;
     // ball against ball, but the captive one can only give way along its track
     const x = it.def.x + it.tx * it.s;
     const y = it.def.y + it.ty * it.s;
@@ -209,7 +210,7 @@ export default {
     let sp = ph.seg(b, it.bar[0].x, it.bar[0].y, it.bar[1].x, it.bar[1].y, steel, 0, 0, it.front);
     for (const p of it.pins) sp = Math.max(sp, ph.round(b, p.x, p.y, PIN, steel));
     sp = Math.max(sp, hitBlock(ph, b, it.sides, steel));
-    if (sp > 0) ph.impact(b, 'wall', 'metal', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+    if (sp > 0) knock(ph, it, b, sp, 'wall', 'metal');
   },
   score: { captive: (e) => e.item.cfg.points, 'captive:target': (e) => e.item.cfg.target },
   sound: {

@@ -13,6 +13,7 @@
 import { pow } from '../sums.js'; // sums that come out the same everywhere (the build would turn Math.pow into **, each browser's own)
 import { bump, edge, gapTo, inBowl, inPlace, least, within } from './bowls.js';
 import { LID, carry, checkOut, outOf, swallow } from './trapdoors.js';
+import { located } from './shared.js';
 
 const TAU = 2 * Math.PI;
 const PITCH = 3.3; // cm: from fret to fret, where a ball lies
@@ -48,7 +49,7 @@ export default {
   types: { list: 'slots', object: 'out' },
   check(d, L) {
     const c = { ...this.defaults, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     const err = within(c, { r: [7, 14], speed: [-5, 5], hold: [0.3, 10], gap: [0.25, 5] });
     if (!Array.isArray(c.slots) || c.slots.length < 6 || c.slots.length > 12 || !c.slots.every((s) => Number.isFinite(s?.points) || typeof s?.text === 'string')) err.push('slots must be a list of 6 to 12 like { "points": 500, "color": "#c33" }');
     if (err.length) return err;

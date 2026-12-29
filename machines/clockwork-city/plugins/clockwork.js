@@ -88,13 +88,6 @@ export default {
       }
       return cut(wheel, 0.04);
     };
-    /** A group on the table in which x goes to the right, y up the table and z up in the air. */
-    const flat = (x, y, z) => {
-      const g = api.addObject(new T.Group());
-      g.position.copy(api.pos(x, y, z));
-      g.rotation.x = -Math.PI / 2;
-      return g;
-    };
     const A = api.part('gearA').state?.def;
     const wheels = GEARS.map((id) => {
       const it = api.part(id).state;
@@ -103,7 +96,7 @@ export default {
       const n = id === 'gearA' ? 24 : 16;
       const mesh = new T.Mesh(toothed(r, n), metal(id === 'gearA' ? '#d9a24a' : '#c4713f', 0.36));
       mesh.receiveShadow = true;
-      flat(x, y, 0.03).add(mesh);
+      api.flat(x, y, 0.03).add(mesh);
       // a tooth of the great wheel falls into a gap of the small one, wherever they stand
       const way = Math.atan2(y - A.y, x - A.x);
       const at = (way * 24) / (Math.PI * 2);
@@ -113,7 +106,7 @@ export default {
     const FACE = {"x":24.3,"y":66.45,"z":7.2,"lean":1.07};
     const face = new T.Group();
     face.rotation.x = FACE.lean;
-    flat(FACE.x, FACE.y, FACE.z).add(face);
+    api.flat(FACE.x, FACE.y, FACE.z).add(face);
     const hand = (len, wide, z, color) => {
       const s = new T.Shape();
       s.moveTo(-wide * 0.5, -0.4); s.lineTo(wide * 0.5, -0.4); s.lineTo(wide, len * 0.62); s.lineTo(0, len); s.lineTo(-wide, len * 0.62); s.closePath();

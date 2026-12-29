@@ -10,6 +10,7 @@
 // Raising one that is up already starts its time again.
 // Events: 'popup' { phase: 'up' | 'down' | 'hit', ball }
 import { above, unbalance } from './captives.js';
+import { knock, located } from './shared.js';
 
 export const HIGH = 2.6; // cm above the playfield when it is up
 const RISE = 0.045; // s: a coil throws it up,
@@ -23,7 +24,7 @@ export default {
   list: 'popups',
   defaults: { r: 0.9, kind: 'post', on: false, secs: 0, points: 500, once: true },
   check(d) {
-    if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) return ['needs x and y'];
+    if (!located(d)) return ['needs x and y'];
     const err = [];
     if (d.r != null && !(d.r >= 0.4 && d.r <= 4)) err.push('r must be between 0.4 and 4');
     if (d.secs != null && !(d.secs >= 0)) err.push('secs must be 0 or more');
@@ -58,7 +59,7 @@ export default {
     const sp = ph.round(b, x, y, r, post ? ph.mats.rubber : ph.mats.plastic);
     if (sp <= 0) return;
     unbalance(ph, b);
-    ph.impact(b, 'post', post ? 'rubber' : 'plastic', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+    knock(ph, it, b, sp, 'post', post ? 'rubber' : 'plastic');
     if (ph.blow(b, sp) < 20 || it.cool > 0 || !it.up) return;
     it.cool = 0.15;
     it.hitT = ph.time;

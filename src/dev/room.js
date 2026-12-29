@@ -267,7 +267,9 @@ export async function run(A) {
     note(built, table()?.querySelector('.bar')?.getAttribute('aria-valuenow'));
     check('a table says how far it is while it is built, and then the bar goes', built.length > 1 && rising(built) && built.at(-1) === 100 && frame.contentWindow.getComputedStyle(table()).display === 'none', built);
     const drafts = frame.contentWindow.__pinball?.view.drafts;
-    check('and meanwhile you see the table itself, as far as it is built', drafts > 2 && frame.contentDocument.body.classList.contains('watched'), `${drafts} pictures of it`);
+    // the whole table in any case, and before that one now and then: a fast computer has no time for many
+    const took = [...(frame.contentWindow.cl?.q ?? [])].find((c) => c[1] === 'game_load')?.[2].build_ms ?? Infinity;
+    check('and meanwhile you see the table itself, as far as it is built', drafts > Math.min(2, Math.floor(took / 400)) && frame.contentDocument.body.classList.contains('watched'), `${drafts} pictures of it in ${took} ms`);
     const [to, using] = [new URLSearchParams(frame.contentWindow.location.search).get('machine'), frame.contentWindow.__pinball?.view.hand];
     check('Play opens the machine you stand at, and it asks for the buttons of what you have in hand', to === mine && using === 'touch', `${to}, ${using}`);
   } else check('the room opens a second time', false);

@@ -3,6 +3,7 @@
 // began, and costs nothing from then on. None of them covers a ball. Positions are in table coordinates (cm; x across,
 // y up the playfield, z height above it).
 import * as THREE from 'three';
+import { sprites } from './sprites.js';
 
 const BALLS = 6; // how many balls are kept clear
 const UP = [0.86, 0.51]; // how much higher in the player's picture something is that is 1 cm further up the table, or 1 cm above it
@@ -27,9 +28,7 @@ const CLEAR = `${COMMON}
 export class Flock extends THREE.Mesh {
   constructor(max, fields, look) {
     const size = Object.values(fields).reduce((a, b) => a + b);
-    const g = new THREE.InstancedBufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
-    g.setIndex([0, 1, 2, 0, 2, 3]);
+    const g = sprites();
     const data = new THREE.InstancedInterleavedBuffer(new Float32Array(max * size), size);
     let at = 0;
     for (const [name, n] of Object.entries(fields)) { g.setAttribute(name, new THREE.InterleavedBufferAttribute(data, n, at)); at += n; }

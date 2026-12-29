@@ -20,34 +20,18 @@
 //
 // Positions are Vector3 in the coordinates of the mesh's parent, colours THREE.Color. Nothing is created after the constructor.
 import * as THREE from 'three';
+import { later } from './pbr.js';
 
 const N = 32; // cells along each side of the block of haze
 
 /** Haze: a little block of clouds that repeats in every direction. */
 export function clouds() {
-  const data = new Uint8Array(N ** 3);
-  let seed = 7;
-  const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const sum = new Float32Array(N ** 3);
-  for (const [cells, k] of [[4, 0.5], [8, 0.3], [16, 0.2]]) {
-    const dots = Float32Array.from({ length: cells ** 3 }, random);
-    const at = (x, y, z) => dots[(x % cells) + cells * ((y % cells) + cells * (z % cells))];
-    const step = N / cells;
-    for (let z = 0, i = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
-      const [a, b, c] = [x / step, y / step, z / step];
-      const [X, Y, Z] = [Math.floor(a), Math.floor(b), Math.floor(c)];
-      const [u, v, w] = [a - X, b - Y, c - Z].map((t) => t * t * (3 - 2 * t));
-      const row = (dy, dz) => at(X, Y + dy, Z + dz) * (1 - u) + at(X + 1, Y + dy, Z + dz) * u;
-      sum[i] += k * ((row(0, 0) * (1 - v) + row(1, 0) * v) * (1 - w) + (row(0, 1) * (1 - v) + row(1, 1) * v) * w);
-    }
-  }
-  for (let i = 0; i < data.length; i++) data[i] = 255 * Math.min(1, Math.max(0, (sum[i] - 0.2) / 0.6));
-  const t = new THREE.Data3DTexture(data, N, N, N);
+  const t = new THREE.Data3DTexture(null, N, N, N);
   t.format = THREE.RedFormat;
   t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
   t.minFilter = t.magFilter = THREE.LinearFilter;
   t.unpackAlignment = 1;
-  t.needsUpdate = true;
+  later('haze', { n: N }, [t]);
   return t;
 }
 

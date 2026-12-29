@@ -4,7 +4,9 @@ import './core/sums.js'; // sums that come out the same everywhere: before anyth
 import { recall } from './core/store.js';
 import { askList, askZip, NO_ZIP } from './machine/ask.js';
 import { reach } from './loading.js';
+import { fetchNeeds } from './render/needs.js';
 import { comes } from './way.js';
+import NEEDS from 'virtual:needs'; // machine → what it needs of the game, as the site was built (vite.config.js)
 
 const id = new URLSearchParams(location.search).get('machine');
 
@@ -68,5 +70,7 @@ if (early) early.catch(() => {});
 
 if (id) comes();
 reach(0.03, 0.4); // the game itself is on its way: the largest part of what a slow line has to bring
-if (id) import('./play.js').then((m) => m.boot(id)).catch(fail);
-else import('./arcade.js').then((m) => m.startArcade()).then(() => setTimeout(() => import('./play.js').catch(() => {}), 1000), fail); // it is needed next
+/** The game, and the models that only this machine needs. A machine that did not come with the site names them itself, once it is here. */
+const game = (machine) => { if (Object.hasOwn(NEEDS, machine)) fetchNeeds(NEEDS[machine]).catch(() => {}); return import('./play.js'); };
+if (id) game(id).then((m) => m.boot(id)).catch(fail);
+else import('./arcade.js').then((m) => m.startArcade()).then(() => setTimeout(() => game(lastMachine).catch(() => {}), 1000), fail); // it is needed next

@@ -14,6 +14,7 @@
 // something else stops it. Leave 2.9 cm around the tips.
 // Events: 'tulip' { ball, open: was it open }     'tulip:open'     'tulip:close'     'eject' { ball }
 import { CUP, LIFT, edge, gapTo, inBowl, inPlace, rests, solid, stands, within } from './bowls.js';
+import { located } from './shared.js';
 
 export const HINGE = 2.2; // cm: the hinges are this far to either side of the cup
 export const PETAL = { base: 0.48, tip: 0.36, high: 2.6 }; // half their thickness, and their height
@@ -50,7 +51,7 @@ export default {
   types: { list: 'opens', text: 'text' },
   check(d, L) {
     const c = { ...USUAL, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     const deg = (a) => (a * 180) / Math.PI;
     const { angle, speed } = { ...EJECT, ...c.eject };
     const err = within({ ...c, angleDeg: deg(c.angle), openDeg: deg(c.open), 'eject.speed': speed }, { angleDeg: [69.99, 110.01], openDeg: [35, 60], len: [3.6, 6], stays: [1, 99], sec: [0, 120], hold: [0, 10], 'eject.speed': [50, 300] });

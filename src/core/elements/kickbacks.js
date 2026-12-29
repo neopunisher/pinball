@@ -8,6 +8,7 @@
 //     other lamps (there is room for a rollover before it)
 //     each: lit again with every new ball. Left out, only a kickback that starts lit is
 // Events: 'kickback' { ball }  fired       'kickback:lit' { on }
+import { located } from './shared.js';
 export const HEAD = { half: 0.4, tall: 2.1, stroke: 2.4 }; // cm: half as thick as this, how high it stands, how far it strikes
 const FACE = { e: 0, fade: 0, mu: 0.1 }; // the spring behind the plunger takes up the blow: a ball stops dead on it
 const DELAY = 0.05; // s from the ball landing on the plunger to the coil pulling in
@@ -106,7 +107,7 @@ export default {
   list: 'kickbacks',
   defaults: { w: 2.8, angle: Math.PI / 2, speed: 330, on: true },
   check(d, L) {
-    if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) return ['needs x and y'];
+    if (!located(d)) return ['needs x and y'];
     const { w, angle, speed } = { ...this.defaults, ...d };
     const err = [];
     if (!(w >= 0.8 && w <= 12)) err.push('w must be between 0.8 and 12');

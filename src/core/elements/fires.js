@@ -5,6 +5,7 @@
 // b.heat: 0 cold … 1 on fire, b.burn: seconds left that it burns (both for plugins and for the renderer, on every ball).
 // Events: 'fire' { phase: 'touch' | 'light' | 'out', ball }  it rolls into the flame, it catches fire, it has gone out
 import { within } from './bowls.js';
+import { located } from './shared.js';
 
 const COOL = 0.04; // 1/s: how fast a ball cools down
 
@@ -13,7 +14,7 @@ export default {
   defaults: { r: 2, tall: 12, hot: 0.35, burn: 10, on: true },
   check(d) {
     const c = { ...this.defaults, ...d };
-    return Number.isFinite(c.x) && Number.isFinite(c.y) ? within(c, { r: [0.5, 8], tall: [1, 60], hot: [0, 1], burn: [0, 60] }) : ['needs x and y'];
+    return located(c) ? within(c, { r: [0.5, 8], tall: [1, 60], hot: [0, 1], burn: [0, 60] }) : ['needs x and y'];
   },
   build: () => ({ k: 0, inside: new Set() }), // k: how high it burns just now, 0..1
   fresh(ph, it) {

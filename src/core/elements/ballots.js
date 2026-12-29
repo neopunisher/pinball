@@ -16,6 +16,7 @@
 //   | { phase: 'pour', count } new ones rain down | { phase: 'cast', ball, count } the box is hit with so many in it | { phase: 'box', ball } it is hit empty
 import { least, solid, stands, within } from './bowls.js';
 import { away, neighbours, onTable, reach } from './mills.js';
+import { knock, located } from './shared.js';
 
 export const BOX = 4.4; // cm: how high the box is
 export const SHEET = [1.7, 1.15]; // cm
@@ -33,7 +34,7 @@ export default {
   types: { list: 'colors', point: 'box' },
   check(d, L) {
     const c = { ...USUAL, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y, the middle of the patch they lie on'];
+    if (!located(c)) return ['needs x and y, the middle of the patch they lie on'];
     if (!Number.isFinite(c.box?.[0]) || !Number.isFinite(c.box?.[1])) return ['needs box: [x, y], where the box stands'];
     const err = within(c, { w: [4, L.width], h: [3, 60], count: [4, TALL], r: [1.6, 3], pack: [1, 100], again: [0, 60] });
     for (const k of ['count', 'pack']) if (!Number.isInteger(c[k])) err.push(`${k} must be a whole number`);
@@ -175,7 +176,7 @@ export default {
     const sp = ph.round(b, x, y, it.cfg.r, ph.mats.metal, 0, 0, 1, rb);
     if (sp >= 0 && Math.abs(b.vx) + Math.abs(b.vy) < 0.5) b.vx += ph.rand() - 0.5;
     if (sp <= 0) return;
-    ph.impact(b, 'post', 'metal', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+    knock(ph, it, b, sp, 'post', 'metal');
     if (sp < 25 || it.cool > 0 || !it.on) return;
     it.cool = 0.35;
     it.hitT = ph.time;

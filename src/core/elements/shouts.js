@@ -19,6 +19,7 @@
 //   | { phase: 'break', by: 'shout' | 'ball' } | { phase: 'lift' }
 import { within } from './bowls.js';
 import { above } from './captives.js';
+import { located } from './shared.js';
 
 const HIGH = 3; // cm: a ball in the air passes over a bar
 const AFTER = 0.8; // s: so long a ring that has reached its end is kept, for whoever draws it
@@ -47,7 +48,7 @@ export default {
     const odd = (c.plays || []).filter((n) => !PLAYS.includes(n));
     if (odd.length) err.push(`\`plays\` knows ${PLAYS.join(', ')}, but not ${odd.join(', ')}`);
     if (d.kind !== undefined && d.kind !== 'bar') return [...err, 'kind can only be "bar": without it, this is a soapbox'];
-    if (d.kind !== 'bar') return [...err, ...(Number.isFinite(c.x) && Number.isFinite(c.y) ? [] : ['a soapbox needs x and y']), ...within(c, { r: [1.5, 5] })];
+    if (d.kind !== 'bar') return [...err, ...(located(c) ? [] : ['a soapbox needs x and y']), ...within(c, { r: [1.5, 5] })];
     if (![c.a, c.b].every((p) => Number.isFinite(p?.[0]) && Number.isFinite(p?.[1]))) return [...err, 'a bar needs a: [x, y] and b: [x, y]'];
     err.push(...within(c, { w: [0.6, 3], hits: [0, 12] }));
     const len = Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]);

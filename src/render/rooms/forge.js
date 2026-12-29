@@ -1,5 +1,5 @@
 // A smithy in a mountain: a hearth, a runnel of molten metal beside the machine, an anvil, chains and lanterns.
-import { noise3 } from '../pbr.js';
+import { noise3 } from '../grain.js';
 import { rock } from '../detail.js';
 import { GROUND } from './shell.js';
 import { SURFACES, around, at, barrel, box, ceiling, crate, dice, disc, fine, lantern, rod, tapered, turned, v3, wall } from './props.js';
@@ -136,7 +136,6 @@ export default {
     const oak = { skin: 'oak' };
     const iron = { skin: 'iron' };
     const coal = { skin: 'lumps' };
-    const lay = (pieces, m) => { for (const [g, paint, own] of pieces) S.add(g, paint, own ? m.clone().multiply(own) : m); };
 
     // the mountain
     const lumpy = (seed) => (x, y) => {
@@ -161,7 +160,7 @@ export default {
 
     // the hearth, in the corner on the left, with a hood over it
     const hearth = at(-116, F, -104);
-    lay([
+    S.lay([
       [box(86, 46, 74, 2.5), block, at(0, 23, 0)],
       [box(94, 8, 82, 2), block, at(0, 48, 0)],
       ...[[0, 37, 90, 8], [0, -37, 90, 8]].map(([x, z, w, d]) => [box(w, 9, d, 2), block, at(x, 55, z)]),
@@ -190,7 +189,7 @@ export default {
 
     // the anvil on its block, and what is needed there
     const anvil = at(100, F, -22, [0, -0.5, 0]);
-    lay([
+    S.lay([
       [turned([[0, 0], [24, 0, 1.5], [21, 6, 4], [19.5, 38, 1.5], [0, 38]], { seg: 36, flutes: { n: 13, deep: 1.1, from: -5, to: 36 } }), { ...oak, upright: true }],
       ...[9, 29].map((y) => [turned([[20, y - 2, 0.3], [23.4, y - 2, 0.4], [22.6, y + 2, 0.4], [19.5, y + 2, 0.3]], { seg: 40, steps: 2 }), iron]),
       [box(34, 6, 18, 1.8), iron, at(0, 41, 0)],
@@ -206,16 +205,16 @@ export default {
     loose({ at: [h2.x, h2.y, h2.z], turn: [0, 1.4, 0], pieces: [[rod([v3(-5, 0.7, 4), v3(-5.5, 0.7, -2), v3(0, 0.7, -6.5), v3(5.5, 0.7, -2), v3(5, 0.7, 4)], 0.75, { seg: 8, bend: 4, smooth: true }), iron]], r: 6, high: 0.8 });
 
     // a barrel of water to cool the work, crates, a grindstone
-    lay(barrel(21, 58, oak, iron), at(128, F, -78));
+    S.lay(barrel(21, 58, oak, iron), at(128, F, -78));
     S.add(disc(15.2, 1, 0.1), { skin: 'iron', color: '#1c2a33', rough: 0.12, relief: 0.15 }, at(128, F + 51, -78));
-    lay(barrel(17, 46, oak, iron), at(92, F, -118));
-    lay(crate(46, 38, 40, oak), at(126, F, 36, [0, 0.25, 0]));
+    S.lay(barrel(17, 46, oak, iron), at(92, F, -118));
+    S.lay(crate(46, 38, 40, oak), at(126, F, 36, [0, 0.25, 0]));
     const top = F + 38;
     loose({ at: [118, top, 32], turn: [0, 0.6, 0], pieces: [[box(20, 5, 8, 1), { ...iron, color: '#ffc98a', metal: 1 }, at(0, 2.5, 0)]], r: 9, high: 2.5 });
     loose({ at: [121, top, 43], turn: [0, 0.35, 0], pieces: [[box(20, 5, 8, 1), { ...iron, color: '#ffc98a', metal: 1 }, at(0, 2.5, 0)]], r: 9, high: 2.5 });
     loose({ at: [136, top, 38], turn: [0, -0.3, 0], pieces: [[turned([[0, 0], [7, 0, 0.5], [9, 14, 1], [8.2, 14, 0.3], [6.4, 1.4, 0.5], [0, 1.4]], { seg: 28 }), iron]], r: 8, high: 7 });
     const wheel = at(74, F, -92, [0, 0.35, 0]);
-    lay([-1, 1].flatMap((s) => [[box(4, 44, 5, 0.6), oak, at(-16, 20, s * 8, [0, 0, -0.3])], [box(4, 44, 5, 0.6), oak, at(16, 20, s * 8, [0, 0, 0.3])], [box(46, 4, 5, 0.6), oak, at(0, 24, s * 8)]]), wheel);
+    S.lay([-1, 1].flatMap((s) => [[box(4, 44, 5, 0.6), oak, at(-16, 20, s * 8, [0, 0, -0.3])], [box(4, 44, 5, 0.6), oak, at(16, 20, s * 8, [0, 0, 0.3])], [box(46, 4, 5, 0.6), oak, at(0, 24, s * 8)]]), wheel);
     move([[turned([[0, -4], [20, -4, 0.8], [20, 4, 0.8], [0, 4]], { seg: 44 }).rotateX(Math.PI / 2), { skin: 'rock', color: '#cdbfae', scale: 2 }], [rod([v3(0, 0, -14), v3(0, 0, 14)], 1.6, { seg: 10 }), iron], [rod([v3(0, 0, 14), v3(0, 9, 14), v3(0, 9, 20)], 1.1, { seg: 8, bend: 2 }), iron]], (w, q, t) => {
       w.set(74, F + 42, -92, 1);
       const a = t * 0.5;

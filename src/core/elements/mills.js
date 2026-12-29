@@ -11,6 +11,7 @@
 // Events: 'mill' { turns: quarter turns since the last one, speed: rad/s }       'mill:hit' { ball, speed }  a ball has struck it, 100 points
 import { least, solid, stands, within } from './bowls.js';
 import { unbalance } from './captives.js';
+import { located, rap, strike } from './shared.js';
 
 export const TALL = 2.5; // cm: the top of the blades
 export const THICK = 0.24; // half as thick as this
@@ -58,7 +59,7 @@ export default {
   defaults: USUAL,
   check(d, L) {
     const c = { ...USUAL, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     const err = within(c, { blades: [3, 6], len: [2.6, 5.5], inertia: [3, 200], drag: [0.05, 10], motor: [-12, 12] });
     if (!Number.isInteger(c.blades)) err.push('blades must be a whole number');
     if (err.length) return err;
@@ -93,33 +94,14 @@ export default {
     let sp = ph.round(b, x, y, HUB, ph.mats.metal, 0, 0, 1, rb);
     if (sp >= 0) unbalance(ph, b);
     for (let i = 0; i < blades; i++) {
-      const ex = Math.cos(it.a + i * it.step);
-      const ey = Math.sin(it.a + i * it.step);
-      const t = Math.min(len - THICK, (b.x - x) * ex + (b.y - y) * ey);
-      if (t <= 0) continue;
-      let nx = b.x - x - t * ex;
-      let ny = b.y - y - t * ey;
-      const d = Math.hypot(nx, ny);
-      if (d >= rb + THICK) continue;
-      if (d < 1e-6) [nx, ny] = [-ey, ex];
-      else [nx, ny] = [nx / d, ny / d];
-      const qx = t * ex + THICK * nx; // from the pin to where they touch
-      const qy = t * ey + THICK * ny;
-      const lever = qx * ny - qy * nx;
-      const { vx, vy } = b;
-      const hit = ph.round(b, x + t * ex, y + t * ey, THICK, ph.mats.plastic, -it.w * qy, it.w * qx, 1 / (1 + (b.m * lever * lever) / inertia), rb);
+      const hit = strike(ph, b, { x, y, a: it.a + i * it.step, len, thick: THICK, w: it.w, inertia }, rb);
+      if (!hit) continue;
       it.touchT = ph.time;
-      if (hit < 0) continue;
-      // what the ball has gained the wheel has lost, friction and all
-      it.w = Math.max(-FASTEST, Math.min(FASTEST, it.w - (b.m * (qx * (b.vy - vy) - qy * (b.vx - vx))) / inertia));
-      sp = Math.max(sp, hit);
+      if (hit.speed < 0) continue;
+      it.w = Math.max(-FASTEST, Math.min(FASTEST, hit.w));
+      sp = Math.max(sp, hit.speed);
     }
-    if (sp < 25 || it.cool > 0) return;
-    it.cool = 0.1;
-    it.hitT = ph.time;
-    it.hitK = Math.min(1, sp / 300);
-    ph.impact(b, 'post', 'plastic', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
-    if (it.on) ph.tell(it, 'mill:hit', { ball: b, speed: sp });
+    if (rap(ph, it, b, sp) && it.on) ph.tell(it, 'mill:hit', { ball: b, speed: sp });
   },
   set(ph, it, on, { motor, turn } = {}) {
     it.on = !!on;

@@ -185,16 +185,9 @@ export default {
     // ---- the hands of the shop clock. A minute runs backwards on it, from five to nothing, and nothing is five again
     const T = api.THREE;
     const flatMat = (color) => new T.MeshStandardMaterial({ color, metalness: 0.4, roughness: 0.5 });
-    /** A group on the table in which x goes to the right, y up the table and z up in the air. */
-    const flat = (x, y, z) => {
-      const g = api.addObject(new T.Group());
-      g.position.copy(api.pos(x, y, z));
-      g.rotation.x = -Math.PI / 2;
-      return g;
-    };
     const face = new T.Group();
     face.rotation.x = FACE.lean;
-    flat(FACE.x, FACE.y, FACE.z).add(face);
+    api.flat(FACE.x, FACE.y, FACE.z).add(face);
     const hand = (len, wide, z, color) => {
       const s = new T.Shape();
       s.moveTo(-wide * 0.5, -0.5); s.lineTo(wide * 0.5, -0.5); s.lineTo(wide, len * 0.6); s.lineTo(0, len); s.lineTo(-wide, len * 0.6); s.closePath();

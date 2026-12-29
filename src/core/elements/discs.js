@@ -7,6 +7,7 @@
 // other way round. With every new ball it is again as the table says.
 // Events: 'disc' { ball, speed }  a ball has rolled onto it
 import { inBowl, solid, within } from './bowls.js';
+import { located } from './shared.js';
 
 const SPIN_UP = 1.6; // 1/s: how quickly the motor brings it up to speed, and how it runs down
 const SLACK = 2; // cm: a ball has left once it is this far outside, so that one that bounces off a wall there counts once
@@ -17,7 +18,7 @@ export default {
   types: { list: 'colors' },
   check(d, L) {
     const c = { ...this.defaults, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     return [...within(c, { r: [2.5, 14], speed: [-100, 100], grip: [0, 2] }), ...inBowl(L, [solid([c.x, c.y], undefined, c.r)])];
   },
   build: () => ({ angle: 0, w: 0, pace: 1, riders: [] }),

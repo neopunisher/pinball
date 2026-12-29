@@ -45,12 +45,12 @@
 // A whole contraption is one geometry for each stuff it is made of. A texture says where every node is and how brightly its lamps burn.
 import * as THREE from 'three';
 import { MOVES } from '../../core/elements/contraptions.js';
-import { outline, place, seenFrom, turned } from '../detail.js';
+import { outline, place, seenFrom, solid, turned } from '../detail.js';
 import { emblem, label, rays } from '../draw.js';
 import { flame } from '../flames.js';
 import { kept } from '../kept.js';
 import { SHAPES as TOYS, knead, shades, tint } from '../parts/toys.js';
-import { TILE } from '../pbr.js';
+import { TILE } from '../grain.js';
 import { letter } from '../scoreboard.js';
 import { printed } from './bowls.js';
 
@@ -70,12 +70,6 @@ const AXES = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 // ---- shapes that toys do not need ----------------------------------------------------------------------------------------
 /** How many sides something round needs: fewer than a toy, a mechanism has so many pieces. */
 const sides = (r, p) => p?.seg || clamp(Math.round(6 + 12 * r ** 0.6), 6, 44);
-const solid = (pos, nor, uv, idx) => {
-  const g = new THREE.BufferGeometry();
-  for (const [name, list, n] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, n));
-  g.setIndex(idx);
-  return g;
-};
 /** A block whose edges shade round, from 44 triangles. */
 function brick(w, h, d, round = 0.08) {
   const half = [w / 2, h / 2, d / 2];

@@ -9,6 +9,7 @@
 // ph.setPart(id, true) stands them all up.
 // Events: 'gallery' { ball, n, left }  figure n (1.. from a) was knocked over, and so many still stand       'gallery:clear' {}  the last one fell
 import { above } from './captives.js';
+import { knock } from './shared.js';
 
 export const HIGH = 3.5; // cm: how tall they are
 export const DEPTH = 1.4; // and how thick
@@ -124,7 +125,7 @@ export default {
       const q = Math.max(-it.half, Math.min(it.half, (s - f.s) * c + across * sn));
       const sp = ph.round(b, f.x + q * (c * it.tx - sn * it.ty), f.y + q * (c * it.ty + sn * it.tx), DEPTH / 2, ph.mats.plastic, it.v * it.tx, it.v * it.ty, MASS / (b.m + MASS));
       if (sp <= 0) continue;
-      ph.impact(b, 'wall', 'plastic', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+      knock(ph, it, b, sp, 'wall', 'plastic');
       f.push += Math.max(ph.blow(b, sp), (2 * HARD * ph.h) / LEAN);
       if (f.push > HARD) topple(ph, it, f, b);
     }

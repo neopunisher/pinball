@@ -252,11 +252,7 @@ export function tapered(w0, d0, w1, d1, h, open = false) {
     y.addScaledVector(x, -y.dot(x)).normalize();
     for (const i of [0, 1, 2, 0, 2, 3]) { const d = q[i].clone().sub(q[0]); position.push(...q[i].toArray()); normal.push(...n.toArray()); uv.push(d.dot(x) / 10, d.dot(y) / 10); }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  return g;
+  return kit.solid(position, normal, uv);
 }
 /** Something cut, with n flat sides: rings [radius, height] from the bottom up. For crystals and lamp shades. */
 export function facets(n, rings, turn = 0) {
@@ -277,11 +273,7 @@ export function facets(n, rings, turn = 0) {
       else face(a[i], b[i], b[j], a[j]);
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  return g;
+  return kit.solid(position, normal, uv);
 }
 /** The way that something along the y axis has to be turned to point from a to b, both [x, y, z]: a matrix that also puts its foot on a. */
 export function along(a, b) {
@@ -314,11 +306,7 @@ export function limb(points, { seg = 20, per = 3 } = {}) {
       if (i && k) { const v = i * (seg + 1) + k; index.push(v - seg - 2, v - seg - 1, v, v - seg - 2, v, v - 1); }
     }
   });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(index);
-  g.computeVertexNormals();
+  const g = kit.solid(position, null, uv, index);
   const { normal } = g.attributes; // no seam
   for (let i = 0; i < all.length; i++) {
     const [a, b] = [i * (seg + 1), i * (seg + 1) + seg];
@@ -341,12 +329,7 @@ export function spine(w, h, d, round) {
   const top = position.length / 3;
   for (const [x, z] of line) { position.push(x, h / 2, z); normal.push(0, 1, 0); uv.push(x / 10, z / 10); }
   for (let i = 2; i < line.length; i++) index.push(top, top + i - 1, top + i);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(index);
-  return g;
+  return kit.solid(position, normal, uv, index);
 }
 /** A book lying on its back cover, its spine to -x; the origin is under its middle. */
 export function book(w, h, thick, cover, paper) {

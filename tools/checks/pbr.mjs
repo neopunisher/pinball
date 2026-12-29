@@ -1,5 +1,5 @@
-// The surfaces (src/render/pbr.js): each has a height everywhere, and goes on without a seam where one tile meets the next.
-import { FINISHES, TILE, heightAt } from '../../src/render/pbr.js';
+// The surfaces (src/render/grain.js): each has a height everywhere, and goes on without a seam where one tile meets the next.
+import { FINISHES, TILE, heightAt } from '../../src/render/grain.js';
 
 export default async function pbr(check) {
   const spots = [0, -1e-17, 0.1234, 0.5, 0.987, 1 - 1e-16, 1, 1 + 1e-15, 2.75, -0.4];

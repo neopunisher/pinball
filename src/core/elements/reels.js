@@ -17,6 +17,7 @@
 // in play no spin begins, and what the drums say counts from the moment the next ball is on its way.
 // Events: 'reels:spin' { waiting }   'reels:stop' { reel: 0..2, face }   'reels:reach' { face }   'reels:win' { face }   'reels:miss' { reach }
 import { blockSides, blocks, hitBlock, pocket } from './captives.js';
+import { knock, located } from './shared.js';
 
 export const DEEP = 6.8; // cm from its front edge to its back
 export const LIP = 1.8; // the height of the upright front
@@ -67,7 +68,7 @@ export function roofOf(ph, H, b, g) {
 export function wallsOf(ph, it, H, b) {
   if (!near(b, H) || over(ph, b, under(H, into(b, H))[0])) return;
   const sp = hitBlock(ph, b, H.sides, ph.mats.plastic);
-  if (sp > 0) ph.impact(b, 'wall', 'plastic', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+  if (sp > 0) knock(ph, it, b, sp, 'wall', 'plastic');
 }
 /** For check(): what is wrong with the place of a house. */
 export function placed(L, d, w, deep) {
@@ -148,7 +149,7 @@ export default {
   list: 'reels',
   defaults: USUAL,
   check(d, L) {
-    if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) return ['needs x and y'];
+    if (!located(d)) return ['needs x and y'];
     const c = { ...this.defaults, ...d };
     const err = [];
     if (!(c.w >= 8 && c.w <= 16)) err.push('w must be between 8 and 16');

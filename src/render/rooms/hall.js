@@ -105,7 +105,6 @@ const glsl = {
     float own = 0.05 + 0.5 * rim * rim * rim + 0.9 * pow(waves(p.xy * 0.13 + e.xz * 1.5 + vec2(p.z * 0.1, time * 0.07)), 4.0);
     return hue * glow.x * (seen * echoHue * 1.6 + own * (0.35 + 0.65 * level));
   }`,
-  ground: `vec3 ground(vec3 p, vec3 paint, vec3 n, vec3 ray, vec3 light) { return vec3(0.0); }`,
   sun: `
   vec3 sunlight(vec3 p) {
     float t = (p.z - low.z) / sunTo.z;
@@ -168,7 +167,6 @@ export default {
     const block = { skin: 'ashlar', color: look.walls || '#ffffff' };
     const silver = { skin: 'brass' };
     const glass = (k = 1, turn = 0) => ({ skin: 'crystal', color: look.accent.clone().offsetHSL(turn, 0, 0.08), glow: [k, 2], bare: true });
-    const lay = (pieces, m) => { for (const [g, paint, own] of pieces) S.add(g, paint, own ? m.clone().multiply(own) : m); };
 
     around(size, (w, h, side) => (side === 'back' ? wall(1, 1, 1) : wall(w, h, 16)), (g, m, side) => { if (side !== 'back') S.add(g, block, m); });
     S.add(ceiling(size), { ...stone, color: '#8c8ca0' });
@@ -186,7 +184,7 @@ export default {
     // columns on both sides, with ribs from one to the next
     for (const s of [-1, 1]) {
       for (const z of COLUMNS) {
-        lay([
+        S.lay([
           [box(38, 9, 38, 0.8), stone, at(0, 4.5, 0)],
           [turned([[0, 9], [17.5, 9, 0.5], [18.5, 12, 1.8], [17.5, 15, 1], [14.6, 17, 1], [15.6, 19.5, 1.4], [13.6, 22, 0.8], [0, 22]], { seg: 40 }), stone],
           [turned([[0, 22], [12.6, 22], [11.6, 208], [0, 208]], { seg: 128, round: 0, flutes: { n: 16, deep: 1.1, from: 22, to: 208 } }), { ...stone, upright: true }],
@@ -205,12 +203,12 @@ export default {
     // crystals at the feet of the columns
     [[-1, -104, 7], [1, -104, 6], [-1, 58, 6], [1, 66, 7], [-1, -30, 5], [1, -38, 5]].forEach(([s, z, n], i) => {
       const [r, h] = i < 2 ? [6.5, 58] : i < 4 ? [4.6, 36] : [3.6, 25];
-      lay(cluster(n, r, h, glass(0.85, (rnd() - 0.5) * 0.22), rnd), at(s * (i < 2 ? 92 : i < 4 ? 98 : 137), F + (i < 4 ? 0 : 12), z));
+      S.lay(cluster(n, r, h, glass(0.85, (rnd() - 0.5) * 0.22), rnd), at(s * (i < 2 ? 92 : i < 4 ? 98 : 137), F + (i < 4 ? 0 : 12), z));
     });
 
     // a cut stone on each of four plinths
     PLINTHS.forEach(([x, z], i) => {
-      lay([
+      S.lay([
         [box(19, 4, 19, 0.6), stone, at(0, 2, 0)],
         [turned([[0, 4], [7.6, 4, 0.5], [8, 6, 1], [6, 9, 1], [5.4, 32, 0.6], [7.6, 36, 1], [0, 36]], { seg: 96, flutes: { n: 12, deep: 0.6, from: 9, to: 32 } }), { ...stone, upright: true }],
         [box(18, 3, 18, 0.7), silver, at(0, 37.5, 0)],

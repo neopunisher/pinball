@@ -99,7 +99,6 @@ const glsl = {
     float river = smoothstep(0.35, 0.8, waves(p.xz * 0.03 + 4.0));
     return (hue * (0.25 + 0.55 * river) + vec3(0.9, 0.95, 1.0) * s * 3.0) * glow.x;
   }`,
-  ground: 'vec3 ground(vec3 p, vec3 paint, vec3 n, vec3 ray, vec3 light) { return vec3(0.0); }',
   sun: `
   float slit(vec3 p, float soft) {
     float t = (high.y - p.y) / -sunTo.y;
@@ -156,7 +155,6 @@ export default {
     const brass = { skin: 'brass' };
     const dark = { skin: 'iron' };
     const wood = { skin: 'walnut' };
-    const lay = (pieces, m = null) => { for (const [g, paint, own] of pieces) S.add(g, paint, own && m ? m.clone().multiply(own) : own || m); };
 
     // walls: panels below, a painted sky above, with a ledge and columns between
     const tall = size.top - F;
@@ -179,7 +177,7 @@ export default {
     const [E, O] = [[-86, -30, 12], [-122, 84, -112]];
     const T = along(E, O);
     const tube = (outline, opts) => turned(outline, { seg: 48, steps: 3, ...opts });
-    lay([
+    S.lay([
       [tube([[0, 0], [2.6, 0, 0.4], [3.2, 3, 0.4], [2.2, 4.4, 0.4], [2.2, 11], [3.6, 12, 0.4], [3.6, 22, 0.5], [6.4, 24, 0.6], [6.4, 28, 0.6], [0, 28]]), brass],
       [tube([[0, 26], [8.4, 26, 0.6], [8.4, 78, 0.4], [10.6, 84, 1], [10.6, 134, 0.4], [0, 134]]), { skin: 'cloth', color: '#efe2c6', rough: 0.36, relief: 0.06 }], // ivory lacquer
       ...[[8.4, 30], [8.4, 74], [10.6, 88], [10.6, 128]].map(([r, y]) => [tube([[r - 1, y - 2.4], [r + 1.1, y - 2.4, 0.4], [r + 1.1, y + 2.4, 0.4], [r - 1, y + 2.4]]), brass]),
@@ -191,7 +189,7 @@ export default {
     ], T);
     const M = v3(...E).lerp(v3(...O), 0.44);
     const gear = (r, n, h = 2.4) => turned([[0, 0], [r, 0, 0.3], [r, h, 0.3], [r * 0.86, h, 0.4], [r * 0.82, h - 0.8, 0.4], [r * 0.3, h - 0.8, 0.4], [r * 0.26, h + 0.8, 0.5], [0, h + 0.8]], { seg: n * 6, flutes: { n, deep: 1.1, from: -1, to: h + 1 } });
-    lay([
+    S.lay([
       [turned([[0, 0], [23, 0, 0.8], [24, 5, 1.4], [15, 9, 3], [10, 16, 4], [8, 30, 6], [7.4, 66, 1], [11, 72, 2], [11, 76, 0.8], [0, 76]], { seg: 96, flutes: { n: 12, deep: 0.8, from: 18, to: 66 } }), { ...dark, color: '#c8d8f0', upright: true }],
       ...[5, 17, 68].map((y, i) => [turned([[1, y - 1.4], [[20.6, 10.6, 9][i], y - 1.4, 0.4], [[20.6, 10.6, 9][i], y + 1.4, 0.4], [1, y + 1.4]], { seg: 48 }), brass]),
       [gear(15, 40), brass, at(0, 76, 0)],
@@ -199,12 +197,12 @@ export default {
     ], at(M.x + 2, F, M.z + 6));
     S.add(gear(17, 48).rotateZ(-Math.PI / 2), brass, at(M.x + 13, M.y - 3, M.z + 2));
     S.add(rod([v3(M.x - 8, M.y - 4, M.z + 4), v3(M.x + 24, M.y - 5, M.z + 4)], 1.7, { seg: 10 }), brass);
-    lay([[turned([[0, 0], [6.4, 0, 1], [6.4, 9, 1], [0, 9]], { seg: 36 }).rotateZ(-Math.PI / 2), dark]], at(M.x + 17, M.y - 5, M.z + 4));
+    S.lay([[turned([[0, 0], [6.4, 0, 1], [6.4, 9, 1], [0, 9]], { seg: 36 }).rotateZ(-Math.PI / 2), dark]], at(M.x + 17, M.y - 5, M.z + 4));
     move([[gear(6.5, 18), brass]], (w, q, t) => { w.set(M.x + 22, F + 77, M.z + 6, 1); q.set(0, Math.sin(-t * 0.12), 0, Math.cos(-t * 0.12)); });
 
     // the globe of rings with a little sun
     const [gx, gy, gz] = SUN;
-    lay([
+    S.lay([
       [turned([[0, 0], [21, 0, 0.8], [22, 4, 1.2], [12, 8, 2.4], [5, 13, 2], [4, 22, 3], [6.5, 28, 2], [3.4, 33, 2], [3, 47, 1], [0, 47]], { seg: 48 }), wood],
       ...[[21.4, 5], [6.4, 28]].map(([r, y]) => [ring(r, 0.8), brass, at(0, y, 0)]),
       ...[0, 1, 2, 3].map((i) => { const a = (i * Math.PI) / 2 + 0.6; return [rod([v3(0, 46, 0), v3(18 * Math.cos(a), 50, 18 * Math.sin(a)), v3(33 * Math.cos(a), 72, 33 * Math.sin(a)), v3(34 * Math.cos(a), 84, 34 * Math.sin(a))], 1.2, { seg: 8, smooth: true, per: 0.4 }), brass]; }),
@@ -223,7 +221,7 @@ export default {
 
     // a chest with drawers in the corner, and what lies on it
     const chest = at(120, F, -112, [0, -0.35, 0]);
-    lay([
+    S.lay([
       [box(72, 70, 40, 1), wood, at(0, 39, 0)], [box(78, 4, 46, 1.2), wood, at(0, 76, 0)], [box(76, 6, 44, 1.4), wood, at(0, 3, 0)],
       ...[18, 40, 62].flatMap((y, i) => [[box(62, 18, 3, 1), { ...wood, color: '#ffe2c0' }, at(0, y - 1, 19.6)], ...[-17, 17].map((x) => [ball(1.7, 16), brass, at(x, y, 22.4 + i * 0)])]),
     ], chest);

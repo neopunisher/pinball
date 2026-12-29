@@ -8,6 +8,7 @@
 // Events: 'portal' { phase: 'in' | 'out', ball, to }: 'in' at the one, and at the same moment 'out' at the other;
 // { phase: 'turn', to } when it leads somewhere else
 import { within } from './bowls.js';
+import { located } from './shared.js';
 
 const TOUCH = 0.75; // of the ball's radius: it is taken when its middle is this close, and comes out as far in front of the other
 const RIM = 0.4; // cm on either side that belong to the ring
@@ -22,7 +23,7 @@ export default {
   types: { any: 'to' }, // a text or a list of them
   check(d, L) {
     const c = { ...this.defaults, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     const err = within(c, { r: [2, 9] });
     const to = [].concat(c.to ?? []);
     if (!to.length || !to.every((id) => id !== c.id && L.portals.some((p) => p.id === id))) err.push('`to` must be the id of another portal, or a list of them');

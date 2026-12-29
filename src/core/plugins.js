@@ -352,6 +352,13 @@ export class PluginManager {
       },
       /** helper: table (x,y,height) → local Vector3 */
       pos: (x, y, z = 0) => view()?.P(x, y, z) || new THREE.Vector3(),
+      /** a group on the table at x, y, z, inside of which x goes to the right, y up the table and z up in the air, as in table.json. add() things to it */
+      flat: (x, y, z = 0) => {
+        const g = api.addObject(new THREE.Group());
+        g.position.copy(api.pos(x, y, z));
+        g.rotation.x = -Math.PI / 2;
+        return g;
+      },
       camera: {
         addMode: (name, fn) => {
           const v = view();

@@ -9,6 +9,7 @@
 //     every: flips by itself after so many balls through the ramp it switches (0 = only the rules move it)
 // Events: 'diverter' { on }
 import { nook, over, roof } from './kickbacks.js';
+import { knock, located } from './shared.js';
 
 export const FLAP = { base: 0.55, tip: 0.28, tall: 2.2 }; // cm: half its thickness at the hinge and at the tip, and its height
 const STEEL = { e: 0.45, fade: 0.3, mu: 0.1 };
@@ -37,7 +38,7 @@ export default {
   list: 'diverters',
   defaults: { len: 4, a0: Math.PI / 3, a1: (2 * Math.PI) / 3, z: 0, on: false, every: 0 },
   check(d, L) {
-    if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) return ['needs x and y'];
+    if (!located(d)) return ['needs x and y'];
     const c = { ...this.defaults, ...d };
     if (!(c.len >= 1 && c.len <= 20)) return ['len must be between 1 and 20'];
     const err = [];
@@ -106,7 +107,7 @@ export default {
     it.pushed = b;
     it.pushT = ph.time;
     const sp = ph.round(b, x + C.x, y + C.y, C.rad, STEEL, -it.w * C.y, it.w * C.x);
-    if (sp > 0 && !pressed) ph.impact(b, 'wall', 'metal', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+    if (sp > 0 && !pressed) knock(ph, it, b, sp, 'wall', 'metal');
   },
   passed(ph, it, b) {
     if (!it.cfg.every || ++it.count < it.cfg.every) return;

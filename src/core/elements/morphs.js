@@ -7,13 +7,14 @@
 import { pow } from '../sums.js'; // sums that come out the same everywhere (the build would turn Math.pow into **, each browser's own)
 import { resolvePhysics } from '../physics-config.js';
 import { within } from './bowls.js';
+import { located } from './shared.js';
 
 export default {
   list: 'morphs',
   defaults: { w: 6, angle: Math.PI / 2, size: 1, of: 'steel', sec: 0, back: false, on: true },
   check(d, L) {
     const c = { ...this.defaults, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     const err = within(c, { w: [3, 20], size: [0.5, 2.2], sec: [0, 120] });
     const known = Object.keys(resolvePhysics(L).matter);
     if (!known.includes(c.of)) err.push(`\`of\` must be one of ${known.join(', ')}`);

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { outlinePath, paintPlayfield } from '../../skins/_paint.js';
 import { outline, rod } from '../detail.js';
-import { cached, fbm, normalBytes, texture } from '../pbr.js';
+import { cached, made } from '../pbr.js';
 import { pits } from './holes.js';
 import { saw, sawnKey } from './lamps.js';
 import { reach } from './magnets.js';
@@ -44,24 +44,10 @@ function paint(view) {
   return tex;
 }
 
-/** The wood under the paint: fine fibres up the table, as a normal map with their tone in its alpha. From afar it averages out to nothing. */
+/** The wood under the paint: fine fibres up the table, as a normal map with their tone in its alpha. Sharp across them; along them there is little to see. */
 const veneer = (view) => cached(`veneer@${view.quality.texRes}`, () => {
-  const w = view.quality.texRes; // sharp across the fibres; along them there is little to see
-  const h = w / 4;
-  const H = new Float32Array(w * h);
-  const n = Math.round((0.125 / VENEER) * w);
-  for (let y = 0; y < h; y++) {
-    const row = Float32Array.from({ length: w }, (_, x) => fbm(y / h, x / w, 5, 150, 2, 47));
-    let sum = 0;
-    for (let x = -n; x <= n; x++) sum += row[(x + w) % w];
-    for (let x = 0; x < w; x++) {
-      H[y * w + x] = 0.5 + row[x] - sum / (2 * n + 1); // less its mean over a quarter of a cm: anything wider would be a streak in the paint
-      sum += row[(x + n + 1) % w] - row[(x - n + w) % w];
-    }
-  }
-  const out = normalBytes(H.map((k) => k * 0.004), w, h, VENEER / w);
-  for (let i = 0; i < H.length; i++) out[i * 4 + 3] = 255 * Math.min(1, Math.max(0, H[i]));
-  return { normalMap: texture(out, w, h, { anisotropy: view.anisotropy }) };
+  const w = view.quality.texRes;
+  return made('veneer', { w, h: w / 4, cm: VENEER }, w, w / 4, { normalMap: { anisotropy: view.anisotropy } });
 }).normalMap;
 
 /** Where the wires go: in the lane before or behind the lamp of the rollover, on the side where all of its kind have room. */

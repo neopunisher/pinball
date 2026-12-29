@@ -5,6 +5,7 @@
 // it.px, it.py: where it is; it.k: 0..1, how far it has risen. Off, it sinks away and stays where it is.
 // Events: 'lurker' { phase: 'touch' | 'leave', ball }
 import { within } from './bowls.js';
+import { located } from './shared.js';
 
 const RISE = 0.9; // s: to come up, and to sink away
 const TURN = 3; // rad/s: how fast it can change its mind
@@ -15,7 +16,7 @@ export default {
   defaults: { roam: 14, r: 7, h: 1.3, speed: 16, hunt: 0.6, on: true },
   check(d) {
     const c = { ...this.defaults, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     const err = within(c, { roam: [0, 50], r: [3, 20], h: [0.2, 4], speed: [0, 80], hunt: [0, 1] });
     if (c.h > 0.3 * c.r) err.push('is too steep: h at most 0.3 of r');
     if (c.y - c.roam - c.r < KEEP) err.push(`comes too close to the flippers: y - roam - r must be ${KEEP} or more`);

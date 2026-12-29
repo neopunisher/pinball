@@ -1,7 +1,7 @@
 // What guides the ball: the wall around the table, folded steel and bent wire guides, moulded lane guides, posts, swing gates.
 import * as THREE from 'three';
 import { disc, displace, merge, outline, place, plate, rod, spring, sweep, turned } from '../detail.js';
-import { mirror } from '../elements/lasers.js';
+import { mirror } from '../mirror.js';
 
 const TALL = 3.6; // the outer wall: as high as the cabinet's edge and the toys that stand on it
 const OUTER = new Set(['wallL', 'arc', 'wallR']); // for layouts that do not mark their outer walls

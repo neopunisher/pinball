@@ -21,6 +21,7 @@
 //         'eject' { ball }: thrown out again
 import { pow } from '../sums.js'; // sums that come out the same everywhere (the build would turn Math.pow into **, each browser's own)
 import { bounceOf } from '../physics-config.js';
+import { located } from './shared.js';
 
 const BELOW = 0.2; // cm: even at the lowest side of the wall the middle of the ball stays this far below the rim
 const YIELD = 0.6; // the dish is thin and sits on rubber: it swallows this much of a fall
@@ -337,7 +338,7 @@ export default {
   check(d, L) {
     const c = { ...this.defaults, ...d };
     const r = L.ballRadius;
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     const { angle, speed } = { ...EJECT, ...c.eject };
     const err = within({ ...c, 'eject.speed': speed }, { r: [5, 14], depth: [0, 5], hole: [0, 10], hold: [0, 10], 'eject.speed': [50, 300] });
     if (!Number.isFinite(angle)) err.push('eject needs angleDeg, a number');

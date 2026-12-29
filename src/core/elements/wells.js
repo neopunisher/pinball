@@ -4,6 +4,7 @@
 //     force: cm/s², in its middle. It takes 4000 or more to bend a shot, the slope pulls with 120. Below 0 it pushes balls away
 // Events: 'well' { phase: 'enter' | 'leave' | 'hit' | 'go', ball }   'go': it has held the ball for long enough
 import { within } from './bowls.js';
+import { knock, located } from './shared.js';
 
 const RISE = 0.4; // s: to come on, and to die down
 const REST = 2; // s: a ball that has been let go feels nothing for so long, and until it has left
@@ -13,7 +14,7 @@ export default {
   defaults: { r: 16, core: 2.4, force: 6000, hold: 4, on: true },
   check(d) {
     const c = { ...this.defaults, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     const err = within(c, { r: [5, 60], core: [0, 8], force: [-12000, 12000], hold: [0.5, 20] });
     if (c.core > c.r / 2) err.push('its core is too big: at most half of r');
     return err;
@@ -59,7 +60,7 @@ export default {
     if (!it.cfg.core) return;
     const sp = ph.round(b, it.cfg.x, it.cfg.y, it.cfg.core, ph.mats.rubber);
     if (sp <= 0) return;
-    ph.impact(b, 'post', 'rubber', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+    knock(ph, it, b, sp, 'post', 'rubber');
     if (sp < 40 || it.cool > 0) return;
     it.cool = 0.2;
     it.hitT = ph.time;

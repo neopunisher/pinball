@@ -2,7 +2,8 @@
 // That last one matters: the ball bounces off the layout's outline, so a part that grew past it would be hit from thin air.
 import * as THREE from 'three';
 import { faults } from '../../src/dev/faults.js';
-import { FINISHES, heightAt, pbrSet } from '../../src/render/pbr.js';
+import { FINISHES, heightAt } from '../../src/render/grain.js';
+import { pbrSet } from '../../src/render/pbr.js';
 import { HARDWARE, box, disc, displace, grid, outline, plate, rock, rod, spring, sweep, turned } from '../../src/render/detail.js';
 
 export default function detail(check) {

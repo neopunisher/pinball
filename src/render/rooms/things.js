@@ -3,6 +3,7 @@
 // creates anything while it runs.
 import * as THREE from 'three';
 import { GROUND } from './shell.js';
+import { sprites } from '../sprites.js';
 
 const STEP = 1 / 120; // s
 const G = 420; // cm/s²: things fall slower than in a real room, or one could not watch them
@@ -292,9 +293,7 @@ export class Dust {
   constructor(size, uniforms, color) {
     this.size = size;
     const n = MOTES + GRAINS;
-    const g = new THREE.InstancedBufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
-    g.setIndex([0, 1, 2, 0, 2, 3]);
+    const g = sprites();
     this.at = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); // where, and how big
     g.setAttribute('at', this.at);
     g.instanceCount = n;

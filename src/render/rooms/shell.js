@@ -8,7 +8,7 @@
 //
 // Lengths are cm, the middle of the machine is at 0, 0, 0, its floor at y = GROUND, the player stands at +z.
 import * as THREE from 'three';
-import { TILE } from '../pbr.js';
+import { TILE } from '../grain.js';
 
 export const GROUND = -80;
 export const LAMPS = 4; // the lamps of the room
@@ -477,6 +477,37 @@ const PLAIN_GLSL = {
   ground: 'vec3 ground(vec3 p, vec3 paint, vec3 n, vec3 ray, vec3 light) { return vec3(0.0); }',
 };
 
+/**
+ * GLSL for the light in the air behind a window with bars, in the wall on the left ('low') or on the right ('high').
+ * z0, z1, y0, y1: its opening. across, up: how many panes. bar: half as wide as a bar. drift: which way the dust in it wanders.
+ */
+export const panes = ({ z0, z1, y0, y1 }, { wall, across, up, bar, drift }) => `
+  vec3 shaft(vec3 o, vec3 d, float far) {
+    vec2 lean = sunTo.zy / sunTo.x;
+    vec2 q = o.zy - lean * (o.x - ${wall}.x);
+    vec2 dq = d.zy - lean * d.x;
+    vec2 e = 1.0 / (dq + vec2(0.00001));
+    vec2 way = between(q.y, e.y, ${y0.toFixed(1)}, ${y1.toFixed(1)});
+    vec2 wide = between(q.x, e.x, ${z0.toFixed(1)}, ${z1.toFixed(1)});
+    way = vec2(max(max(way.x, wide.x), 0.0), min(min(way.y, wide.y), far));
+    if (way.y <= way.x) return vec3(0.0);
+    const vec2 one = vec2(${((z1 - z0) / across).toFixed(2)}, ${((y1 - y0) / up).toFixed(2)});
+    float sum = 0.0;
+    for (int j = 0; j < ${up}; j++) { // the panes one by one: between them the bars throw their shadow into the air
+      float y = ${y0.toFixed(1)} + one.y * float(j);
+      vec2 row = between(q.y, e.y, y + ${bar.toFixed(1)}, y + one.y - ${bar.toFixed(1)});
+      row = vec2(max(row.x, way.x), min(row.y, way.y));
+      for (int i = 0; i < ${across}; i++) {
+        float z = ${z0.toFixed(1)} + one.x * float(i);
+        vec2 s = between(q.x, e.x, z + ${bar.toFixed(1)}, z + one.x - ${bar.toFixed(1)});
+        sum += max(0.0, min(s.y, row.y) - max(s.x, row.x));
+      }
+    }
+    vec3 m = o + d * 0.5 * (way.x + way.y);
+    sum *= 0.45 + 1.1 * wave(vec2(m.z * 0.05 + time * 0.03, m.y * 0.03 ${drift} m.x * 0.03));
+    return vec3(sum);
+  }`;
+
 // ---- putting it together -----------------------------------------------------
 
 /**
@@ -705,6 +736,10 @@ export class Shell {
   add(geometry, paint, matrix = null) {
     this.pile.add(geometry, paint, matrix);
     if (!paint.bare) this.crowd.fill(geometry);
+  }
+  /** Several things that belong together and stand still: pieces [[geometry, paint, where in the whole?], ...], and where the whole stands. */
+  lay(pieces, matrix = null) {
+    for (const [g, paint, own] of pieces) this.add(g, paint, own && matrix ? matrix.clone().multiply(own) : own || matrix);
   }
   /** Something that moves: pieces [[geometry, paint, matrix?], ...] around its own middle. Returns its number. */
   part(pieces) {

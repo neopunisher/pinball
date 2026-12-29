@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 import { HALF, TIP } from '../../core/elements/tippers.js';
 import { blockSides } from '../../core/elements/captives.js';
-import { box, disc, merge, outline, place, plate, rock, rod, turned } from '../detail.js';
-import { TILE } from '../pbr.js';
+import { box, disc, merge, outline, place, plate, rock, rod, solid, turned } from '../detail.js';
+import { TILE } from '../grain.js';
 import { UP, black, bow, frame, printed } from './captives.js';
 
 const IN = 1.74; // cm: the trough inside, and how thick it is. The ball runs in its middle
@@ -28,12 +28,7 @@ function gutter(line, rim, seg = 20, grain = false) {
       if (i && k) { const p = i * (seg + 1) + k; idx.push(p, p - 1, p - seg - 1, p - 1, p - seg - 2, p - seg - 1); }
     }
   });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
+  return solid(pos, null, uv, idx);
 }
 
 /** Bamboo, all the way round and along: fibres, a pale bloom, and a dark scar with a white line at every knot. */

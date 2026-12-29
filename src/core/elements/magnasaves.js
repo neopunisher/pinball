@@ -6,6 +6,7 @@
 //     on: charged. One use empties it, and the rules can charge it again.
 //     each: charged again with every new ball. Left out, only a magnet that starts charged is
 // Events: 'magnasave' { phase: 'on' | 'off' | 'lit', ball }
+import { located } from './shared.js';
 export const CORE = 1.6; // cm, its steel core
 const BRAKE = 30; // per second at the core: a steel ball is slowed in a strong field, not only pulled
 const THROW = 104; // cm/s, which leaves 74 when the ball has started to roll
@@ -46,7 +47,7 @@ export default {
   list: 'magnasaves',
   defaults: { r: 8, strength: 3800, secs: 1.4, on: true },
   check(d) {
-    if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) return ['needs x and y'];
+    if (!located(d)) return ['needs x and y'];
     const { r, strength, secs } = { ...this.defaults, ...d };
     const err = [];
     if (!(r >= 3 && r <= 20)) err.push('r must be between 3 and 20');

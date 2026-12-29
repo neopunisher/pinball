@@ -13,6 +13,7 @@ import { pow } from '../sums.js'; // sums that come out the same everywhere (the
 import { unbalance } from './captives.js';
 import { least, points, rests, solid, stands, within } from './bowls.js';
 import { away, neighbours, onTable, reach } from './mills.js';
+import { located } from './shared.js';
 
 export const NAIL = { r: 0.17, tall: 3.1, head: 0.36 }; // cm
 export const BRASS = { e: 0.42, fade: 0.3, mu: 0.1 }; // thin and springy: it swallows some of every blow
@@ -62,7 +63,7 @@ export default {
       const wall = rests(L, d.pts.map((p) => solid(p, undefined, NAIL.r)));
       return wall ? [`a ball could come to rest between its nails and "${wall}": leave ${least(2 * L.ballRadius + 0.4)} cm there, or set the nails on a slope`] : [];
     }
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y, or pts'];
+    if (!located(c)) return ['needs x and y, or pts'];
     const err = within(c, { gap: [LEAST, 12], w: [0, 60], h: [0, 100] });
     if (c.leave && !(Array.isArray(c.leave) && c.leave.every((o) => o?.length === 3 && o.every(Number.isFinite)))) err.push('leave must be a list of circles: [[x, y, r], ...]');
     if (!err.length && !places(d, L).length) err.push('there is no room for a single nail');

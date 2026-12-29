@@ -26,7 +26,7 @@
 //   grooves  { n, deep, from?, to? }: flutes and folds in anything round, between two heights if you like
 //   wave     [n, high]: its rim goes up and down n times, like lettuce, melting cheese or the hem of a sheet
 //   rough    knocked out of true by so many cm: handmade, grown, weathered. Another seed gives other dents
-//   finish   a surface from pbr.js ("stone"), grain: 2 = twice as coarse, deep: how much of its depth is real (1 = all of it)
+//   finish   a surface from grain.js ("stone"), grain: 2 = twice as coarse, deep: how much of its depth is real (1 = all of it)
 //   relief   { emblem or text, size, at: [x, height], cut, ink }, or a list of them: raised on its front, or cut into it
 //   around   so many of it around the figure's middle: windows, rivets, fins        mirror   a second one on the other side
 //   roughness, metalness, emissive, glow, opacity: as for a skin's materials
@@ -36,7 +36,7 @@ import { TessellateModifier } from 'three/examples/jsm/modifiers/TessellateModif
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { box, displace, merge, outline, place, plate, rock, rod, seenFrom, spring, turned } from '../detail.js';
 import { emblem, label } from '../draw.js';
-import { TILE, noise3 } from '../pbr.js';
+import { TILE, noise3 } from '../grain.js';
 import { torch } from '../flames.js';
 
 const TAU = Math.PI * 2;

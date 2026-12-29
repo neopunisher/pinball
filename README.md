@@ -230,7 +230,8 @@ with all its options and events, one model in `src/render/elements/` and one che
 
 Any part may have numbers of its own that differ from the defaults, and `physics.json` can set them for all of a kind
 (`"discs": { "grip": 0.6 }`). `{ "part": "disc", "on": false }` in the rules switches one. To add a kind to the game itself, write
-those three files and list the first two in the `index.js` beside them. The arcade wants a word for its card (`SPECIAL` in
+those three files and list the first two in the `index.js` beside them. A page loads the models and the room that its table
+has and no others, so what two models share belongs in a file of its own. The arcade wants a word for its card (`SPECIAL` in
 `src/arcade.js`) and a few plain shapes for the small copy on the cabinet (`src/render/miniature.js`); the checks tell you if you
 forget.
 
@@ -351,12 +352,13 @@ Lose a ball and the last moments replay in slow motion from a camera down at the
 switch it off under Animations → Drain replay).
 
 Rendering is PBR: glossy clear-coated playfield, and procedurally generated (tileable, no image files) albedo,
-normal and roughness maps for wood grain, brushed metal, rubber and plastic (`src/render/pbr.js`, per-skin
+normal and roughness maps for wood grain, brushed metal, rubber and plastic (`src/render/grain.js`, per-skin
 overrides via `skin.finishes`, `render: { pbr: false }` to opt out like the 8-bit skin). One tile is 10 cm of the real thing,
 so a screw and a side rail are made of the same metal. Detail comes in three layers (`src/render/detail.js`): edges are rounded
 in the geometry; screws' slots, seams, emblems and lettering are painted as heights, from which a normal, a colour and a
 roughness map are made; and where it is big enough to see from the side (rock, carved wood, embossing) the same heights move
-the surface itself. The menu has surface detail and glass shine on or off, and texture detail from 512 to 2048.
+the surface itself. Workers make all those pictures while the page builds the table (`src/render/crew.js`); where a browser
+has none, the page does it. The menu has surface detail and glass shine on or off, and texture detail from 512 to 2048.
 An `exposure` of 1 is normal. White parts are held just below the brightness from which light spreads (`GLOW` in
 `src/render/view.js`), so only what shines by itself glows, however bright a skin is. A skin's `bloom.strength` is halved.
 An outer wall whose finish is stone, brick, planks, shingle, bark or crater is really built that way; quilt and tread are only
@@ -548,7 +550,7 @@ export default {
 `score.add / score.bonus`, `hud.message`, `lamps.set / blink / pulse / flash`, `audio.define / play`,
 `audio.scene(name)` (another scene of the soundtrack while a ball is played, such as `'multi'`; `null`: the one that fits the game),
 `fx.burst / ring / popup / shake / flash`, `fx.toy(id, (piece) => { piece.rotation.y = … })` (moves the pieces of a toy),
-`addObject(three.js object)` + `pos(x, y, z)`,
+`addObject(three.js object)` + `pos(x, y, z)`, `flat(x, y, z)` (a group on the table with the axes of `table.json`: z is up),
 `ball.spawn / serve / remove`, `table.addForce(fn)` (magnets, wind…), `camera.addMode(name, fn)`,
 `store` (persistent), `settings` (live values), `rand()` (the game's dice, 0 to 1: roll with these and never with
 `Math.random`, or a game cannot be played again from its tape), `part(id).on / off` (any part of the table), `own(() => ({ … }))` (what the
@@ -713,7 +715,8 @@ the dice for; and which of the machine's games it was (`nth`), which the page sa
   refuses an edited score, a ticket sent again or rewritten, other dice, another machine or make of the table, too large or
   too long a tape, and a game with plugins switched; over HTTP and as a Lambda is asked.
   **rules**: turns for several players, ball save, multiball, tilt, bonus, extra balls, the match, high scores, plugins that
-  come and go. **elements**: each of the new parts on a bench. **detail**: the geometry and the height maps. **quality**: which
+  come and go. **elements**: each of the new parts on a bench. **detail**: the geometry and the height maps. **load**: a table
+  loads only the models it needs, its surfaces are the same whoever makes them, and lamps that are off cost nothing. **quality**: which
   device is given which picture, and when a slow one takes a step down or up again. For every
   **machine**: each ramp carries a hard shot to its end and rolls a soft one back, each hole and its tunnel, each magnet, toy
   and extra flipper works, 30 balls play it (nothing escapes, sticks or rolls through a ramp), the whole story is played

@@ -2,7 +2,7 @@
 // playfield, a strip of light along the edge of the wood, and in the hole the plate that throws the ball out again.
 import * as THREE from 'three';
 import { CUP, LIFT, dish, ringDish } from '../../core/elements/bowls.js';
-import { seenFrom, turned } from '../detail.js';
+import { seenFrom, solid, turned } from '../detail.js';
 import { emblem } from '../draw.js';
 import { spun } from '../parts/holes.js';
 import { saw } from '../parts/lamps.js';
@@ -10,9 +10,8 @@ import { saw } from '../parts/lamps.js';
 const TAU = Math.PI * 2;
 export const PLY = -1.25; // cm: the underside of the playfield
 
-/** A canvas w × h cm as a texture, 512 pixels at most. paint(c) draws in cm as on a relief: the origin in the middle, y down. */
-export function painted(w, h, paint, tiled = false) {
-  const px = Math.min(56, 512 / Math.max(w, h));
+/** A canvas w × h cm as a texture, 512 pixels at most unless `px` (pixels per cm) says otherwise. paint(c, w, h) draws in cm as on a relief: the origin in the middle, y down. */
+export function painted(w, h, paint, { tiled = false, px = Math.min(56, 512 / Math.max(w, h)), anisotropy = 8 } = {}) {
   const cv = document.createElement('canvas');
   cv.width = Math.round(w * px);
   cv.height = Math.round(h * px);
@@ -20,10 +19,10 @@ export function painted(w, h, paint, tiled = false) {
   c.translate(cv.width / 2, cv.height / 2);
   c.scale(cv.width / w, cv.height / h);
   c.lineCap = c.lineJoin = 'round';
-  paint(c);
+  paint(c, w, h);
   const map = new THREE.CanvasTexture(cv);
   map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 8;
+  map.anisotropy = anisotropy;
   if (tiled) map.wrapS = map.wrapT = THREE.RepeatWrapping;
   return map;
 }
@@ -34,7 +33,7 @@ export function painted(w, h, paint, tiled = false) {
 export function printed(view, spec, key, size, colour, heights, extra = {}) {
   const { w, h = w, tiled } = size;
   const relief = view.relief(key, { px: Math.min(56, 512 / Math.max(w, h)), ...size, colour }, heights);
-  const mat = view.mat({ color: '#ffffff', ...spec }, { ...(relief ? { relief } : { map: painted(w, h, colour, tiled) }), ...extra });
+  const mat = view.mat({ color: '#ffffff', ...spec }, { ...(relief ? { relief } : { map: painted(w, h, colour, { tiled }) }), ...extra });
   mat.userData.ownMap = !relief;
   return mat;
 }
@@ -157,12 +156,7 @@ function ringBowl(it) {
       if (i < SEG && j < N + 2) { const b = j * (SEG + 1) + i; idx.push(b, b + 1, b + SEG + 1, b + 1, b + SEG + 2, b + SEG + 1); }
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return { bowl: g, far };
+  return { bowl: solid(pos, null, uv, idx), far };
 }
 /** Lanes that wind inwards, a halo in its colour round every hole, and the machine's emblem on the boss in the middle. */
 function ringSkin(view, it, far, hues) {

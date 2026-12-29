@@ -11,14 +11,15 @@ import { described, host } from './host.js';
 import { Fx } from './fx.js';
 import { Smoke } from './smoke.js';
 import { Balls } from './ball.js';
-import { pbrSet, FINISHES, DEFAULT_FINISH, forgetTextures } from './pbr.js';
+import { FINISHES } from './grain.js';
+import { pbrSet, DEFAULT_FINISH, forgetTextures } from './pbr.js';
 import { HARDWARE, assemble, place, relief } from './detail.js';
 import { whenLost } from './lost.js';
 import { Scoreboard, forgetPaint } from './scoreboard.js';
 import { PARTS } from './parts/index.js';
 import { buildBackbox, buildWorld, glassAt } from './parts/cabinet.js';
 import { RENDER } from './elements/index.js';
-import { roomFor } from './room.js';
+import { roomFor } from './rooms/index.js';
 
 // How the picture is exposed: paper and white plastic come out just white, and only what shines by itself is brighter than
 // that. Light spreads from there into the picture around it, but not from anything that is merely lit, or it would veil the art.
@@ -318,7 +319,7 @@ export class View extends Cameras {
   }
 
   /**
-   * Material from a skin spec. The third argument is its finish: one of FINISHES in pbr.js, or the name of a skin material
+   * Material from a skin spec. The third argument is its finish: one of FINISHES in grain.js, or the name of a skin material
    * ('rail') for whatever finish that has. The spec can also say it itself: { color, finish, grain } (grain: 2 = twice as coarse).
    * extra.relief lays a drawing from view.relief() over it instead.
    */
@@ -471,7 +472,7 @@ export class View extends Cameras {
     this.dyn = { bumpers: [], slings: [], flippers: [], drops: [], standups: [], lamps: [], spinners: [], kickers: [], holes: [], magnets: [], flashers: [], toys: [], gates: [], parts: [] };
     const draft = shown ? new THREE.Group() : null; // stands in for what finish() makes
     if (draft) root.add(draft);
-    const own = [...this.physics.parts.values()].filter((it) => RENDER[it.type]); // parts from src/core/elements/, each drawn by its half in ./elements/
+    const own = [...this.physics.parts.values()]; // parts from src/core/elements/, each drawn by its half in ./elements/
     const all = PARTS.length + own.length + 1;
     let done = 0;
     for (const p of PARTS) {

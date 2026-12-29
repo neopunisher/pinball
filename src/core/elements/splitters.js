@@ -17,6 +17,7 @@ import { pow } from '../sums.js'; // sums that come out the same everywhere (the
 import { resolvePhysics } from '../physics-config.js';
 import { within } from './bowls.js';
 import { above } from './captives.js';
+import { knock, located } from './shared.js';
 
 const HIGH = 3.4; // cm: a ball in the air passes over it
 const EDGE = 0.2; // cm: how round the edge is
@@ -34,7 +35,7 @@ export default {
   defaults: { angle: -Math.PI / 2, len: 3.2, w: 1.4, least: 0.5, most: 8, of: 'mercury', speed: 70, fan: 0.6, refill: 5, on: true },
   check(d, L) {
     const c = { ...this.defaults, ...d };
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return ['needs x and y'];
+    if (!located(c)) return ['needs x and y'];
     const err = within(c, { len: [2, 8], w: [0.8, 4], least: [0.5, 1], most: [2, 8], speed: [20, 300], fan: [0.25, 1.2], refill: [0, 60] });
     const known = Object.keys(resolvePhysics(L).matter);
     if (!known.includes(c.of)) err.push(`\`of\` must be one of ${known.join(', ')}`);
@@ -115,7 +116,7 @@ export default {
     let sp = ph.round(b, c.x, c.y, EDGE, m);
     for (const [x, y] of it.back) sp = Math.max(sp, ph.seg(b, c.x, c.y, x, y, m));
     sp = Math.max(sp, ph.seg(b, it.back[0][0], it.back[0][1], it.back[1][0], it.back[1][1], m));
-    if (sp > 0) ph.impact(b, 'wall', 'metal', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+    if (sp > 0) knock(ph, it, b, sp, 'wall', 'metal');
   },
   /** One ball becomes two, half as heavy each, that go on to the left and to the right of the blade. */
   halve(ph, it, b, sp) {

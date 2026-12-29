@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { noise } from './flames.js';
+import { sprites } from './sprites.js';
 
 const [WIDE, HIGH, LONG] = [64, 10.5, 116]; // cm: its space, a little larger than the playfield, as high as the glass
 const CELL = 0.5; // cm
@@ -439,9 +440,7 @@ class Air {
       uBat: pool(BATS, THREE.Vector4), uBatGo: pool(BATS, THREE.Vector2), uWhirl: pool(WHIRLS, THREE.Vector4), uWhirlGo: pool(WHIRLS, THREE.Vector2),
     });
     this.steps = Object.fromEntries(Object.entries({ FLOW, SPLIT, PRESS, SOLVE, DYE }).map(([k, s]) => [k, shader(s, U)]));
-    const g = new THREE.InstancedBufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
-    g.setIndex([0, 1, 2, 0, 2, 3]);
+    const g = sprites();
     g.setAttribute('aAt', (this.at = new THREE.InstancedBufferAttribute(new Float32Array(LAMPS * 4), 4).setUsage(THREE.DynamicDrawUsage)));
     g.setAttribute('aLight', (this.light = new THREE.InstancedBufferAttribute(new Float32Array(LAMPS * 4), 4).setUsage(THREE.DynamicDrawUsage)));
     this.lamps = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GLOW.vertex, fragmentShader: GLOW.fragment, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }));

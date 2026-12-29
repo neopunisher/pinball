@@ -13,6 +13,7 @@
 import { within } from './bowls.js';
 import { blockSides, blocks, hitBlock, pocket } from './captives.js';
 import { away, neighbours, onTable, reach } from './mills.js';
+import { knock } from './shared.js';
 
 export const TIP = { inner: 1.95, wall: 0.18, rim: 1.5, tongue: 4.3, floor: 0.25 }; // cm: from the middle to its sides, half as thick as these, how far they stand up over the floor of the trough; how long the tongue is; the floor's lowest point
 export const HALF = TIP.inner + 2 * TIP.wall;
@@ -228,7 +229,7 @@ export default {
         for (const [p, q] of a > m.front - 1 ? it.rails : []) sp = Math.max(sp, ph.round(b, q[0], q[1], TIP.wall, mat));
       } else for (const [p, q] of it.rails) sp = Math.max(sp, ph.seg(b, p[0], p[1], q[0], q[1], mat, 0, 0, null, 1, rb + TIP.wall)); // it comes down on an edge
     }
-    if (sp > 0) ph.impact(b, 'wall', it.cfg.style === 'skip' ? 'metal' : 'wood', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+    if (sp > 0) knock(ph, it, b, sp, 'wall', it.cfg.style === 'skip' ? 'metal' : 'wood');
   },
   sense(ph, it, b) {
     const { m, queue: q } = it;

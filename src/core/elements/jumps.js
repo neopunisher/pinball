@@ -8,6 +8,7 @@
 // 1 cm, 85 over 3 cm). From 200 cm/s it flies 25 cm, from 280 some 48: a basket 25 cm behind the lip takes 210 to 340.
 // Events: 'jump' { ball, dist, secs }  it has landed       'basket' { ball }
 import { bump, inBowl, least, rests, solid, stands, within } from './bowls.js';
+import { knock } from './shared.js';
 
 const POINT = 0.18; // a lip that lies level across the table comes to a blunt point, this much of its width long, or balls would come to rest behind it
 const HAIR = 0.01; // cm: the point is this far off the middle, where a ball could balance
@@ -263,5 +264,5 @@ function hitBasket(ph, it, k, b) {
   if (e < b.r) bump(ph, it, b, ex / e, ey / e, ez / e, b.r - e, BOARD);
   const post = it.cfg.to && up < 0 && gap > 0 ? ph.round(b, k.x, k.y, k.r + WIRE, ph.mats.metal) : -1;
   const sp = Math.max(post, ph.round(b, k.px, k.py, POLE, ph.mats.metal));
-  if (sp > 0) ph.impact(b, 'post', 'metal', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+  if (sp > 0) knock(ph, it, b, sp, 'post', 'metal');
 }

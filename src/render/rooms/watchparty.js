@@ -2,7 +2,7 @@
 // who hop when their side has won something, balloons, bunting, bowls of snacks and confetti on polished parquet.
 // The guests are pegs of wood without faces: they stand for nobody.
 import * as THREE from 'three';
-import { TILE } from '../pbr.js';
+import { TILE } from '../grain.js';
 import { GROUND } from './shell.js';
 import { SURFACES, around, at, ball, box, ceiling, dice, disc, fine, plate, ring, rod, turned, v3, wall } from './props.js';
 
@@ -75,7 +75,6 @@ const glsl = {
     if (glow.y < 1.5) return hue * glow.x * (0.55 + 0.45 * sin(time * 1.6 + n1(floor(p.xz * 0.2)) * 40.0)) * (0.4 + 0.6 * level); // small bulbs on a wire
     return hue * glow.x * (0.25 + 0.75 * (1.0 - facing)) * (0.4 + 0.6 * level); // a balloon: light goes through its skin
   }`,
-  ground: 'vec3 ground(vec3 p, vec3 paint, vec3 n, vec3 ray, vec3 light) { return vec3(0.0); }',
 };
 
 const star = (r) => new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + (i * Math.PI) / 5; const k = i % 2 ? 0.4 * r : r; return new THREE.Vector2(k * Math.cos(a), k * Math.sin(a)); }));
@@ -123,7 +122,6 @@ export default {
     const paint = (color, more) => ({ skin: 'smooth', color, rough: 0.55, relief: 0.3, ...more });
     const cloth = (color, more) => ({ skin: 'cloth', color, ...more });
     const [brass, iron, oak] = ['brass', 'iron', 'oak'].map((skin) => ({ skin }));
-    const lay = (pieces, m) => { for (const [g, look1, own] of pieces) S.add(g, look1, own ? m.clone().multiply(own) : m); };
 
     // the hall: panels, a rail, stars on dark blue above
     around(size, (w, h) => wall(w, h, 18), (g, m) => S.add(g, { skin: 'starry', color: look.walls || '#ffffff' }, m));
@@ -137,14 +135,14 @@ export default {
     S.add(rod([v3(-154, F + 203, size.back + 14), v3(154, F + 203, size.back + 14)], 1.8, { seg: 12 }), brass);
     S.add(box(318, STAGE, 74, 1), { skin: 'oak', color: '#8a7466' }, at(0, F + STAGE / 2, -112));
     S.add(box(320, 1.6, 2, 0.5), brass, at(0, F + STAGE, -75));
-    const bunting = (x, y, z, k, turn = 0) => lay([[half(0, 0.36, k), cloth('#2350b8')], [half(0.36, 0.7, k), cloth('#fff6e4')], [half(0.7, 1, k), cloth('#c8262e')]], at(x, y, z, [0, turn, 0]));
+    const bunting = (x, y, z, k, turn = 0) => S.lay([[half(0, 0.36, k), cloth('#2350b8')], [half(0.36, 0.7, k), cloth('#fff6e4')], [half(0.7, 1, k), cloth('#c8262e')]], at(x, y, z, [0, turn, 0]));
     for (let i = 0; i < 13; i++) if (Math.abs(i - 6) > 1) bunting((i - 6) * 24, F + STAGE - 0.5, -74.4, 11.5);
     for (const s of [-1, 1]) for (const z of [-60, 0, 60, 120, 180]) bunting(s * (size.x - 5), F + 128, z, 26, -s * Math.PI / 2);
 
     // the screens: a frame as thin as a finger, two posts and a foot
     SCREENS.forEach(({ show, m }) => {
       const [w, h] = [WIDE + 4, TALL + 4];
-      lay([
+      S.lay([
         [box(w, h, 4, 1), iron, at(0, 0, -2.8)],
         ...[-1, 1].flatMap((s) => [[box(w, 1.6, 2, 0.6), brass, at(0, (s * (h - 1.6)) / 2, 0)], [box(1.6, h, 2, 0.6), brass, at((s * (w - 1.6)) / 2, 0, 0)]]),
       ], m);
@@ -165,7 +163,7 @@ export default {
     const sofa = (x, z, turn, hue, sides) => {
       const m = at(x, F, z, [0, turn, 0]);
       const c = cloth(hue);
-      lay([
+      S.lay([
         [box(78, 13, 34, 4, 2), c, at(0, 11, 0)], [box(80, 30, 11, 4.5, 3), c, at(0, 21, 16, [0.12, 0, 0])],
         ...[-1, 1].flatMap((s) => [[box(11, 24, 38, 4.5, 3), c, at(s * 40, 15, 1)], [box(33, 7, 28, 3, 2), cloth(hue, { color: new THREE.Color(hue).offsetHSL(0, 0, 0.05) }), at(s * 17, 19, -2)]]),
         ...[-1, 1].flatMap((s) => [-1, 1].map((t) => [disc(2, 5, 0.4), oak, at(s * 36, 0, t * 13)])),
@@ -201,7 +199,7 @@ export default {
     for (const s of [-1, 1]) {
       const [x, z] = [s * 84, 74];
       const m = at(x, F, z);
-      lay([
+      S.lay([
         [turned([[0, 0], [15, 0, 0.8], [15.4, 2, 0.8], [3.4, 5, 2], [2.6, 8, 1], [2.6, 50, 1], [6, 54, 1], [0, 54]], { seg: 36 }), iron],
         [turned([[0, 54], [24, 54, 0.6], [24, 57, 0.8], [0, 57]], { seg: 48 }), oak], [ring(24, 0.7), brass, at(0, 55.6, 0)],
       ], m);

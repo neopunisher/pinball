@@ -10,7 +10,8 @@
 // A second hit pushes it on from the notch where it stands, and pays if it gets further. Switched off, it moves but pays nothing.
 // Events: 'vari' { ball, notch: 1.., of: how many }  it has come to rest there       'vari:full' { ball }  pushed all the way
 //         'vari:click' { notch }  the ratchet passes a notch       'vari:reset' {}  back at the front
-import { above, blockSides, blocks, hitBlock, pocket, roof } from './captives.js';
+import { beside, blockSides, blocks, hitBlock, pocket, roof } from './captives.js';
+import { knock, located } from './shared.js';
 
 export const HIGH = 3.4; // cm: the plastic over the lane
 export const SIDE = 1.2; // room beside the face, less than a ball needs to get past it
@@ -30,7 +31,7 @@ export default {
   list: 'varis',
   defaults: USUAL,
   check(d, L) {
-    if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) return ['needs x and y'];
+    if (!located(d)) return ['needs x and y'];
     const { angle, w, len, notches, reset, full } = { ...this.defaults, ...d };
     const err = [];
     if (!(w >= 2)) err.push('w must be 2 or more');
@@ -106,9 +107,7 @@ export default {
   },
   ground: (ph, it, b, g) => roof(b, g, it.sides, HIGH),
   collide(ph, it, b) {
-    const dx = b.x - it.mid.x;
-    const dy = b.y - it.mid.y;
-    if (Math.hypot(dx, dy) > it.reach + b.r || above(b, HIGH)) return;
+    if (!beside(b, it, HIGH)) return;
     const { tx, ty, lane } = it;
     const { x, y } = it.def;
     const a = (b.x - x) * tx + (b.y - y) * ty; // along the lane, and across it
@@ -127,7 +126,7 @@ export default {
       for (const p of it.posts) sp = Math.max(sp, ph.round(b, p.x, p.y, WALL / 2, metal));
       if (b.z - b.r > HOP) sp = Math.max(sp, ph.seg(b, it.posts[0].x, it.posts[0].y, it.posts[1].x, it.posts[1].y, plastic, 0, 0, it.front));
     }
-    if (sp > 0) ph.impact(b, 'wall', 'wood', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+    if (sp > 0) knock(ph, it, b, sp, 'wall', 'wood');
     if (!before) return;
 
     const w = it.cfg.w / 2;

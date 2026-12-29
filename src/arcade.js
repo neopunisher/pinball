@@ -18,13 +18,15 @@ import { described, host } from './render/host.js';
 import { whenLost } from './render/lost.js';
 import { Meter } from './render/meter.js';
 import { furniture } from './render/miniature.js';
-import { TILE, pbrSet, texture } from './render/pbr.js';
+import { TILE } from './render/grain.js';
+import { pbrSet, texture } from './render/pbr.js';
 import { addMachineFile, CAN_ADD, credit, machineUrl, TRUST_NOTE } from './ui.js';
 import { fullScreen } from './full.js';
 import { byline } from './machine/machine.js';
 import { letDraw, reach } from './loading.js';
 import { flush, stat } from './stats.js';
 import { goes } from './way.js';
+import { el } from './dom.js';
 
 const SPACING = 128; // between machines
 const EYE = 162;
@@ -43,11 +45,6 @@ const FALL = 2600; // cm/s², faster than in a real room: nobody wants to wait f
 const HOP = 0.2; // so much of its speed it keeps for one small hop
 const APART = 0.07; // s between two of them, so that those that are loaded together come down like rain
 
-const el = (tag, props = {}, ...kids) => {
-  const e = Object.assign(document.createElement(tag), props);
-  for (const k of kids) e.append(k);
-  return e;
-};
 const sat = (x) => Math.max(0, Math.min(1, x));
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 

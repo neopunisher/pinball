@@ -12,6 +12,7 @@
 // Events: 'lock' { phase: 'keep' | 'pass' | 'release', ball, n: how many it holds now }
 import { samplePath } from '../path.js';
 import { between, nook, over, roof } from './kickbacks.js';
+import { knock } from './shared.js';
 
 export const LANE = { rail: 1.72, wire: 0.17, tall: 2.9, cup: 1.6 }; // cm: from the middle to its rails, half as thick as these, the clear cover over it, and how far before the front the cup begins that sinks to let a ball go
 const WIDE = LANE.rail + LANE.wire; // from the middle to the outside, and to the edge of the cover
@@ -223,7 +224,7 @@ export default {
       const k = N.d > 1e-6 ? LANE.rail / N.d : 0;
       sp = ph.round(b, N.x + (b.x - N.x) * k, N.y + (b.y - N.y) * k, LANE.wire, steel);
     }
-    if (sp > 0) ph.impact(b, 'wall', 'metal', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+    if (sp > 0) knock(ph, it, b, sp, 'wall', 'metal');
   },
   sense(ph, it, b) {
     if (b.z - b.r > 0.6) return false;

@@ -5,6 +5,7 @@
 //     each: true: lit again with every new ball. It works once, then the rules have to light it again ({ part: id, on: true })
 // Events: 'clock:lit' { on }     'clock' { phase: 'back' | 'go', ball }
 import { within } from './bowls.js';
+import { located } from './shared.js';
 
 const RATE = 1 / 60; // s: how often it notes where every ball is
 const MEMORY = 9; // s
@@ -22,7 +23,7 @@ export default {
   cut: ({ cfg: c }) => ({ x: c.x, y: c.y, r: c.r }),
   check(d) {
     const c = { ...this.defaults, ...d };
-    return Number.isFinite(c.x) && Number.isFinite(c.y) ? within(c, { r: [1, 10], back: [0.5, MEMORY - 1] }) : ['needs x and y'];
+    return located(c) ? within(c, { r: [1, 10], back: [0.5, MEMORY - 1] }) : ['needs x and y'];
   },
   build: () => ({ past: new Map(), tick: 0, angle: 0, trips: new Map() }), // past: ball → what it did; trips: ball → { from, to, sec }
   fresh(ph, it) {

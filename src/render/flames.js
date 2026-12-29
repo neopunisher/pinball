@@ -20,6 +20,7 @@
 //                                                   burn while ball.burn > 0. fires.js does both for every table with a fire
 //   noise(renderer)                                 the block of noise that smoke and fire are made from
 import * as THREE from 'three';
+import { sprites } from './sprites.js';
 
 // ---- noise -----------------------------------------------------------------------------------------------------------
 const NOISE = `
@@ -434,9 +435,7 @@ const MANY = 256;
 /** Glowing specks that rise in curls. The graphics card moves them: each is written down once, when it leaves the fire. */
 class Embers extends THREE.Mesh {
   constructor(view) {
-    const g = new THREE.InstancedBufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
-    g.setIndex([0, 1, 2, 0, 2, 3]);
+    const g = sprites();
     const data = new THREE.InstancedInterleavedBuffer(new Float32Array(MANY * 12).fill(-99), 12);
     ['aAt', 'aGo', 'aLook'].forEach((name, i) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(data, 4, i * 4)));
     g.instanceCount = MANY;

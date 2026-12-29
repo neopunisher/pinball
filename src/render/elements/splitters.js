@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { box, disc, merge, outline, place, plate, turned } from '../detail.js';
 import { steel } from './captives.js';
+import { FLAT } from '../sprites.js';
 
 const HIGH = 3.2; // cm
 const COLOR = '#bfe9ff';
@@ -39,7 +40,7 @@ export default {
     edge.rotation.y = angle;
     const pool = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.ShaderMaterial({
       uniforms: { color: { value: hue.clone() }, k: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
-      vertexShader: 'varying vec2 at; void main() { at = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      vertexShader: FLAT,
       fragmentShader: 'uniform vec3 color; uniform float k; varying vec2 at; void main() { float d = length(at); gl_FragColor = vec4(color * k * pow(max(0.0, 1.0 - d), 2.0), 1.0); }',
     }));
     pool.rotation.x = -Math.PI / 2;

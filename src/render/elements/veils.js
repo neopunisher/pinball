@@ -9,6 +9,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { disc, merge, place, sweep, turned } from '../detail.js';
 import { Wash } from '../beam.js';
 import { worldOf } from '../../core/elements/veils.js';
+import { FLAT } from '../sprites.js';
 
 const MOST = 48;
 const HIGH = 2.6; // cm
@@ -74,7 +75,7 @@ void main() {
   gl_FragColor = vec4(vHue * ((0.028 + 0.13 * edge + 0.05 * scan + 0.16 * top) * breath + 1.8 * is.y), 1.0);
 }`;
 const WAVE = {
-  vertexShader: 'varying vec2 at; void main() { at = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  vertexShader: FLAT,
   fragmentShader: `
     uniform vec3 color; uniform vec2 from; uniform float r, fade;
     varying vec2 at;

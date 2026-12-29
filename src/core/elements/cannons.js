@@ -8,6 +8,7 @@
 //     on: off, it is an empty barrel that a ball rolls through; a ball in the breech is fired at once
 // Events: 'cannon' { phase: 'load' | 'fire', ball, angle }      angle in radians
 import { between, nook, over, roof } from './kickbacks.js';
+import { knock, located } from './shared.js';
 
 export const GUN = { tail: 2.8, throat: 0.3, muzzle: 6.3, bore: 1.45, wall: 0.3, tall: 3.3, cheek: 2.3 }; // cm: along the barrel from the breech, half its width inside, half as thick as its walls, how high it and its carriage are
 const OUT = GUN.bore + 2 * GUN.wall; // half as wide as the barrel is outside
@@ -63,7 +64,7 @@ export default {
   list: 'cannons',
   defaults: { r: 2.4, from: (55 * Math.PI) / 180, to: (125 * Math.PI) / 180, secs: 2.4, speed: 430, wait: 7, on: true, points: 1000 },
   check(d, L) {
-    if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) return ['needs x and y'];
+    if (!located(d)) return ['needs x and y'];
     const { r, from, to, secs, speed, wait } = { ...this.defaults, ...d };
     const err = [];
     if (!(r >= 1.6 && r <= 6)) err.push('r must be between 1.6 and 6');
@@ -150,7 +151,7 @@ export default {
         it.pushT = ph.time;
         const mat = k ? 'metal' : 'wood';
         const sp = ph.round(b, x + C.x, y + C.y, GUN.wall, ph.mats[mat], -it.w * C.y, it.w * C.x);
-        if (sp > 0) ph.impact(b, 'wall', mat, sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: it.def.id });
+        if (sp > 0) knock(ph, it, b, sp, 'wall', mat);
       }
     }
   },
