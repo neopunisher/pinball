@@ -653,7 +653,7 @@ export class Smoke {
   }
 
   update(dt) {
-    if (this.view.physics.el.fires && this.cover?.fine !== false) for (const b of this.view.physics.balls) if (b.burn > 0) { this.much = Math.max(this.much, 0.1); this.ready(); } // a burning ball leaves some behind
+    if (this.view.physics.el.fires && this.cover?.fine !== false) for (const b of this.view.shown) if (b.burn > 0) { this.much = Math.max(this.much, 0.1); this.ready(); } // a burning ball leaves some behind
     if (!this.much && !this.bank.much) return;
     if (!this.able && this.wait++ < 60) return; // the shaders are being made ready. If they take too long, the picture has to wait for them
     const { view, bank, edge, cover } = this;
@@ -675,7 +675,7 @@ export class Smoke {
     cover.U.uBankColor.value.copy(bank.color);
     this.due += dt;
     if (this.due < (cover.fine ? 1 / 90 : 1 / 40)) return; // a very fast screen, or a computer that has enough to do
-    const now = Math.min(0.045, this.due) * (view.physics.pace ?? 1);
+    const now = Math.min(0.045, this.due) * (view.physics.pace ?? 1) * (view.replay?.speed ?? 1);
     this.due = 0;
     if (now <= 0) return;
     this.stir(now);
@@ -686,7 +686,8 @@ export class Smoke {
   /** Tell the graphics card what moves it now. */
   stir(dt) {
     const { view, from, edge, air: { U } } = this;
-    const { cross = 0, slope = 0, down = 981, cab, balls, flippers, bumpers, el, time } = view.physics;
+    const { cross = 0, slope = 0, down = 981, cab, flippers, bumpers, el, time } = view.physics;
+    const balls = view.shown;
     const [w, l] = [view.W / 2, view.L / 2];
     let n = 0;
     for (const f of from) {

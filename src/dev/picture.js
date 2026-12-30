@@ -200,6 +200,23 @@ export async function verifyPicture(P, check, fresh) {
   view.stopReplay();
   check('a replay is as long as it was set to be on a fast screen, and moves in every picture', long > 3.9 && spots.size === 60, `${long.toFixed(1)} of 4 s; ${spots.size} places in 60 pictures`);
 
+  // a lost ball that was on fire burns in the replay as it did on the table: its flames stand up, though the ball rolls
+  if (physics.el.fires?.length) {
+    for (const b of [...physics.balls]) physics.removeBall(b);
+    const hot = physics.spawnBall(26, 50, 0, 0);
+    for (let i = 0; i < 180; i++) { const go = 22 * Math.cos(i / 40); Object.assign(hot, { x: 26 + 15 * Math.sin(i / 40), y: 50, vx: go, vy: 0, ux: go, uy: 0, heat: 1, burn: 9 }); view.update(1 / 60); }
+    physics.removeBall(hot);
+    view.startReplay(2.5, 0.45);
+    let [least, seen] = [1, 0];
+    const turned = new THREE.Quaternion();
+    for (let i = 0; i < 120 && view.replay; i++) {
+      view.update(1 / 60);
+      view.scene.traverse((o) => { if (o.own === hot.id && o.visible) { seen++; least = Math.min(least, new THREE.Vector3(0, 1, 0).applyQuaternion(o.getWorldQuaternion(turned)).y); } });
+    }
+    view.stopReplay();
+    check('in a replay the flames of a burning ball stand up, though the ball rolls', seen > 100 && least > 0.8, `seen in ${seen} of 120 pictures; at its worst it points up by ${least.toFixed(2)}, where 1 is straight up`);
+  }
+
   // whatever a ball is made of, it is as large after pictures that took long as it was before: it gives way when it is hit, and must not swing out of all bounds
   const sizes = Object.keys(physics.cfg.matter).map((of) => {
     for (const b of [...physics.balls]) physics.removeBall(b);
@@ -407,6 +424,9 @@ export async function verifyPicture(P, check, fresh) {
   const lose = gl.getExtension('WEBGL_lose_context');
   const heard = (name) => new Promise((ok) => view.renderer.domElement.addEventListener(name, ok, { once: true }));
   const seen0 = whole();
+  let clear0 = 0;
+  for (let i = 3; i < seen0.length; i += 4) if (seen0[i] < 255) clear0++;
+  check('nowhere does the page, which is black, show through the picture', !clear0, `${clear0} of ${w * h} pixels let it through`);
   const gone = heard('webglcontextlost');
   lose.loseContext();
   await gone;

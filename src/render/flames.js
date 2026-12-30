@@ -302,6 +302,8 @@ const _q = new THREE.Quaternion();
 const _c = new THREE.Color();
 const _inv = new THREE.Matrix4();
 let tube = null;
+/** How fast time goes in the picture: slow motion on the table, and a replay. */
+const slow = (view) => (view.physics.pace ?? 1) * (view.replay?.speed ?? 1);
 
 export class Flame extends THREE.Mesh {
   constructor(view, { r = 2, tall = 12, kind = 'wood', color = null, light = 0, embers = 0, wild = null, hole = 0, below = 0.05 * tall, air = false } = {}) {
@@ -358,7 +360,7 @@ export class Flame extends THREE.Mesh {
     const dt = Math.min(0.05, view.t - this.at);
     if (dt <= 0) return;
     this.at = view.t;
-    this.sway(dt * (view.physics.pace ?? 1));
+    this.sway(dt * slow(view));
   }
   sway(dt) {
     const { view, lag, go, r } = this;
@@ -378,11 +380,11 @@ export class Flame extends THREE.Mesh {
     const speed = _u.subVectors(_v, this.was).divideScalar(dt || 1);
     if (speed.lengthSq() > 1e5) speed.set(0, 0, 0); // it has not moved but been put somewhere else
     this.was.copy(_v);
-    const { slope = 0, cross = 0, down = 981, balls } = view.physics;
+    const { slope = 0, cross = 0, down = 981 } = view.physics;
     // hot gas goes up, wherever up is just now, and stays behind when the flame is moved
     const want = _w.set(-cross, Math.max(down, 0), -slope).multiplyScalar((1.1 / 981) * tall).addScaledVector(speed, -0.05).multiplyScalar(this.stiff);
     let n = 0;
-    for (const b of balls) {
+    for (const b of view.shown ?? view.physics.balls) {
       const dx = b.x - view.W / 2 - _v.x;
       const dz = view.L / 2 - b.y - _v.z;
       const far = Math.hypot(dx, dz);
@@ -468,13 +470,13 @@ class Embers extends THREE.Mesh {
         ${INCANDESCENT}
         void main() { float a = max(0.0, 1.0 - dot(vQ, vQ)); gl_FragColor = vec4(incandescent(0.35 + 0.65 * vHeat), 1.0) * min(1.0, 2.0 * a) * min(1.0, vHeat * 4.0) * vThin; }`,
     }));
-    Object.assign(this, { view, data, next: 0, frustumCulled: false, renderOrder: 4 });
+    Object.assign(this, { view, data, next: 0, t: 0, at: view.t, frustumCulled: false, renderOrder: 4 });
   }
   /** One more, from somewhere in a flame that stands at `at`. */
   rise(at, r, tall, lag) {
     const [a, q, h] = [Math.random() * 6.283, Math.sqrt(Math.random()) * r * 0.7, Math.random() ** 2 * 0.6];
     const up = (0.9 + 0.8 * Math.random()) * tall * 1.5;
-    this.data.array.set([at.x + q * Math.cos(a) + lag.x * h * h, at.y + 0.5 + h * tall, at.z + q * Math.sin(a) + lag.z * h * h, this.view.t,
+    this.data.array.set([at.x + q * Math.cos(a) + lag.x * h * h, at.y + 0.5 + h * tall, at.z + q * Math.sin(a) + lag.z * h * h, this.t,
       lag.x * 1.2, up, lag.z * 1.2, 0.5 + 0.7 * Math.random(), 0.7 + 1.1 * Math.random(), 0.028 + 0.05 * Math.random() ** 2, Math.random(), Math.random()], this.next * 12);
     this.data.addUpdateRange(this.next * 12, 12);
     this.data.needsUpdate = true;
@@ -482,7 +484,10 @@ class Embers extends THREE.Mesh {
   }
   onBeforeRender(renderer, scene, camera) {
     const U = this.material.uniforms;
-    U.uT.value = this.view.t;
+    const { view } = this;
+    this.t += Math.max(0, view.t - this.at) * slow(view);
+    this.at = view.t;
+    U.uT.value = this.t;
     U.uPx.value = 1.6 / (camera.projectionMatrix.elements[5] * this.view.renderer.domElement.height);
   }
 }

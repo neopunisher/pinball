@@ -93,6 +93,6 @@ export default {
     n.inside = it.inside.size;
     n.fire.x += (it.k - n.fire.x) * Math.min(1, dt * (it.k > n.fire.x ? 0.9 : 0.35)); // iron takes its time
     n.fire.y += dt * 0.04;
-    if (it === view.physics.el.fires[0]) for (const b of view.physics.balls) { const m = view.ballMeshes.get(b.id); if (m) heat(view, m, b); }
+    if (it === view.physics.el.fires[0]) for (const b of view.shown) { const m = view.ballMeshes.get(b.id); if (m) heat(view, m, b); }
   },
 };

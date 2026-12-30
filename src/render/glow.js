@@ -122,7 +122,7 @@ export class Screen extends Pass {
       uniforms: this.uniforms,
       vertexShader: OutputShader.vertexShader,
       fragmentShader: swap(swap(OutputShader.fragmentShader, 'uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\nuniform sampler2D tGlow;'),
-        'gl_FragColor = texture2D( tDiffuse, vUv );', 'gl_FragColor = texture2D( tDiffuse, vUv );\n#ifdef GLOW\ngl_FragColor.rgb += texture2D( tGlow, vUv ).rgb;\n#endif'),
+        'gl_FragColor = texture2D( tDiffuse, vUv );', 'gl_FragColor = vec4( texture2D( tDiffuse, vUv ).rgb, 1.0 );\n#ifdef GLOW\ngl_FragColor.rgb += texture2D( tGlow, vUv ).rgb;\n#endif'), // opaque: what is in alpha is not for the page (the floor of a room keeps there how far it is a mirror), or its black would show through
       depthTest: false,
       depthWrite: false,
     });

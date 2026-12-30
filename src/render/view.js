@@ -53,6 +53,7 @@ export class View extends Cameras {
     this.getImage = () => null; // machine art lookup (set by play.js)
     this.gi = { level: 1, target: 1, color: null }; // general illumination, dimmed / tinted by story chapters
     this.tape = []; // last few seconds of ball + flipper positions, for the drain replay
+    this.shown = []; // the balls in the picture: those on the table, or during a replay the ones on the tape. Whatever is drawn on or around a ball goes by these
     this.taped = 0; // how many seconds they are
     this.board = new Scoreboard(game);
     this.flashing = { left: 0, dur: 1, color: new THREE.Color() };
@@ -593,6 +594,7 @@ export class View extends Cameras {
       this.taped += dt;
       while (this.taped > 4.5) this.taped -= this.tape.shift().dt;
     }
+    this.shown = balls;
 
     // a shoved cabinet sways under the camera, backbox and all
     this.field.position.set(phys.cab.x, 0, -phys.cab.y);
