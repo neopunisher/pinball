@@ -7,6 +7,7 @@
 // door, buttons, glass) is made once and drawn at once for the ones you can see, and three lamps come along with you.
 // Sizes are in cm: x to the right, y up from the floor, z from the machines towards you.
 import * as THREE from 'three';
+import { AudioEngine } from './core/audio.js';
 import { recall } from './core/store.js';
 import { catalog, loadMachine } from './machine/load.js';
 import { layout as house } from './table/layout.js';
@@ -17,6 +18,8 @@ import { band, disk, emblem, label, rays } from './render/draw.js';
 import { described, host } from './render/host.js';
 import { whenLost } from './render/lost.js';
 import { Meter } from './render/meter.js';
+import { Takes } from './core/takes.js';
+import sounds from './sounds/index.js';
 import { furniture } from './render/miniature.js';
 import { TILE } from './render/grain.js';
 import { pbrSet, texture } from './render/pbr.js';
@@ -490,6 +493,22 @@ const LETTERS = {
   T: [0.7, [0, [[0, 1], [0.7, 1]]], [0, [[0.35, 1], [0.35, 0]]]],
 };
 const SIGNS = [['ARCADE', '#ff3d9a'], ['PINBALL', '#2ee6d6'], ['JACKPOT', '#ffc53d']]; // over the rows, from the door on
+/**
+ * A cabinet coming down on a wooden floor: the boom, the split of the wood, glass and steel shaking in it, and the small
+ * second landing after its hop. `near`: 0 to 1, how close to you it is.
+ */
+function crashDown(a, { near = 1 }) {
+  a.tone({ f: 120, f2: 34, dur: 0.5, gain: 0.7 * near, body: 0.8 });
+  a.tone({ type: 'triangle', f: 310, f2: 80, dur: 0.22, gain: 0.55 * near, body: 0.9 }); // what small speakers can play of it
+  a.noise({ type: 'lowpass', f: 2600, f2: 180, q: 0.7, dur: 0.32, gain: 0.9 * near, body: 0.7 });
+  a.noise({ type: 'highpass', f: 3200, dur: 0.09, gain: 0.3 * near });
+  a.take('nudge', { rate: 0.72, gain: 1.3 * near, body: 0.8 });
+  a.take('impactGlass', { rate: 0.8, gain: 0.7 * near, t: 0.03 });
+  a.take('impactMetal', { rate: 0.7, gain: 0.6 * near, t: 0.07 });
+  a.tone({ type: 'triangle', f: 210, f2: 70, dur: 0.12, gain: 0.25 * near, t: 0.175, body: 0.8 });
+  a.take('impactWood', { rate: 0.7, gain: 0.6 * near, t: 0.175, body: 0.6 });
+}
+
 /** A word in neon, its middle at 0, 0, `size` cm high → { tubes: pieces for tinted(), halo: a picture w × h of the light around them } */
 function neon(word, size, color, w, h) {
   const gap = 0.3;
@@ -980,6 +999,19 @@ export async function startArcade() {
 
   // ---- you ----
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // the room is heard by those who have turned sound on at a table
+  const prefs = recall('pinball.prefs', {});
+  const audio = new AudioEngine();
+  audio.muted = prefs.muted ?? true;
+  if (prefs.volume != null) audio.volume = prefs.volume;
+  audio.recorded = prefs.recorded ?? true;
+  audio.takes = new Takes(Object.fromEntries(['nudge', 'impactGlass', 'impactMetal', 'impactWood'].map((n) => [n, sounds[n]])));
+  audio.define('crashDown', crashDown);
+  if (!audio.muted && !calm) {
+    audio.init();
+    // a browser may keep a page silent until something on it has been pressed
+    for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => audio.resume(), true);
+  }
   const query = new URLSearchParams(location.search);
   const begin = spots.findIndex((s) => s.id === (query.get('added') || recall('pinball.prefs', {}).lastMachine));
   if (query.has('added')) history.replaceState(null, '', location.pathname);
@@ -1406,6 +1438,8 @@ export async function startArcade() {
     if (calm) return;
     s.ring = 0;
     const far = Math.hypot(s.x - me.x, s.z - me.z);
+    // nothing is put by while the page may not sound: it would all go off at once later
+    if (audio.ctx?.state === 'running') audio.play('crashDown', { slot: s.id, near: Math.max(0.2, 1 / (1 + (far / 450) ** 2)), pan: Math.max(-1, Math.min(1, (s.x - me.x) / 400)) });
     Object.assign(jolt, { by: Math.min(4, jolt.by * Math.exp(-10 * jolt.t) + 3.5 / (1 + (far / 300) ** 2)), t: 0 });
   }
   /** It stands still, and casts its shadow. */
@@ -1522,7 +1556,7 @@ export async function startArcade() {
 
   // for automated checks: walk without a keyboard, read what is selected
   window.__arcade = {
-    spots, lanes, me, scene, camera, renderer, came, cross, full,
+    spots, lanes, me, scene, camera, renderer, came, cross, full, audio,
     get selected() { return sel?.id || null; },
     get still() { return still; },
     /** Take a machine away and let it come once more, for the checks. */
