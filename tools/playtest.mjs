@@ -3,6 +3,8 @@
 //   npm run playtest                                 every machine
 //   npm run playtest -- beacon-point hollow-manor    just these
 //   --games 8       games per machine                --skill 0.7   0 = flails, 1 = traps the ball and aims
+//   --react 0.25    seconds until a bot takes in that a ball was thrown back or let go (0: at once)
+//   --nudge         bots shove the table to save a ball, as far as they can without a tilt
 //   --shots         only the shot map: what each flipper can hit from a trapped ball. A×3 77–72° = three timings in a
 //                   row, 20 ms apart, reach A, leaving the bat at those angles (90 = straight up the table)
 //   --trace flipL   every one of those shots in detail: how it is hit, where it goes, what it touches first
@@ -22,6 +24,8 @@ const flag = (name) => { const i = args.indexOf('--' + name); return i >= 0 && !
 const one = opt('one');
 const games = +opt('games', 6);
 const skill = +opt('skill', 0.6);
+const react = +opt('react', 0);
+const nudge = flag('nudge');
 const shotsOnly = flag('shots');
 const trace = opt('trace');
 const heat = flag('heat');
@@ -43,7 +47,7 @@ const MARKS = {
 
 if (!one) {
   const ids = args.length ? args : ['classic', ...(await listMachineIds())];
-  const run = (id, more = []) => ({ name: id + (more.length ? ', with the change' : ''), args: [fileURLToPath(import.meta.url), '--one', id, '--games', games, '--skill', skill, ...(shotsOnly ? ['--shots'] : []), ...(trace ? ['--trace', trace] : []), ...(heat ? ['--heat'] : []), ...more].map(String) });
+  const run = (id, more = []) => ({ name: id + (more.length ? ', with the change' : ''), args: [fileURLToPath(import.meta.url), '--one', id, '--games', games, '--skill', skill, '--react', react, ...(nudge ? ['--nudge'] : []), ...(shotsOnly ? ['--shots'] : []), ...(trace ? ['--trace', trace] : []), ...(heat ? ['--heat'] : []), ...more].map(String) });
   const done = await runParts(ids.flatMap((id) => [run(id), ...(tried ? [run(id, ['--try', tried])] : [])]));
   process.exit(done.some((d) => d.code) ? 1 : 0);
 }
@@ -88,7 +92,7 @@ const squares = new Map();
 for (let k = 0; k < games; k++) {
   const g = await headlessGame(one, { seed: k + 1, change });
   const { bus, physics: ph, game, tick } = g;
-  const play = player(g, { skill, seed: k + 1, maps });
+  const play = player(g, { skill, react, nudge, seed: k + 1, maps });
   let launched = null;
   for (const n of new Set(['bumper', 'standup', 'drop', 'kicker', 'hole', 'spinner', 'bash', 'ramp', ...Object.values(ph.el).flat().flatMap((it) => Object.keys(it.el.score || {}))])) {
     bus.on(n, (e) => { if (!e.phase || /^(exit|grab|in|change|touch|hit|enter|back|load|keep|pass|pop|fake|tip|cast|box|cut|bar|break)$/.test(e.phase)) hits[e.id] = (hits[e.id] || 0) + 1; });
@@ -155,7 +159,7 @@ if (probe.rules?.story?.finale?.jackpot) {
   for (let k = 0; k < games; k++) {
     const g = await headlessGame(one, { seed: k + 1, change });
     const { game, rules, tick } = g;
-    const play = player(g, { skill, seed: k + 1, maps });
+    const play = player(g, { skill, react, nudge, seed: k + 1, maps });
     const S = rules.story;
     game.start();
     tick(30, () => { play(); return game.state.mode !== 'play'; });

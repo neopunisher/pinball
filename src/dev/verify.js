@@ -1009,6 +1009,29 @@ export async function run(P) {
       check('and where its balls went: every ball of the game from where it came to where it was lost, its scores adding up, and a picture of it to keep', track?.machine === tape.machine && track.seed === tape.seed && track.balls.length >= tape.marks.length && track.balls.every((b) => b.way.length >= 8 && b.to > b.from) && sum === tape.result.scores[0] && svg.startsWith('<svg') && (svg.match(/<polyline/g) || []).length >= track.balls.length && !/NaN|undefined/.test(svg) && drawn?.name === `${tape.machine}-${Math.max(...tape.result.scores)}.track.svg`, `${track?.balls.length} balls, ${track?.scores.length} scores that make ${sum} of ${tape.result.scores[0]}, ${drawn?.name}, ${(svg.length / 1024).toFixed(0)} KB`);
       check('a tape sets the clock of the machine back to when its game began, and no flasher burns on until its old time comes again', back && !burning, `the clock went from ${before.toFixed(1)} to ${physics.time.toFixed(1)} s, ${burning} of ${(view.dyn.flashers || []).length} flashers still lit`);
     }
+    // "I just saw a glitch": R saves the game up to this moment, while it goes on
+    {
+      const key = document.getElementById('glitch-btn');
+      let file = null;
+      const link = window.HTMLAnchorElement.prototype;
+      const { click } = link;
+      link.click = function () { file = { name: this.download, href: this.href }; }; // no file is written here
+      game.start(); P.advance(1);
+      const at = physics.steps;
+      tap('KeyR');
+      const saved = file ? await fetch(file.href).then((r) => r.json()).catch(() => null) : null;
+      const on = game.state.mode !== 'over' && !ui.still && !!game.tape;
+      const shown = !key.hidden && key.getBoundingClientRect().width > 30;
+      file = null;
+      key.click(); // the button is the same, but not twice within a second
+      const twice = !!file;
+      link.click = click;
+      P.advance(0.2);
+      check('R saves the game up to this moment as a file, for a glitch, and the game goes on', saved?.end === 'glitch' && saved.glitch.step === at && saved.result.steps === at && saved.glitch.balls.length === 1 && on && shown && !twice && physics.steps > at, `${saved ? `step ${saved.glitch?.step} of ${at}, ${saved.glitch?.balls.length} ball` : 'no file'}, on=${on} shown=${shown} twice=${twice}`);
+      game.cut('quit');
+      for (const b of [...physics.balls]) physics.removeBall(b);
+      game.state.mode = 'attract';
+    }
     fresh();
   }
   game.state.score = 987654;

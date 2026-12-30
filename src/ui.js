@@ -3,6 +3,7 @@
 // does while nothing can be drawn.
 import { fullScreen } from './full.js';
 import { catalog, addUserMachine, removeUserMachine } from './machine/load.js';
+import { glitchName } from './glitch.js';
 import { byline } from './machine/machine.js';
 import { brought, goes } from './way.js';
 import { el } from './dom.js';
@@ -54,6 +55,7 @@ const HANDS = {
       [['click'], 'A mouse will do, too: each half of the table is a flipper, and the plunger can be taken and pulled back'],
       [['drag', 'wheel'], 'Turn the table and come closer. The keys for it: [ ] - = and 0, which puts it back'],
       [['M', 'Tab'], 'Sound, menu'],
+      [['R'], 'I just saw a glitch: saves the game up to now as a file that plays it again'],
       [['G'], 'Full screen, and back. There the mouse pointer goes away while you play, and comes back when the mouse moves'],
     ],
   },
@@ -109,10 +111,17 @@ const ACTIONS = { cannons: 'fires the cannon', magnasaves: 'switches on the magn
 // the features that the card explains itself. Any other says what its author wrote about it
 const TOLD = new Set(['story', 'multiball', 'mystery-award', 'skill-shot', 'bonus-multiplier', 'ball-save']);
 
+/** A file for the player to keep. */
+function keepFile(name, text, type) {
+  const a = el('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 /** tapes: { last: the last game the player played here, as its tape; playing: one is being played; watch(tape), stop(); counted(tape): what a score server said of it, if the site has one }, see play.js */
 export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySkin, skins, machine, tapes = null }) {
   const { bus } = game;
-  const [drawer, card, sign, menuKey, soundKey, pauseKey, playerKey, launch, help, who, score, seats, ball, line] = ['drawer', 'card', 'paused', 'menu-btn', 'sound-btn', 'pause-btn', 'player-btn', 'launch', 'help', 'hud-who', 'hud-score', 'hud-players', 'hud-ball', 'hud-msg'].map((id) => document.getElementById(id));
+  const [drawer, card, sign, menuKey, soundKey, pauseKey, playerKey, glitchKey, launch, help, who, score, seats, ball, line] = ['drawer', 'card', 'paused', 'menu-btn', 'sound-btn', 'pause-btn', 'player-btn', 'glitch-btn', 'launch', 'help', 'hud-who', 'hud-score', 'hud-players', 'hud-ball', 'hud-msg'].map((id) => document.getElementById(id));
   const own = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'; // what the visitor's device has by itself
   let using = view.hand = brought || own;
   let paused = false; // the player asked for it, or has gone away
@@ -122,6 +131,7 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
   catalog().then((l) => { machines = l; if (api.menu) render(); });
   /** The machine before (-1) or after this one (1), in the order in which they stand in the arcade. */
   const next = (way) => machines.at((machines.findIndex((m) => m.id === machine.id) + way) % machines.length);
+  let noted = -9e9; // when a glitch was last saved
   let sure = {}; // which way the player has asked to go, and when
   const playing = () => /ready|play|bonus/.test(game.state.mode);
   const idle = () => !playing() && !game.entry;
@@ -171,6 +181,17 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
       audio.setMuted(!on);
       if (on) { audio.resume(); hush(); audio.play('ui'); }
       if (!api.menu) api.toast(on ? 'Sound on' : 'Sound off');
+    },
+    /** "I just saw a glitch": the game up to this moment, as a file that plays it again (src/glitch.js). It goes on meanwhile. */
+    glitch() {
+      if (performance.now() < noted + 1000) return; // a key that was hit twice
+      noted = performance.now();
+      const tape = tapes?.glitch?.();
+      if (!tape) { api.toast('Nothing has been played yet'); return; }
+      if (using === 'touch') api.pause(); // a phone asks where the file should go, right over the table
+      const name = glitchName(tape);
+      keepFile(name, JSON.stringify(tape), 'application/json');
+      api.toast(`Glitch saved: ${name}`, 5000);
     },
     toast(t, ms) { view.toast(t, ms); },
     leave() { location.href = location.pathname; },
@@ -226,6 +247,12 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
   click(soundKey, () => api.sound());
   click(pauseKey, () => api.pause());
   click(playerKey, () => game.addPlayer());
+  click(glitchKey, () => api.glitch());
+  // here and not with the keys of the game (core/controls.js): it plays nothing, and what is in core is part of the engine's print
+  window.addEventListener('keydown', (e) => {
+    const letter = e.key || e.code?.slice(3); // what is printed on it counts, wherever this keyboard has it
+    if (letter?.toLowerCase() === 'r' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !game.entry && !card.open && !api.menu) api.glitch();
+  });
   const [goOn, tellMe] = sign.querySelectorAll('button');
   click(goOn, () => api.goOn());
   click(tellMe, () => api.howTo());
@@ -272,6 +299,7 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
     put(line, 'textContent', view.replay ? 'FLIP TO SKIP' : now || (tapes?.playing ? 'A GAME FROM ITS TAPE' : s.mode === 'attract' ? start : waits ? HANDS[using].launch : ''));
     put(pauseKey, 'hidden', !on || api.over);
     put(playerKey, 'hidden', !byHand || !on || api.over || s.ball !== 1 || players.length > 3);
+    put(glitchKey, 'hidden', !tapes || (!game.tape && !tapes.last));
     put(launch, 'hidden', !byHand || api.over || !(!on || s.mode === 'ready' || acts()));
     put(launch, 'textContent', idle() ? 'START' : 'LAUNCH');
   }
@@ -383,6 +411,7 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
 
     // Every game is written down as it is played (core/tape.js): the last one can be watched again, and kept as a file
     if (tapes) {
+      if (game.tape || tapes.last) add(el('div', { className: 'row wide' }, button('I just saw a glitch', () => api.glitch())));
       title('The last game');
       const last = tapes.last;
       const show = (tape) => {
@@ -396,18 +425,12 @@ export function createUI({ view, audio, plugins, game, prefs, savePrefs, applySk
       else if (last) {
         const told = tapes.counted?.(last);
         add(el('small', { className: 'note', textContent: `${last.result.scores.map(num).join(' · ')} in ${Math.floor(last.result.secs / 60)}:${String(last.result.secs % 60).padStart(2, '0')}${last.end === 'over' ? '' : ', not played to its end'}${told ? (told.ok ? ', counted' : `, not counted: ${told.why}`) : ''}` }));
-        add(el('div', { className: 'row wide' }, button('Watch it again', () => show(last)), button('Keep its tape', () => {
-          const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(last)], { type: 'application/json' })), download: `${last.machine}-${Math.max(...last.result.scores)}.tape.json` });
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-        })));
+        add(el('div', { className: 'row wide' }, button('Watch it again', () => show(last)), button('Keep its tape', () => keepFile(`${last.machine}-${Math.max(...last.result.scores)}.tape.json`, JSON.stringify(last), 'application/json'))));
         // where every ball of it went, drawn on the playfield (core/track.js)
         add(el('div', { className: 'row wide' }, button('Keep a picture of where its balls went', () => {
           const svg = tapes.picture?.();
-          if (!svg) { api.toast('There is no picture of this game'); return; }
-          const a = el('a', { href: URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), download: `${last.machine}-${Math.max(...last.result.scores)}.track.svg` });
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          if (!svg) api.toast('There is no picture of this game');
+          else keepFile(`${last.machine}-${Math.max(...last.result.scores)}.track.svg`, svg, 'image/svg+xml');
         })));
       } else add(el('small', { className: 'note', textContent: 'Play a game, and it can be watched again here.' }));
       const file = el('input', { type: 'file', accept: '.json,application/json' });

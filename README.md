@@ -335,6 +335,7 @@ at this machine. It opens by itself on your first visit.
 | Turn, zoom, put back | `[` `]`, `-` `=`, `0` | drag, wheel, menu | | |
 | The machine before, after | `Q`, `E` (twice while a game is on) | menu | menu | cross left, right, between games |
 | Sound, menu, help | `M`, `Tab` or `Esc`, `H` | buttons, menu | buttons, menu | |
+| I just saw a glitch | `R` | Glitch, menu | Glitch, menu | |
 | Full screen, and back | `G`, in the arcade too | menu | menu, where the browser has it (not on an iPhone) | |
 
 * A soft pull of the plunger falls back, a full one goes round the top.
@@ -590,6 +591,11 @@ a score. A minute of play is about 35 KB of JSON, 5 KB zipped.
   picture of where its balls went* (`.track.svg`, see below) and *Play a tape*. While a tape plays the keys do nothing to
   it, and starting a game of your own ends it; a tape that is stopped halfway does not become the last game. In the
   console, `__pinball.tape` is the last game, `__pinball.track` its history, and `__pinball.watch(tape)` plays one.
+* **I just saw a glitch** (`R`, the Glitch button, or the menu) saves the game as it stands at that moment, while it goes on:
+  `<machine>-glitch-<day>-<time>.tape.json` (`src/glitch.js`). It is an ordinary tape that ends there and also says where
+  every ball was and which engine it was. `npm run glitch` plays the newest one in the Downloads folder again (or
+  `npm run glitch -- file`), says whether it is the same game here to the last digit, and lists what happened in the last
+  12 seconds (`--secs`, `--all`). Press it soon after: what was wrong should be the last thing on the tape.
 * **On a server**, `verify(tape)` from `tools/tape-lib.mjs` plays it again without a picture, a two-minute game in a few
   tenths of a second, and returns `{ ok, why, machine, score, scores, steps, secs, end, changed, gift, sameTable, sameMath }`.
   `ok` means: every input arrived on the step the tape says, every ball ended on its step with its score, and the game
@@ -652,7 +658,8 @@ whose dice it handed out: then nobody can try seeds at home and send the best on
    extra ball from the game before (`gift`), and is not longer than the time since its ticket was given out, because nobody
    plays faster than the clock. Then it plays the tape, `verify(tape, { strict: true })`. If that is `ok`, with `sameTable`
    and `sameMath`, the score that came out *on the server* is written down under the ticket's number. Every refusal says
-   why, in `{ ok: false, why }`.
+   why, in `{ ok: false, why }`; a tape that was looked at and is not counted is still answered with 200, since it was
+   asked properly, and only a ticket that is none, has run out or has been counted gets a 4xx.
 
 `GET …/top?machine=classic&n=10` gives the best scores that were counted. Only the last word of the address is looked at,
 so the server can stand behind any path.
@@ -663,9 +670,9 @@ so the server can stand behind any path.
   send again.
 * **What a hostile tape can cost.** No more than 8 MB are taken off the line, zipped or unzipped. A game is no longer than a
   ticket lasts and no longer than its ticket is old, and it is played again about a thousand times as fast as it was played:
-  so a tape cannot ask for more of the server's time than a thousandth of the time its sender waited. Tapes are unpacked, read and played on other threads (`tools/scores-worker.mjs`), two at a time with eight
-  waiting, and whoever comes then is told to come back; one that takes more than 20 s or 512 MB is stopped. One address gets
-  30 tickets and 12 tapes a minute.
+  so a tape cannot ask for more of the server's time than a thousandth of the time its sender waited. Tapes are unpacked,
+  read and played on other threads (`tools/scores-worker.mjs`), two at a time with eight waiting, and whoever comes then is
+  told to come back; one that takes more than 20 s or 512 MB is stopped. One address gets 30 tickets and 12 tapes a minute.
 * **What counts.** A whole game on the machine as it comes. `--allow changed,gift` also counts games with plugins switched
   or set otherwise and games that begin with the match's extra ball; the row then says so (`changed`, `gift`).
 * **The same make.** The page carries a print of the files that decide how a game goes (`import.meta.env.VITE_GAME`, made
@@ -695,8 +702,8 @@ The last line plays a game in a real browser with the server's dice, sends a cop
 (`NOT COUNTED`, with the two scores) and then the tape as it was played (`COUNTED`). The options are at the top of
 `tools/scores.mjs`: `--store` says where scores are written down (`memory`, a file with one score to a line, or
 `postgres://user@db.example.com/arcade`, for which `npm install pg` and once `npm run scores -- --store … --setup`),
-`--site` which other sites' pages may ask, `--ttl`, `--allow`, `--proxy`, and `SCORES_SECRET` is the key tickets are signed
-with. `tools/scores-lambda.mjs` is the same server as an AWS Lambda behind the site's own address, set by the same names
+`--site` which other sites' pages may ask, `--ttl`, `--allow`, `--rate`, `--proxy`, and `SCORES_SECRET` is the key tickets are
+signed with. `tools/scores-lambda.mjs` is the same server as an AWS Lambda behind the site's own address, set by the same names
 in its surroundings. It needs this folder as it stands (`src/`, `machines/`, `tools/`), since it plays every tape on the
 game as it is here, never on code from a tape. Each copy of a function counts askers for itself, so there the platform has to
 hold them back.

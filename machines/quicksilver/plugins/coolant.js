@@ -4,6 +4,7 @@
 const REUNION = [0, 0, 3000, 8000, 15000, 25000, 40000, 60000, 100000]; // all back in one ball, by how many beads there were at most
 const EIGHT = 50000; // eight beads at once
 const INJECT = 2500; // a bead from an injector that is cut again: times the beads there are then
+const GRACE = 3; // s: beads that have just flowed together and are lost before anybody could play the ball come back, once a ball
 const NAMES = ['NO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT'];
 const ICE = '#bfe9ff';
 const TEAL = '#3ff0d8';
@@ -12,7 +13,7 @@ export default {
   id: 'coolant',
   name: 'Coolant Loop',
   kind: 'feature',
-  description: 'Counts the beads of quicksilver, pays when they flow back into one ball, and runs the injectors.',
+  description: 'Counts the beads of quicksilver, pays when they flow back into one ball, gives that ball back (once) if it is lost at once, and runs the injectors.',
   setup(api) {
     const shear = { x: 26, y: 70.5 };
     const fired = new Map(); // ball: until when a cut of it is an injection
@@ -21,6 +22,8 @@ export default {
     let shown = -1;
     let eight = false;
     let nag = -9;
+    let met = -9; // when the last two beads became one ball
+    let given = false; // that ball has been given back already
     const beads = () => api.ball.all().filter((b) => b.alive && b.vol < 1).length;
     const gauge = (n) => { for (let i = 1; i <= 8; i++) api.lamps.set('bead' + i, i <= n); };
     const fresh = () => { most = 0; eight = false; fired.clear(); };
@@ -58,6 +61,7 @@ export default {
       if (e.phase === 'whole') {
         const was = most;
         fresh();
+        met = api.game.t;
         if (was < 2) return;
         const pay = REUNION[+was];
         api.score.add(pay, 'reunion', at);
@@ -84,8 +88,16 @@ export default {
       shown = n;
       gauge(n);
     });
-    api.on('ball:ready', (e) => { if (!e.relaunch) fresh(); });
+    api.on('ball:ready', (e) => { if (!e.relaunch) { fresh(); given = false; met = -9; } });
     api.on('game:start', fresh);
+    // Two beads that meet over an outlane go down it as one: two balls gone in a second, and no flipper was near them
+    api.on('before:drain', (e) => {
+      if (e.saved || e.remaining || given || api.game.state.tilted || api.game.t > met + GRACE) return;
+      e.saved = given = true;
+      api.hud.message('BEADS SAVED', 1800, 3);
+      api.audio.play('ballSave');
+      api.fx.flash(ICE, 300);
+    });
 
     // the pipes and the subway
     api.on('hole', (e) => {

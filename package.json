@@ -15,6 +15,7 @@
     "verify": "node tools/verify.mjs",
     "playtest": "node tools/playtest.mjs",
     "replay": "node tools/replay.mjs",
+    "glitch": "node tools/glitch.mjs",
     "scores": "node tools/scores.mjs",
     "shoot": "node tools/shoot.mjs",
     "perf": "node tools/perf.mjs",

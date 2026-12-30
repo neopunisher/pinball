@@ -18,8 +18,9 @@ import { createUI } from './ui.js';
 import { loadMachine, machinePlugins } from './machine/load.js';
 import { tablePrint } from './machine/print.js';
 import { Playback, flaws } from './core/tape.js';
-import { COUNTS, scoreDesk } from './scores.js';
+import { scoreDesk } from './scores.js';
 import { follow, trackSvg } from './core/track.js';
+import { glitchTape } from './glitch.js';
 import { letDraw, reach } from './loading.js';
 import { Meter } from './render/meter.js';
 import { flush, stat } from './stats.js';
@@ -52,8 +53,9 @@ export async function boot(id) {
   // every game is written down as it is played (core/tape.js): game.last is the one before this, to watch again or to keep
   const table = tablePrint(machine);
   const game = new Game({ bus, physics, lamps, layout, storage: store, tape: { machine: id, table } });
-  // where the site has a score server, a game gets its dice from there and its tape goes back there (scores.js)
-  const desk = COUNTS ? scoreDesk({ id, table, game, bus, say: (text, ms) => ui.toast(text, ms) }) : null;
+  // where the site has a score server, a game gets its dice from there and its tape goes back there (scores.js); asked
+  // like this, a site without one is built without any of it
+  const desk = import.meta.env.VITE_SCORES ? scoreDesk({ id, table, game, bus, say: (text, ms) => ui.toast(text, ms) }) : null;
   let show = null; // a tape that is being played: { play: the Playback, owed: seconds of it the screen has not had yet }
   let kept = null; // the last game the player played here
   let ways = null; // and where its balls went (core/track.js)
@@ -173,7 +175,7 @@ export async function boot(id) {
     dressed(skin);
   }
 
-  const ui = createUI({ view, audio, plugins, game, prefs, savePrefs, applySkin, skins, machine, tapes: { get last() { return kept; }, get playing() { return !!show; }, watch, stop: stopWatching, picture: waysPicture, counted: (tape) => desk?.verdict(tape) ?? null } });
+  const ui = createUI({ view, audio, plugins, game, prefs, savePrefs, applySkin, skins, machine, tapes: { get last() { return kept; }, get playing() { return !!show; }, watch, stop: stopWatching, picture: waysPicture, glitch: () => glitchTape({ game, physics }, { kept, build: import.meta.env.VITE_GAME }), counted: (tape) => desk?.verdict(tape) ?? null } });
   bindSfx({ bus, audio, physics, game, layout });
   // What the player presses counts from the moment it was pressed, not from the next picture: at 60 Hz that would be up to
   // 17 ms off, which is a lane or two at the far end of a flipper shot.
