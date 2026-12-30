@@ -87,7 +87,6 @@ export default {
     ph.slow(...SLOW);
     ph.tell(it, 'clock', { phase: 'go', ball: b, x: b.x, y: b.y });
   },
-  hum: (it) => (it.trips.size ? 1 : 0),
   score: { clock: (e) => (e.phase === 'back' ? { say: 'TIME RUNS BACK' } : 0) },
   sound: {
     clock: (e, play, pan) => play(e.phase === 'back' ? 'timeBack' : 'timeGo', { pan: pan(e.x) }),

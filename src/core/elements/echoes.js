@@ -201,7 +201,6 @@ export default {
     } else if (!inside && was) it.inside.delete(b);
     return false;
   },
-  hum: (it) => (it.on ? 0.1 : 0) + 0.08 * it.echoes.length,
   score: { echo: (e) => (e.phase === 'start' ? e.item.cfg.points : e.phase === 'meet' ? e.item.cfg.meet : 0) },
   sound: { echo: (e, play, pan) => play({ start: 'echoStart', loop: 'echoLoop', end: 'echoEnd', meet: 'echoMeet' }[e.phase], { n: e.count ?? 1, pan: pan(e.x) }) },
   voices: {

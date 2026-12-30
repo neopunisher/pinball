@@ -141,7 +141,6 @@ export default {
     knock(ph, it, b, sp, 'post', 'rubber');
   },
   score: { mover: (e) => ({ points: e.def.points ?? 500, bonus: 20 }) },
-  hum: (it) => (0.16 * Math.abs(it.rate) * it.secs) / TURN,
   sound: { mover: (e, play, pan) => play(e.def.kick > 0 ? 'moverKick' : 'mover', { speed: e.speed, pan: pan(e.x) }) },
   voices: {
     // a hollow plastic post on a loose carriage

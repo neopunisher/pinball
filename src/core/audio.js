@@ -159,13 +159,6 @@ export class AudioEngine {
   /** What the lasting sounds are made of, worked out once: each is a loop that a single node plays. */
   makeLoops() {
     const noise = () => Math.random() * 2 - 1;
-    const wave = (f, harmonics, tilt) => (t) => {
-      let v = 0;
-      for (let k = 1; k <= harmonics; k++) v += Math.sin(2 * Math.PI * f * k * t) / pow(k, tilt);
-      return v;
-    };
-    const mains = wave(60, 14, 1.1);
-    const gears = wave(95, 12, 0.8);
     let grain = 1;
     let since = 0;
     let low = 0;
@@ -176,8 +169,6 @@ export class AudioEngine {
       grain: this.render(2, () => { if (++since > 400 + 900 * Math.random()) { since = 0; grain = 0.45 + 0.75 * Math.random(); } return noise() * grain; }),
       // two metres of wire rail with a cross-tie every 4 cm, at a metre a second
       ties: this.render(2, (i, t) => { const near = (t * 25) % 1; return noise() * (0.1 + (near < 0.06 ? 1 : 0)); }),
-      mains: this.render(0.2, (i, t) => 0.22 * mains(t)),
-      motor: this.render(1, (i, t) => 0.16 * gears(t) * (1 + 0.35 * Math.sin(2 * Math.PI * 19 * t)) + 0.03 * noise()),
       // a flame roars softly and crackles, wind comes and goes
       fire: this.render(3, () => { low += 0.1 * (noise() - low); spark = Math.random() < 0.0002 ? 1 : spark * 0.996; return 0.6 * low + 0.45 * spark * noise(); }),
       wind: this.render(3, (i, t) => { low += 0.14 * (noise() - low); return low * (0.6 + 0.25 * Math.sin((2 * Math.PI * t) / 3)); }),
@@ -499,8 +490,8 @@ export class AudioEngine {
     this.fade(this.rolls, id);
   }
 
-  /** Something that is on all the time: `level` 0 to 2, 0 stops it. `kind`: 'mains' for a coil, 'motor' for gears, 'fire', 'wind'. */
-  hum(id, level = 1, kind = 'mains') {
+  /** Something that is on all the time: `level` 0 to 2, 0 stops it. `kind`: 'fire' or 'wind'. Coils and motors are silent: their hum was a drone that never ended. */
+  hum(id, level = 1, kind = 'wind') {
     if (!this.ready) return;
     let h = this.hums.get(id);
     if (!(level > 0) || this.muted) { this.fade(this.hums, id); return; }

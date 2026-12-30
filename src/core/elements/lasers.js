@@ -142,7 +142,6 @@ export default {
       if (sp > 0) ph.impact(b, 'post', 'plastic', sp, b.x - b.nx * b.r, b.y - b.ny * b.r, { id: a.id });
     }
   },
-  hum: (it) => (it.on ? (it.cutBy ? 0.3 : 0.12) : 0),
   score: { laser: (e) => (e.phase === 'hit' ? e.points ?? 1000 : e.phase === 'cut' ? e.def.points ?? 50 : 0) },
   sound: { laser: (e, play, pan) => { if (e.phase !== 'clear') play(e.phase === 'hit' ? 'laserHit' : 'laserCut', { pan: pan(e.x) }); } },
   voices: {

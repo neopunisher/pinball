@@ -130,7 +130,6 @@ export default {
       if (f.push > HARD) topple(ph, it, f, b);
     }
   },
-  hum: (it) => (it.v ? it.run * 0.12 : 0),
   sound: {
     gallery: (e, play, pan) => play('gallery', { figure: e.item.cfg.figure, note: e.item.cfg.count - e.left, pan: pan(e.x) }),
     'gallery:clear': (e, play, pan) => play('galleryClear', { pan: pan(e.x) }),

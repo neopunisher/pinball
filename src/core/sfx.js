@@ -4,9 +4,6 @@
 import { ELEMENTS } from './elements/index.js';
 
 const FILM = 6; // seconds of sounds that are kept for a drain replay
-// What is heard of a table part that is always at work, if it is not a motor.
-const HUMS = { magnasaves: 'mains', portals: 'mains', morphs: 'mains', wells: 'mains', lasers: 'mains', shields: 'mains', fires: 'fire', lurkers: 'wind' };
-const humOf = (it) => (it.cfg.kind === 'wind' ? 'wind' : HUMS[it.el.list] || 'motor');
 
 export function bindSfx({ bus, audio, physics, game, layout }) {
   const pan = (x) => Math.max(-1, Math.min(1, ((x ?? layout.width / 2) / layout.width - 0.5) * 1.6));
@@ -132,7 +129,7 @@ export function bindSfx({ bus, audio, physics, game, layout }) {
     return audio.music.has(wish) ? wish : game.left > 1 ? 'multi' : game.story ? 'chapter' : 'play';
   });
 
-  // per-frame: rolling noise per ball, what hums, the plunger spring while it is pulled
+  // per-frame: rolling noise per ball, what burns or blows, the plunger spring while it is pulled
   let lastPull = 0;
   on('frame', () => {
     audio.music.pace = physics.pace;
@@ -145,9 +142,7 @@ export function bindSfx({ bus, audio, physics, game, layout }) {
       audio.rollUpdate(b.id, (b.ride ? Math.abs(b.ride.v) : Math.hypot(b.vx, b.vy)) * physics.pace, { surface: style, pan: pan(b.x), ...odd(b) });
     }
     for (const id of audio.rolls.keys()) if (!physics.balls.some((b) => b.id === id)) audio.rollStop(id);
-    for (const m of physics.magnets) audio.hum(m.def.id, m.on ? (m.held ? 1.6 : 1) : 0);
-    for (const f of physics.flippers) audio.hum('bat ' + f.def.id, f.pressed && !f.moving ? 0.15 : 0); // the winding that holds it up
-    for (const it of physics.parts.values()) if (it.el.hum) audio.hum(it.def.id, it.el.hum(it), humOf(it));
+    for (const it of physics.parts.values()) if (it.el.hum) audio.hum(it.def.id, it.el.hum(it), it.el.list === 'fires' ? 'fire' : 'wind');
     const burning = physics.balls.filter((b) => b.burn > 0).map((b) => `flame ${b.id}`);
     for (const id of burning) audio.hum(id, 0.6, 'fire');
     for (const id of audio.hums.keys()) if (String(id).startsWith('flame ') && !burning.includes(id)) audio.hum(id, 0);

@@ -164,7 +164,7 @@ export default {
       g.ay += it.ty * f;
     }
   },
-  hum: (it) => (it.cfg.kind === 'belt' ? 0.2 : it.cfg.kind === 'wind' ? 0.3 * it.blow : 0) * it.level,
+  hum: (it) => (it.cfg.kind === 'wind' ? 0.3 * it.blow * it.level : 0),
   sound: { zone: (e, play, pan) => play(`zone${e.kind[0].toUpperCase()}${e.kind.slice(1)}`, { out: e.phase === 'leave', pan: pan(e.x) }) },
   voices: {
     // thin ice: a glassy shimmer over a hiss

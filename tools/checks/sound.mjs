@@ -120,7 +120,7 @@ export default async function sound(check) {
     const before = e.ctx.made;
     e.play('jackpot');
     e.rollUpdate(1, 200);
-    e.hum('magnet', 1);
+    e.hum('fire', 1, 'fire');
     check('sound: muted, nothing is made', e.ctx.made === before && !e.rolls.size && !e.hums.size);
     e.setMuted(false);
     const state = [];
@@ -248,6 +248,16 @@ export default async function sound(check) {
     const lanes = g.game.topLanes.map((r) => { g.e.ctx.go(g.e.ctx.currentTime + 5); g.heard.length = 0; physics.emit('rollover', { id: r.id, def: r, x: r.x, y: r.y }); return g.heard.find((h) => h.name === 'rollover')?.chord; });
     if (!climbs(lanes)) wrong.push(`the top lanes sound ${lanes}`);
     check(`sound: [${id}] every bat, target, spinner and saucer is heard where it is, and the top lanes climb`, !wrong.length, list(wrong));
+    // bats held up, coils on, motors running, and then the game is over: only what burns or blows may go on and on
+    physics.flippersEnabled = true;
+    for (const f of physics.flippers) physics.setFlipper(f.def.id, true);
+    for (const m of physics.magnets) m.on = true;
+    const drones = new Set();
+    const listen = () => { for (const hum of g.e.hums.keys()) { const it = [...physics.parts.values()].find((q) => q.def.id === hum); if (!String(hum).startsWith('flame ') && it?.el.list !== 'fires' && it?.el.list !== 'lurkers' && it?.cfg.kind !== 'wind') drones.add(hum); } };
+    g.tick(3, listen);
+    g.game.state.mode = 'over';
+    g.tick(1, listen);
+    check(`sound: [${id}] no coil or motor drones on, in a game or after it`, !drones.size, list([...drones]));
     if (!g.voices.size) continue;
     const broken = [...g.voices].flatMap(([name, voice]) => { try { voice(g.e.helpers({}), {}); return []; } catch (x) { return [`${name}: ${x.message}`]; } });
     check(`sound: [${id}] the machine's own voices can be played`, !broken.length, broken.length ? list(broken) : [...g.voices.keys()].join(', '));

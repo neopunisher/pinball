@@ -41,7 +41,6 @@ export default {
     if (it.hits.length > RIPPLES) it.hits.shift();
     ph.tell(it, 'shield', { phase: 'hit', ball: b, speed: sp, x, y });
   },
-  hum: (it) => 0.12 * it.k,
   score: { shield: (e) => (e.phase === 'hit' ? e.def.points ?? 50 : 0) },
   sound: { shield: (e, play, pan) => play({ on: 'shieldOn', off: 'shieldOff', hit: 'shieldHit' }[e.phase], { pan: pan(e.x), gain: e.phase === 'hit' ? Math.min(1, e.speed / 250) : 0.7 }) },
   voices: {

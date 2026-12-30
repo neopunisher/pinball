@@ -147,7 +147,6 @@ export default {
   },
   ground: (ph, it, b, g) => roofOf(ph, it.house, b, g),
   collide: (ph, it, b) => wallsOf(ph, it, it.house, b),
-  hum: (it) => (it.phase === 'back' ? 0.5 : 0),
   score: {
     'race:step': (e) => ({ points: e.item.field[e.runner].pace ? 0 : e.item.cfg.points }),
     'race:lead': (e) => ({ say: `${e.name.toUpperCase()} LEADS` }),

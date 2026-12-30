@@ -91,7 +91,6 @@ export default {
     if (it.all.length > 1 && !it.cfg.every) this.turn(ph, it);
     return true;
   },
-  hum: (it) => (open(it) ? 0.15 : 0),
   score: { portal: (e) => (e.phase === 'in' ? e.def.points ?? 500 : 0) },
   sound: { portal: (e, play, pan) => play({ in: 'portalIn', out: 'portalOut', turn: 'portalTurn' }[e.phase], { pan: pan(e.x) }) },
   voices: {

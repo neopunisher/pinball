@@ -91,7 +91,6 @@ export default {
   fresh(ph, it) {
     if (it.each) it.el.set(ph, it, true);
   },
-  hum: (it) => (it.left > 0 ? 1.2 : 0),
   score: { magnasave: (e) => (e.phase === 'on' ? { say: 'MAGNA-SAVE' } : 0) },
   sound: { magnasave: (e, play, pan) => play({ on: 'magnasaveOn', off: 'magnasaveOff', lit: 'magnasaveLit' }[e.phase], { ball: !!e.ball, pan: pan(e.x) }) },
   voices: {

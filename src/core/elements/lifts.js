@@ -231,7 +231,6 @@ export default {
     ph.impact(b, 'wall', 'rubber', v, b.x, b.y, { id: it.def.id });
     return true;
   },
-  hum: (it) => 0.12 * it.w,
   score: { lift: (e) => (e.phase === 'out' ? { points: e.def.points ?? USUAL.points, bonus: 100 } : 0) },
   sound: { lift: (e, play, pan) => play({ in: 'liftIn', top: 'liftTop', out: 'liftOut' }[e.phase], { wood: e.item.cfg.style === 'mill', pan: pan(e.x) }) },
   voices: {

@@ -60,7 +60,6 @@ export default {
     ph.tell(it, 'morph', { phase: 'change', ball: b, size: c.size, of: c.of, x: b.x, y: b.y });
     return false;
   },
-  hum: (it) => (it.on ? 0.1 : 0),
   score: { morph: (e) => (e.phase === 'change' ? e.def.points ?? 250 : 0) },
   sound: { morph: (e, play, pan) => play('morph', { size: e.size, pan: pan(e.x) }) },
   voices: {

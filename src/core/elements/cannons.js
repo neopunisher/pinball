@@ -184,7 +184,6 @@ export default {
   action(ph, it, pressed) {
     if (pressed && it.held && it.timer > 0.25) fire(ph, it);
   },
-  hum: (it) => 0.35 * it.rate, // the motor that swings it
   score: { cannon: (e) => (e.phase === 'load' ? { points: e.item.cfg.points, say: 'LAUNCH TO FIRE' } : 0) },
   sound: { cannon: (e, play, pan) => play(e.phase === 'load' ? 'cannonLoad' : 'cannonFire', { pan: pan(e.x) }) },
   voices: {

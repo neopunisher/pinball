@@ -6,7 +6,6 @@
 //     carries: 'loop'         a ramp with "float": true whose ball it carries (the motion "hold" in one of its nodes)
 //     grip: 'grip'            the pose it takes while it carries it
 //     narrow: { x, y, z, scale, turnDeg }   where it hangs on a screen that is higher than wide: on a phone nothing beside the machine can be seen
-//     hum: 0.05               how loud its motors are, 0 = silent
 //     on: true                with every new ball it is again as the table says, in its first pose
 // The physics knows next to nothing of all that: only which pose it is in and since when, what it writes, and what it carries.
 // Rules: { "part": id, "pose": "open" }    { "part": id, "pose": "angry", "sec": 4 }  for so long, then as it was before
@@ -23,7 +22,6 @@ import { knock, located } from './shared.js';
 export const MOVES = ['spin', 'swing', 'bob', 'orbit', 'slide', 'tick', 'flip', 'mesh', 'with', 'aim', 'look', 'hold', 'blink', 'pulse', 'shiver', 'swell'];
 export const SHAPES = ['box', 'cyl', 'cone', 'sphere', 'torus', 'turned', 'plate', 'rod', 'spring', 'rock', 'screw', 'ring', 'gear', 'horn'];
 const MOST = 240; // nodes, every copy counted
-const STIR = 1.3; // s that its motors are heard after they were told to do something
 const HIT = 25; // cm/s: a softer touch is not reported
 
 const things = (list) => (Array.isArray(list) ? list.filter((o) => o && typeof o === 'object') : []);
@@ -73,24 +71,23 @@ function take(ph, it, pose) {
   const was = it.pose;
   it.pose = pose;
   it.since = ph.time;
-  it.stir = STIR;
   ph.tell(it, 'contraption', { phase: 'pose', pose, was });
 }
 
 export default {
   list: 'contraptions',
-  defaults: { z: 24, scale: 1, turn: 0, float: 1, hum: 0.05, on: true, pose: 'rest' },
+  defaults: { z: 24, scale: 1, turn: 0, float: 1, on: true, pose: 'rest' },
   check(d, L) {
     const c = { ...this.defaults, ...d };
     if (!located(c)) return ['needs x and y'];
-    const err = [...within(c, { z: [-40, 90], scale: [0.05, 10], float: [0, 4], hum: [0, 1] }), ...faults(d, L)];
+    const err = [...within(c, { z: [-40, 90], scale: [0.05, 10], float: [0, 4] }), ...faults(d, L)];
     if (c.r === undefined) return err;
     err.push(...within(c, { r: [0.4, 6] }));
     const wall = !err.length && rests(L, [solid([c.x, c.y], undefined, c.r)]);
     if (wall) err.push(`a ball could come to rest between its foot and "${wall}": leave ${(2 * L.ballRadius + 0.1).toFixed(1)} cm or more there`);
     return err;
   },
-  build: (ph, { cfg }) => ({ pose: cfg.pose, since: -99, back: cfg.pose, loose: cfg.pose, until: 0, stir: 0, to: null, toEnd: 0, says: null, ride: ph.rides.find((r) => r.def.id === cfg.carries), ball: null, power: 0, nx: 0, ny: 0 }),
+  build: (ph, { cfg }) => ({ pose: cfg.pose, since: -99, back: cfg.pose, loose: cfg.pose, until: 0, to: null, toEnd: 0, says: null, ride: ph.rides.find((r) => r.def.id === cfg.carries), ball: null, power: 0, nx: 0, ny: 0 }),
   fresh(ph, it) {
     it.on = it.cfg.on;
     it.until = 0;
@@ -98,20 +95,16 @@ export default {
     take(ph, it, it.cfg.pose);
   },
   set(ph, it, on, { pose, sec = 0, text, form, to } = {}) {
-    if (it.on !== !!on) it.stir = STIR;
     it.on = !!on;
     const end = sec > 0 ? ph.time + sec : Infinity;
-    const writes = text !== undefined || form !== undefined;
-    if (writes) it.says = text || form ? { text: String(text ?? ''), form, to, end } : null;
+    if (text !== undefined || form !== undefined) it.says = text || form ? { text: String(text ?? ''), form, to, end } : null;
     else if (to !== undefined) Object.assign(it, { to: to || null, toEnd: end });
-    if (writes || to !== undefined) it.stir = STIR;
     if (pose === undefined) return;
     if (!it.until) it.back = it.pose;
     it.until = sec > 0 ? end : 0;
     take(ph, it, pose);
   },
   step(ph, it, h) {
-    if (it.stir > 0) it.stir -= h;
     if (it.to && ph.time >= it.toEnd) it.to = null;
     if (ph.time >= it.says?.end) it.says = null;
     if (it.until && ph.time >= it.until) {
@@ -122,7 +115,6 @@ export default {
     if (ball === it.ball) return;
     const was = it.ball;
     it.ball = ball;
-    it.stir = STIR;
     const { grip } = it.cfg;
     if (grip && ball && !was) {
       it.loose = it.until ? it.back : it.pose;
@@ -141,7 +133,6 @@ export default {
     Object.assign(it, { hitT: ph.time, power: Math.min(1, sp / 300), nx: -b.nx, ny: -b.ny });
     ph.tell(it, 'contraption', { phase: 'hit', ball: b, speed: sp });
   },
-  hum: (it) => (it.on ? it.cfg.hum : 0) + (it.cfg.hum ? 0.22 * Math.max(0, it.stir / STIR) : 0),
   score: { contraption: (e) => (e.phase === 'hit' ? e.def.points ?? 100 : 0) },
   sound: { contraption: (e, play, pan) => play({ pose: 'machineTurns', take: 'machineTakes', give: 'machineGives', hit: 'machineHit' }[e.phase], { pan: pan(e.x), gain: e.phase === 'hit' ? Math.min(1, 0.4 + e.speed / 400) : 1 }) },
   voices: {

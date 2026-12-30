@@ -26,7 +26,7 @@
 //   score     { event: (e, game) => points | { points, bonus, say, source } }
 //   sound     { event: (e, play, pan) => ... }           play(voice, { gain, pan, rate }), pan(x)
 //   voices    { name: (audio, params) => ... }           new sounds, written like the ones in audio.js
-//   hum(it) → 0..2                           a motor or coil you can hear all the time, by how hard it works
+//   hum(it) → 0..2                           a fire or a wind you can hear all the time, by how strong it is. Not for motors and coils
 //
 // Report what happens with ph.tell(it, 'event', { ball, ... }): the event reaches rules, plugins and sounds
 // with id, def, item, x and y filled in.

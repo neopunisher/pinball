@@ -109,7 +109,6 @@ export default {
     if (turn) it.motor = Math.abs(it.motor) * Math.sign(turn);
   },
   score: { mill: (e) => e.turns * (e.def.points ?? USUAL.points), 'mill:hit': () => HIT },
-  hum: (it) => (it.on && it.motor ? 0.03 * Math.abs(it.w) : 0),
   sound: { mill: (e, play, pan) => play('mill', { speed: e.speed, pan: pan(e.x) }) },
   voices: {
     // a wooden pawl falls into the next notch: slowly a knock, fast a light whirr

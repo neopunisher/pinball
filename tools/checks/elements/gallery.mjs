@@ -164,12 +164,11 @@ export default async function gallery(check, { bench, run }) {
     check('switched on they stand up and go on; on: false starts them lying down', up && asleep.it.figs.every((f) => f.up === 0) && asleep.it.v === 0);
   }
   {
-    const moving = table();
     const still = table({ speed: 0 });
-    for (const w of [moving, still]) run(w.ph, 1);
-    const { figs, el } = still.it;
+    run(still.ph, 1);
+    const { figs } = still.it;
     const mid = (figs[0].x + figs[3].x) / 2;
-    check('at speed 0 they stand still in the middle of the slot, and no motor hums', Math.abs(mid - 26) < 1e-9 && still.it.v === 0 && el.hum(still.it) === 0 && el.hum(moving.it) > 0.05, `middle at ${mid.toFixed(2)}`);
+    check('at speed 0 they stand still in the middle of the slot', Math.abs(mid - 26) < 1e-9 && still.it.v === 0, `middle at ${mid.toFixed(2)}`);
   }
   const { ph, it } = table();
   const L = ph.layout;

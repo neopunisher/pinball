@@ -216,7 +216,6 @@ export default {
   ground(ph, it, b, g) { if (it.house) roofOf(ph, it.house, b, g); },
   collide(ph, it, b) { if (it.house) wallsOf(ph, it, it.house, b); },
   cut: (it) => (it.cfg.lie ? { x: it.cfg.x, y: it.cfg.y, r: ROUND * it.cfg.w - 0.35 } : null),
-  hum: (it) => 0.1 * it.drums.filter((d) => Math.abs(d.v) > 1).length,
   score: {
     'reels:reach': () => ({ say: 'TWO ALIKE' }),
     'reels:win': (e) => ({ points: e.item.cfg.prizes?.[e.face] ?? e.item.cfg.points, say: 'THREE ALIKE' }),

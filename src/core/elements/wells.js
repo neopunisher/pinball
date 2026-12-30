@@ -66,7 +66,6 @@ export default {
     it.hitT = ph.time;
     ph.tell(it, 'well', { phase: 'hit', ball: b, speed: sp });
   },
-  hum: (it) => 0.12 * it.k + (it.guests.size ? 0.15 : 0),
   score: { well: (e) => (e.phase === 'hit' ? e.def.points ?? 100 : 0) },
   sound: { well: (e, play, pan) => { if (e.phase !== 'leave') play('well', { phase: e.phase, pan: pan(e.x) }); } },
   voices: {

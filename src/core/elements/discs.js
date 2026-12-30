@@ -52,7 +52,6 @@ export default {
     it.riders.push(b);
     ph.tell(it, 'disc', { ball: b, speed: Math.abs(it.w) });
   },
-  hum: (it) => Math.min(1, Math.abs(it.w) / 26) * 0.35,
   score: { disc: (e) => (e.speed > 1 ? e.def.points ?? 100 : 0) },
   sound: { disc: (e, play, pan) => { if (e.speed > 1) play('disc', { speed: e.speed, pan: pan(e.x) }); } },
   voices: {

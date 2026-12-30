@@ -139,7 +139,6 @@ export default {
     if (on && (to === 'left' || to === 'right' || to === 'middle')) this.call(ph, it, to, null);
   },
   score: { needle: (e) => (e.phase === 'hit' ? e.def.points ?? USUAL.points : e.phase === 'call' && e.ball ? 10 * (e.def.points ?? USUAL.points) : 0) },
-  hum: (it) => (it.on && !it.side ? 0.05 * Math.min(2, Math.abs(it.w)) : 0),
   sound: {
     needle: (e, play, pan) => {
       if (e.phase === 'hit') play('needleHit', { gain: Math.min(1, e.speed / 260), lean: e.lean, pan: pan(e.x) });
