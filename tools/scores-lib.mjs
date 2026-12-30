@@ -171,7 +171,8 @@ export async function openStore(where = 'memory', { table } = {}) {
  *         the moment its tape comes back, so also the longest game that counts.
  * policy: see POLICY.   bounds: see BOUNDS.   replay: a replayer() of your own.   now: the clock, in ms.
  * dice:   where the seeds come from: chance, as it comes. The checks bring their own, to see the same games every time.
- * Every answer has `status`, the number HTTP has for it.
+ * Every answer has `status`, the number HTTP has for it: 200 also for a tape that was looked at and is not counted, 4xx for
+ * a ticket that is none, has run out or has been counted, 413 for too much, 503 when it should be asked again.
  */
 export function scoreService({ secret = null, store = memoryStore(), ttl = 3600, policy = {}, bounds = {}, replay = null, now = Date.now, dice = () => randomBytes(4).readUInt32BE(0) } = {}) {
   const key = secret ? Buffer.from(secret) : randomBytes(32);
@@ -223,7 +224,7 @@ export function scoreService({ secret = null, store = memoryStore(), ttl = 3600,
     try {
       const v = await run.run({ kind: 'tape', bytes: new Uint8Array(sent), ticket: { machine: t.machine, seed: t.seed, table: t.table, at: t.at }, now: at, policy: rules, limits: { bytes: lim.bytes, secs: ttl, slack: lim.slack } }, lim.ms);
       if (v.busy) return busy();
-      if (!v.ok) return no(422, v.why);
+      if (!v.ok) return no(200, v.why); // it was asked properly, and the answer is no: nothing for a browser to note as an error
       const row = { ticket: t.id, machine: t.machine, score: v.score, scores: v.scores, players: v.scores.length, secs: v.secs, steps: v.steps, seed: t.seed, table: t.table, game: t.game, changed: v.changed, gift: v.gift, at: new Date(at).toISOString() };
       if (!(await store.add(row))) return no(409, 'this ticket has been counted already');
       return { ok: true, status: 200, machine: row.machine, score: row.score, scores: row.scores, secs: row.secs, ms: v.ms };

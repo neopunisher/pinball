@@ -64,7 +64,7 @@ export default async function scores(check) {
     const good = await s.submit(t1.ticket, tape);
     const top = await s.top('classic');
     const twice = await s.submit(t1.ticket, tape);
-    check('scores: a tape with a higher score than was played is refused, and nothing is written down', !high.ok && high.status === 422 && /the tape says/.test(high.why) && none === 0, high.why);
+    check('scores: a tape with a higher score than was played is refused, and nothing is written down', !high.ok && high.status === 200 && /the tape says/.test(high.why) && none === 0, high.why);
     check('scores: the true tape is counted, with the score that came out on the server; that the lie was refused has not used the ticket up', good.ok && good.status === 200 && good.score === tape.result.score && top.length === 1 && top[0].score === tape.result.score && top[0].machine === 'classic' && top[0].secs === tape.result.secs && !('ticket' in top[0]), `${good.score} in ${good.ms} ms. ${good.why || ''}`);
     check('scores: a ticket counts once: the same tape sent again is refused', !twice.ok && twice.status === 409 && /counted already/.test(twice.why) && (await s.top('classic')).length === 1, twice.why);
   }
@@ -79,7 +79,7 @@ export default async function scores(check) {
     const claimed = await s.submit(t2.ticket, { ...copy(tape), seed: t2.seed }); // and it says it had these
     const elsewhere = await s.submit(tb.ticket, tape);
     const renamed = await s.submit(tb.ticket, { ...copy(tape), machine: 'moon-bunnies', seed: tb.seed, table: bunnies });
-    check('scores: a tape that was played with other dice than its ticket\'s is refused, and so is one that only says it had them', !other.ok && /dice of its ticket/.test(other.why) && !claimed.ok && claimed.status === 422, `${other.why} | ${claimed.why}`);
+    check('scores: a tape that was played with other dice than its ticket\'s is refused, and so is one that only says it had them', !other.ok && /dice of its ticket/.test(other.why) && !claimed.ok && claimed.status === 200, `${other.why} | ${claimed.why}`);
     check('scores: a tape of another machine than the ticket\'s is refused, and so is one that only says it is of that machine', tb.ok && !elsewhere.ok && /its ticket is for "moon-bunnies"/.test(elsewhere.why) && !renamed.ok, `${elsewhere.why} | ${renamed.why}`);
     const [a, b] = await Promise.all([s.submit(t2.ticket, tape2), s.submit(t2.ticket, tape2)]);
     check('scores: the same ticket sent twice at the same moment is counted once', [a, b].filter((r) => r.ok).length === 1 && [a, b].some((r) => r.status === 409) && (await s.top('classic')).length === 2, [a, b].map((r) => r.why || 'counted').join(' | '));
@@ -121,7 +121,7 @@ export default async function scores(check) {
     later(made.result.secs + 30);
     const other = await s.submit(t.ticket, made);
     const disguised = await s.submit(t.ticket, { ...copy(made), table });
-    check('scores: a tape from another make of the table is refused, and one that says it is of this make is found out when it is played', made.table !== table && !other.ok && /another make of "classic"/.test(other.why) && !disguised.ok && disguised.status === 422, `${other.why} | ${disguised.why}`);
+    check('scores: a tape from another make of the table is refused, and one that says it is of this make is found out when it is played', made.table !== table && !other.ok && /another make of "classic"/.test(other.why) && !disguised.ok && disguised.status === 200, `${other.why} | ${disguised.why}`);
     const [oldTable, oldGame, gone] = [await s.issue({ machine: 'classic', game, table: made.table }), await s.issue({ machine: 'classic', game: '0123456789abcdef', table }), await s.issue({ machine: 'no-such-machine', game, table })];
     check('scores: a page with another make of the table or of the game gets no ticket and is told to load anew, before anybody plays', !oldTable.ok && oldTable.stale && oldTable.status === 409 && !oldGame.ok && oldGame.stale && !gone.ok && gone.status === 404, `${oldTable.why} | ${oldGame.why} | ${gone.why}`);
   }

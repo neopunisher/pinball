@@ -8,9 +8,6 @@
 const SERVER = (import.meta.env.VITE_SCORES || '').replace(/\/+$/, ''); // 'https://scores.example.com', or '/scores' on the site itself
 const GAME = import.meta.env.VITE_GAME || ''; // what this page is made of, as the build saw it (tools/game-print.mjs)
 
-/** Whether this copy of the game has a score server. */
-export const COUNTS = !!SERVER;
-
 /** The tape as it is sent: zipped where the browser can, a seventh of its size. */
 async function pack(tape) {
   const text = JSON.stringify(tape);
@@ -78,7 +75,7 @@ export function scoreDesk({ id, table, game, bus, say = () => {} }) {
     if (counted || !dice()) spare = null; // taken, or run out
     if (!counted) say(stale ? 'This game is not counted. Load the page again: there is a newer game' : 'This game is not counted: the score server could not be reached', 6000);
     ask();
-  }, 'scores');
+  }, 'score-desk');
   bus.on('taped', (e) => {
     if (game.deaf || !mine || e.game.seed !== mine.seed) return;
     const ticket = mine;
@@ -86,7 +83,7 @@ export function scoreDesk({ id, table, game, bus, say = () => {} }) {
     if (e.game.end !== 'over') return; // given up: there is nothing to count
     last = { ticket, tape: e.game };
     if (desk.auto) send();
-  }, 'scores');
+  }, 'score-desk');
 
   const desk = {
     auto: true, // every game that is over is sent by itself. A check may want to send it by hand

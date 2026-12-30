@@ -79,7 +79,7 @@ if (browser) {
         told('the tape', await s.eval('return __pinball.scores.said'));
       }
     }
-    const errors = s.errors().filter((t) => !/list of machines/.test(t) && !(lie && /\/tape\b/.test(t))); // the browser notes every refusal of the score server, and one was asked for
+    const errors = s.errors().filter((t) => !/list of machines/.test(t));
     if (errors.length) console.log(`  the page complained: ${errors.slice(0, 3).join(' | ')}`);
     const file = out || `tapes/${browser}-${built ? 'built' : 'browser'}.tape.json`;
     await mkdir(dirname(file), { recursive: true });
