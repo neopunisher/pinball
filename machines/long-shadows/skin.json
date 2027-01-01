@@ -1,0 +1,310 @@
+{
+  "emblem": "sun",
+  "palette": {
+    "bg1": "#8a5a34",
+    "bg2": "#22160f",
+    "line": "#e8b23a",
+    "accent": "#e8b23a",
+    "accent2": "#2fb6b0",
+    "text": "#fff3dc",
+    "ui": "#e8b23a"
+  },
+  "playfield": {
+    "art": "art/playfield.svg",
+    "font": "\"Avenir Next\", Avenir, \"Segoe UI\", \"Trebuchet MS\", sans-serif",
+    "glow": 0
+  },
+  "finishes": {
+    "wall": "brick",
+    "cabinet": "cast",
+    "rail": "brushed",
+    "bumperBody": "cast",
+    "bumperCap": "plastic"
+  },
+  "materials": {
+    "wall": {
+      "color": "#cfa672",
+      "roughness": 0.9
+    },
+    "rail": {
+      "color": "#e0b04a",
+      "roughness": 0.24,
+      "metalness": 1
+    },
+    "plastic": {
+      "color": "#2fb6b0",
+      "roughness": 0.16
+    },
+    "rubber": {
+      "color": "#4a2416",
+      "roughness": 0.85
+    },
+    "post": {
+      "color": "#f0d9ae",
+      "roughness": 0.6
+    },
+    "bumperBody": {
+      "color": "#d9b98a",
+      "roughness": 0.9
+    },
+    "bumperCap": {
+      "color": "#c2562e",
+      "roughness": 0.25,
+      "emissive": "#ff8a2a"
+    },
+    "bumperRing": {
+      "color": "#ffd98a"
+    },
+    "flipper": {
+      "color": "#f6e6c6",
+      "roughness": 0.3
+    },
+    "flipperRubber": {
+      "color": "#2fb6b0"
+    },
+    "sling": {
+      "color": "#c2562e",
+      "roughness": 0.6
+    },
+    "target": {
+      "color": "#2fb6b0",
+      "roughness": 0.14,
+      "emissive": "#0f6a66"
+    },
+    "dropTarget": {
+      "color": "#c2562e",
+      "roughness": 0.3
+    },
+    "cabinet": {
+      "color": "#a8492a",
+      "roughness": 0.75
+    },
+    "ramp": {
+      "color": "#ffe3b0",
+      "roughness": 0.08,
+      "metalness": 0.1,
+      "opacity": 0.42
+    },
+    "ball": {
+      "color": "#c9ced6",
+      "roughness": 0.03,
+      "metalness": 1
+    },
+    "plunger": {
+      "color": "#e8b23a",
+      "roughness": 0.25,
+      "metalness": 1
+    }
+  },
+  "room": {
+    "kind": "courtyard",
+    "light": "#ffd9a0",
+    "accent": "#2fb6b0",
+    "level": 1,
+    "haze": 0.12
+  },
+  "lighting": {
+    "background": [
+      "#1a2448",
+      "#c27a4a"
+    ],
+    "exposure": 1.1,
+    "env": 0.75,
+    "ambient": {
+      "color": "#ffe6c4",
+      "intensity": 0.42
+    },
+    "key": {
+      "color": "#fff0d6",
+      "intensity": 0.95,
+      "pos": [
+        22,
+        92,
+        40
+      ]
+    },
+    "lights": [
+      {
+        "color": "#ffb45a",
+        "intensity": 45,
+        "pos": [
+          26,
+          80,
+          16
+        ],
+        "distance": 60
+      },
+      {
+        "color": "#ffd9a0",
+        "intensity": 40,
+        "pos": [
+          8,
+          42,
+          14
+        ],
+        "distance": 46
+      },
+      {
+        "color": "#ffd9a0",
+        "intensity": 40,
+        "pos": [
+          44,
+          42,
+          14
+        ],
+        "distance": 46
+      },
+      {
+        "color": "#9fd8e8",
+        "intensity": 34,
+        "pos": [
+          26,
+          20,
+          16
+        ],
+        "distance": 52
+      }
+    ],
+    "bloom": {
+      "strength": 0.4,
+      "radius": 0.55,
+      "threshold": 1.6
+    }
+  },
+  "backbox": {
+    "title": "LONG SHADOWS",
+    "art": "art/backglass.svg",
+    "bg": "#1a0f0a",
+    "fg": "#ffe9c0",
+    "font": "\"Avenir Next\", Avenir, \"Segoe UI\", \"Trebuchet MS\", sans-serif",
+    "frame": "#b8863a",
+    "display": {
+      "type": "dmd",
+      "color": "#ffb23a"
+    }
+  },
+  "sound": {
+    "style": "em",
+    "root": 50,
+    "scale": "minor",
+    "bright": 0.95,
+    "reverb": 0.45,
+    "bumperPitch": 0.8,
+    "music": {
+      "bpm": 98,
+      "beats": 4,
+      "echo": 1.5,
+      "band": {
+        "lead": "whistle",
+        "second": [
+          "vibes",
+          0.5
+        ],
+        "arp": [
+          "harp",
+          0.7
+        ],
+        "pad": [
+          "strings",
+          0.5
+        ],
+        "bass": "contrabass",
+        "drums": "hands"
+      },
+      "parts": {
+        "shade": {
+          "chords": "i | bII | i | VII",
+          "arp": "1 . 5 . 8 5 3 .",
+          "pad": "o - - -",
+          "drums": {
+            "kick": "o . . . o . . ."
+          }
+        },
+        "court": {
+          "chords": "i | bII | i | VII | iv | i | bII | V",
+          "lead": "5 . 6 5 4 3 . 1 | 4 - . 3 b2 . . 4 | 5 . 6 5 3' . 1' . | 7 - . 5 4 . 2 . | 6 . 4 . 1' . 6 4 | 5 - 3 . 1 . . . | 4 . b2 . 4 6 . 4 | 5 - - . #7 . 2' .",
+          "arp": "1 5 8 5 3 5 8 5",
+          "bass": "1 . . 1 5 . 1 .",
+          "drums": {
+            "kick": "x . . x . . x .",
+            "snare": ". . o . x . . o",
+            "hat": "x o x o x o x o"
+          }
+        },
+        "water": {
+          "chords": "VI | VII | III | i | VI | VII | iv | V",
+          "lead": "3' . 1' . 6 . 1' . | 2' - 7 . 4 . . . | 5 . 7 . 3' . 2' 7 | 1' - 5 . . . 3 5 | 6 . 1' 3' . 1' 6 . | 7 . 2' 4' - . 2' . | 1' . 6 4 . 6 1' . | 2' - #7 . 5 . . .",
+          "second": ". | 7 - - - 4 - - - | . | 5 - - - 3 - - - | . | 2 - - - 4 - - - | . | 5 - - - #7 - - -",
+          "arp": "8 5 3 5 8 5 3 1",
+          "pad": "o - - -",
+          "bass": "1 . 5 . 1 . 5 .",
+          "drums": {
+            "kick": "x . . . x . o .",
+            "snare": ". . x . . o x .",
+            "hat": "o x o x o x o x"
+          }
+        },
+        "hours": {
+          "chords": "i | i | bII | i | iv | VII | bII | V",
+          "lead": "1' . 1' 5 . 6 5 . | 3' . 1' . 5 . . 3 | b2' . b2' . 6 4 . . | 1' . 5 . 3 . 1 . | 4' . 1' . 6 . 4 6 | 7 . 2' . 4' . 2' . | 6 . 4 b2' . 4 6 . | 5 . #7 2' 5' . . .",
+          "arp": "1 3 5 8 5 3 1 5",
+          "pad": "x - - -",
+          "bass": "1 . 1 . 5 1 . 5",
+          "drums": {
+            "kick": "x . . x x . . x",
+            "snare": ". . x . . x x .",
+            "hat": "x x x o x x x o"
+          },
+          "band": {
+            "lead": "fiddle",
+            "second": [
+              "bell",
+              0.5
+            ]
+          }
+        },
+        "corona": {
+          "chords": "i | VII | VI | V | i | bII | iv | V",
+          "lead": "5' . 3' 1' . 5 1' . | 4' . 2' 7 . 2' 4' . | 3' . 1' 6 . 1' 3' . | 2' . #7 5 . #7 2' . | 1' 1' . 3' 5' . 3' . | 4' . b2' 6 . b2' 4' . | 6' . 4' 1' . 4' 6' . | 5' - - . 2' . #7 .",
+          "second": "5 - - - 3 - - - | 7 - - - 4 - - - | 6 - - - 3 - - - | 5 - - - #7 - - -",
+          "arp": "1 5 8 5 3 5 1 5",
+          "pad": "x - x -",
+          "bass": "1 1 . 1 5 . 1 5",
+          "drums": {
+            "kick": "x . x . x . x .",
+            "snare": ". x . x . x . x",
+            "hat": "x x x x x x x x"
+          },
+          "band": {
+            "lead": "fiddle",
+            "second": [
+              "horn",
+              0.6
+            ],
+            "pad": [
+              "choir",
+              0.6
+            ]
+          }
+        },
+        "rest": {
+          "chords": "VI | VII | i | i",
+          "lead": "6 - 3' - 1' - 6 - | 7 - 4' - 2' - 7 - | 5 - - - 3 - - - | 1 - - - . . . .",
+          "pad": "o - - -",
+          "bass": "1 - - - 5 - - -"
+        }
+      },
+      "fill": {
+        "snare": ". . o x . x X X",
+        "hat": "x . x . x x x x"
+      },
+      "play": {
+        "wait": "shade",
+        "play": "court water court",
+        "chapter": "hours",
+        "multi": "corona",
+        "over": "rest"
+      }
+    }
+  }
+}

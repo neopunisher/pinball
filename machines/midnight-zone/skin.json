@@ -1,0 +1,308 @@
+{
+  "emblem": "star",
+  "palette": {
+    "bg1": "#0b2d4a",
+    "bg2": "#03101c",
+    "line": "#1f5f7a",
+    "accent": "#35f0e0",
+    "accent2": "#ff4fd8",
+    "text": "#dff8ff",
+    "ui": "#35f0e0"
+  },
+  "playfield": {
+    "art": "art/playfield.svg",
+    "font": "Optima, Candara, \"Gill Sans\", \"Trebuchet MS\", sans-serif",
+    "glow": 0
+  },
+  "finishes": {
+    "wall": "stone",
+    "cabinet": "hammered",
+    "bumperBody": "bark",
+    "bumperCap": "leather",
+    "post": "stone",
+    "plastic": "leather"
+  },
+  "materials": {
+    "wall": {
+      "color": "#33566a",
+      "roughness": 0.7
+    },
+    "rail": {
+      "color": "#9fc4cf",
+      "roughness": 0.22,
+      "metalness": 1
+    },
+    "plastic": {
+      "color": "#0e3a52",
+      "roughness": 0.35
+    },
+    "rubber": {
+      "color": "#0a1a28",
+      "roughness": 0.8
+    },
+    "post": {
+      "color": "#e2d8c0",
+      "roughness": 0.6
+    },
+    "bumperBody": {
+      "color": "#4a2a62",
+      "roughness": 0.6
+    },
+    "bumperCap": {
+      "color": "#3a1650",
+      "roughness": 0.3,
+      "emissive": "#ff4fd8"
+    },
+    "bumperRing": {
+      "color": "#ffd9f6"
+    },
+    "flipper": {
+      "color": "#dff6f4",
+      "roughness": 0.25
+    },
+    "flipperRubber": {
+      "color": "#0fa79c"
+    },
+    "sling": {
+      "color": "#ff4fd8",
+      "roughness": 0.5
+    },
+    "target": {
+      "color": "#9dffb0",
+      "roughness": 0.3,
+      "emissive": "#1f9a5a"
+    },
+    "dropTarget": {
+      "color": "#ff3552",
+      "roughness": 0.4
+    },
+    "cabinet": {
+      "color": "#0a2233",
+      "roughness": 0.45,
+      "metalness": 0.5
+    },
+    "ramp": {
+      "color": "#bdf3ff",
+      "roughness": 0.05,
+      "metalness": 0.1,
+      "opacity": 0.3
+    },
+    "ball": {
+      "color": "#c9ced6",
+      "roughness": 0.03,
+      "metalness": 1
+    },
+    "plunger": {
+      "color": "#9fc4cf",
+      "roughness": 0.2,
+      "metalness": 1
+    }
+  },
+  "room": {
+    "kind": "seabed",
+    "level": 0.95,
+    "light": "#8fd8ff",
+    "accent": "#35f0e0",
+    "haze": 0.25
+  },
+  "lighting": {
+    "background": [
+      "#010409",
+      "#062236"
+    ],
+    "exposure": 1.15,
+    "env": 0.6,
+    "ambient": {
+      "color": "#8fc8e8",
+      "intensity": 0.34
+    },
+    "key": {
+      "color": "#c8ecff",
+      "intensity": 0.85,
+      "pos": [
+        -16,
+        92,
+        30
+      ]
+    },
+    "lights": [
+      {
+        "color": "#35f0e0",
+        "intensity": 60,
+        "pos": [
+          12,
+          66,
+          15
+        ],
+        "distance": 50
+      },
+      {
+        "color": "#ff4fd8",
+        "intensity": 55,
+        "pos": [
+          32,
+          88,
+          15
+        ],
+        "distance": 50
+      },
+      {
+        "color": "#ffb84a",
+        "intensity": 40,
+        "pos": [
+          28,
+          56,
+          12
+        ],
+        "distance": 40
+      },
+      {
+        "color": "#7fc4ff",
+        "intensity": 45,
+        "pos": [
+          26,
+          22,
+          16
+        ],
+        "distance": 56
+      }
+    ],
+    "bloom": {
+      "strength": 0.6,
+      "radius": 0.65,
+      "threshold": 1.4
+    }
+  },
+  "backbox": {
+    "title": "THE MIDNIGHT ZONE",
+    "art": "art/backglass.svg",
+    "bg": "#03101c",
+    "fg": "#dff8ff",
+    "font": "Optima, Candara, \"Gill Sans\", \"Trebuchet MS\", sans-serif",
+    "frame": "#1f5f7a",
+    "display": {
+      "type": "dmd",
+      "color": "#6ff7e8"
+    }
+  },
+  "sound": {
+    "style": "synth",
+    "root": 53,
+    "scale": "minor",
+    "bright": 0.85,
+    "reverb": 0.75,
+    "bumperPitch": 0.8,
+    "music": {
+      "bpm": 88,
+      "beats": 4,
+      "echo": 1.5,
+      "band": {
+        "lead": [
+          "vibes",
+          0.9
+        ],
+        "second": [
+          "glass",
+          0.55
+        ],
+        "arp": [
+          "bell",
+          0.3
+        ],
+        "pad": [
+          "choir",
+          0.5
+        ],
+        "bass": "contrabass",
+        "drums": "machine"
+      },
+      "parts": {
+        "still": {
+          "chords": "i | VI | iv | i",
+          "arp": "1 . . 5 . . 8 .",
+          "pad": "o - - -"
+        },
+        "sink": {
+          "chords": "i | VII | VI | V | i | VII | iv | V",
+          "lead": "1' - 5 . 7 - 5 . | 7 - 4 . 5 - 2 . | 6 - 3 . 5 - 1 . | 2 - - . 5 - . . | 1' - 3' . 2' - 1' . | 2' - 7 . 1' - 4 . | 6 - 4 . 1' - 6 . | 5 - - - 7 - . .",
+          "arp": "1 . 5 . 8 . 5 .",
+          "pad": "o - - -",
+          "bass": "1 - . 1 5 - . .",
+          "drums": {
+            "kick": "x . . . o . . .",
+            "hat": ". . o . . . o ."
+          }
+        },
+        "drift": {
+          "chords": "VI | III | iv | i | VI | III | iv | V",
+          "lead": "3' - 1' 6 . 3' - . | 3' - 7 5 . 7 - . | 4' - 1' 6 . 4' - . | 3' - . 1' 5 - . . | 1' - 6 1' . 3' - . | 5' - 3' 7 . 5 - . | 6 - 1' 4' . 1' - . | 2' - - . 7 - 5 .",
+          "second": ". | 5 - - - 7 - - - | . | 5 - - - 3 - - - | . | 3 - - - 5 - - - | . | 7 - - - 5 - - -",
+          "arp": "1 3 5 8 . 5 3 .",
+          "pad": "o - - -",
+          "bass": "1 - . 5 1 - . .",
+          "drums": {
+            "kick": "x . . . x . o .",
+            "snare": ". . . . o . . .",
+            "hat": "o . o . o . o ."
+          }
+        },
+        "hunt": {
+          "chords": "i | i | bII | i | iv | i | bII | V",
+          "lead": "1' . 1' 5 . 3' - . | 1' . 5 7 . 1' - . | b2' . 4' 6 . b2' - . | 1' - 5 . 3 - . . | 4' . 1' 6 . 4' - . | 3' . 1' 5 . 3' - . | b2' . 6 4 . b2' - . | 2' - 7 . 5 . 7 2'",
+          "arp": "1 5 8 5 1 5 8 5",
+          "pad": "x - - -",
+          "bass": "1 . 1 1 . 1 5 .",
+          "drums": {
+            "kick": "x . . x . . x .",
+            "snare": ". . . . x . . .",
+            "hat": "x o x o x o x o"
+          }
+        },
+        "glow": {
+          "chords": "i | VI | III | VII | i | VI | iv | V",
+          "lead": "1' 3' 5' . 3' 1' 5 . | 1' 3' 6' . 3' 1' 6 . | 3' 5' 7' . 5' 3' 7 . | 2' 4' 7' . 4' 2' 7 . | 5' - 3' 1' 5' . 3' . | 6' - 3' 1' 6' . 3' . | 4' - 1' 6 4' . 6' . | 5' - 2' 7 5' - . .",
+          "second": "5 - - - 3 - - - | 6 - - - 3 - - - | 7 - - - 5 - - - | 7 - - - 4 - - -",
+          "arp": "1 3 5 8 5 3 5 8",
+          "pad": "x - - -",
+          "bass": "1 . 1 1 5 . 1 5",
+          "drums": {
+            "kick": "x . . . x . . .",
+            "snare": ". . x . . . x .",
+            "hat": "x x x x x x x x"
+          },
+          "band": {
+            "lead": [
+              "bell",
+              0.8
+            ],
+            "arp": [
+              "pluck",
+              0.4
+            ],
+            "pad": [
+              "strings",
+              0.5
+            ]
+          }
+        },
+        "rest": {
+          "chords": "iv | VI | i | i",
+          "lead": "6 - 4 - 1' - 6 - | 3' - 1' - 6 - 3 - | 5 - - - 3 - 1 - | 1 - - - . . . .",
+          "pad": "o - - -",
+          "bass": "1 - - - 5 - - -"
+        }
+      },
+      "fill": {
+        "hat": "o o x x x x X X",
+        "snare": ". . . . o . x ."
+      },
+      "play": {
+        "wait": "still",
+        "play": "sink drift sink",
+        "chapter": "hunt",
+        "multi": "glow",
+        "over": "rest"
+      }
+    }
+  }
+}

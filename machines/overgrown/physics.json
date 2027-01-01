@@ -1,0 +1,19 @@
+{
+  "tiltDeg": 7.8,
+  "drop": {
+    "threshold": 40
+  },
+  "bumper": {
+    "kick": 190
+  },
+  "sling": {
+    "kick": 240
+  },
+  "nudge": {
+    "strength": 28
+  },
+  "vines": {
+    "frost": 7,
+    "frosts": 1
+  }
+}

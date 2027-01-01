@@ -2,6 +2,7 @@
 // skin, then each frame mirrors the physics state (balls, flippers, bumper hits,
 // drop targets, spinner, plunger, lamps) onto them. Where the camera stands is in cameras.js.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Cameras } from './cameras.js';
@@ -14,10 +15,11 @@ import { Balls } from './ball.js';
 import { FINISHES } from './grain.js';
 import { pbrSet, DEFAULT_FINISH, forgetTextures } from './pbr.js';
 import { HARDWARE, assemble, place, relief } from './detail.js';
+import { STILL } from './ground.js';
 import { whenLost } from './lost.js';
 import { Scoreboard, forgetPaint } from './scoreboard.js';
 import { PARTS } from './parts/index.js';
-import { buildBackbox, buildWorld, glassAt } from './parts/cabinet.js';
+import { buildBackbox, buildPane, buildWorld, glassAt } from './parts/cabinet.js';
 import { RENDER } from './elements/index.js';
 import { roomFor } from './rooms/index.js';
 
@@ -26,11 +28,14 @@ import { roomFor } from './rooms/index.js';
 const EXPOSURE = 1.4; // on top of the skin's own
 const MAX_WHITE = 0.9; // the most of the key light, after exposure, that a part may send back (see mat())
 const GLOW = 1.3; // from this brightness on, after exposure, light spreads
-const GLOW_SCALE = 0.5;
+const GLOW_SCALE = 0.6;
 const ROOM = 0.015; // how bright the room around the machine may be
 const CEILING = 0.8; // the light overhead that the ball mirrors
 const FLASH = 1.4; // how much light flash() adds
 const CLOSE = new Set(['ball', 'follow', 'chase', 'drain']); // cameras that show the ball large
+const VIGNETTE = 0.3; // how much darker the corners of the picture are than its middle
+const LEAP = 15; // cm: a ball that is further away than that in the next picture has come through a tunnel
+const SMALL = 56; // pixels: a ball whose radius in the picture is less has its mirror drawn less often, down to a side for every third picture
 const DRAFT = 30; // the layer of what a picture of the half-built table shows: see draft()
 
 export class View extends Cameras {
@@ -206,6 +211,7 @@ export class View extends Cameras {
     buildBackbox(this);
     this.room = roomFor(this); // a real one around the machine, if the skin has one
     this.world.traverse((o) => { if (o.material?.map === this.bbTex) this.screen = o; });
+    buildPane(this);
     this.buildComposer();
     this.resize();
     if (this.ghost) { // nobody needs a picture of a table that is being built any more
@@ -286,7 +292,7 @@ export class View extends Cameras {
     this.scene.add(rg);
     this.pointLights = [];
     for (const l of lt.lights || []) {
-      const p = new THREE.PointLight(l.color, l.intensity, l.distance, 2);
+      const p = new THREE.PointLight(this.gi.color || l.color, l.intensity, l.distance, 2); // a chapter that has coloured the table's light goes on
       p.position.copy(this.P(l.pos[0], l.pos[1], l.pos[2]));
       this.fieldLights.add(p);
       this.pointLights.push({ light: p, base: l.intensity, color: new THREE.Color(l.color) });
@@ -303,7 +309,7 @@ export class View extends Cameras {
     this.bloom = new Glow(b.strength * GLOW_SCALE, b.radius, Math.max(b.threshold, GLOW / this.exposure), this.tier.glow);
     this.glow();
     c.addPass(this.bloom);
-    c.addPass(new Screen(this.bloom));
+    c.addPass(new Screen(this.bloom, this.pixelScale === 1 && this.skin.render?.vignette !== false ? VIGNETTE : 0));
     this.composer = c;
   }
 
@@ -381,7 +387,9 @@ export class View extends Cameras {
   }
   /** After every part has been built: draw the still pieces and the hardware. */
   finish(root) {
-    for (const { shadow, pieces } of this.stills.values()) root.add(...assemble(pieces, { shadow }).children);
+    const put = []; // what stands still and lets no light through is what shades the wood around it: see ground.js
+    for (const { shadow, pieces } of this.stills.values()) put.push(...assemble(pieces, { shadow }).children);
+    if (put.length) root.add(...put);
     for (const [kind, list] of this.fasteners) {
       const h = HARDWARE[kind];
       const mat = this.mat(this.skin.materials.rail, { relief: h.relief && this.relief(...h.relief) }, 'chrome');
@@ -389,7 +397,27 @@ export class View extends Cameras {
       list.forEach((m, i) => mesh.setMatrixAt(i, m));
       mesh.receiveShadow = true;
       root.add(mesh);
+      put.push(mesh);
     }
+    for (const o of put) if (!o.material.transparent && o.material.opacity === 1) o.layers.enable(STILL);
+    this.castAsOne(root, put.filter((o) => o.castShadow && !o.isInstancedMesh && o.material.side === THREE.FrontSide));
+  }
+
+  /**
+   * The still pieces are some twenty shapes, one for each material, but a shadow has no material: one shape casts it for all
+   * of them. It has corners only for the shadow's own pass, and in the picture itself there is nothing of it.
+   */
+  castAsOne(root, meshes) {
+    if (!this.shadowsOn || meshes.length < 2) return;
+    const g = mergeGeometries(meshes.map(({ geometry: { index, attributes: { position } } }) => new THREE.BufferGeometry().setIndex(index).setAttribute('position', position)));
+    if (!g) return;
+    g.setDrawRange(0, 0);
+    const one = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'Shadows', vertexShader: 'void main() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }', fragmentShader: 'void main() { discard; }', colorWrite: false, depthWrite: false }));
+    one.castShadow = true;
+    one.onBeforeShadow = () => g.setDrawRange(0, Infinity);
+    one.onAfterShadow = () => g.setDrawRange(0, 0);
+    for (const o of meshes) o.castShadow = false;
+    root.add(one);
   }
 
   /** Throw a group away, but only after the next picture: a shader that the new table has in common with the old one stays compiled. */
@@ -492,6 +520,7 @@ export class View extends Cameras {
       draft.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); });
     }
     this.finish(root);
+    this.ground?.bake();
     yield 1;
     // One material has one shader at a time. The one for shadows is the same for everything, and would change it back and
     // forth in every picture for pieces that bend or come in numbers: those get their own.
@@ -748,10 +777,34 @@ export class View extends Cameras {
     for (const b of this.ballMeshes.values()) b.material = m;
     return m;
   }
+  /**
+   * How many sides of the ball's mirror to draw anew for this picture. A ball that is small in the picture (from the player's
+   * place it is some forty pixels across) gets one for every second or third picture: a side is the whole table drawn once
+   * more, and nobody sees in so small a mirror that it is a fifth of a second behind.
+   */
+  mirrorSides() {
+    const most = this.tier.sides[+CLOSE.has(this.camMode)];
+    const ball = this.ballMeshes.get((this.camBall || this.physics.balls[0])?.id);
+    if (CLOSE.has(this.camMode) || !ball) return most;
+    const far = ball.getWorldPosition(this._w).distanceTo(this.camera.position);
+    const at = (this.mirrorAt ||= this._w.clone());
+    if (at.distanceTo(this._w) > LEAP) this.behind = 6; // all it mirrors is of another place: make haste
+    at.copy(this._w);
+    if (this.behind > 0) {
+      this.behind -= most;
+      return most;
+    }
+    const px = ((this.layout.ballRadius * ball.scale.x) / far) * (this.renderer.domElement.height / 2) / Math.tan((this.camera.fov * Math.PI) / 360); // its radius in the picture
+    const share = Math.max(0.34, px / SMALL) * (this.lean ? 2 : 1); // a slow device is only asked for every other picture: see render()
+    this.owed = Math.min(most, (this.owed || 0) + most * Math.min(1, share));
+    const sides = Math.floor(this.owed + 1e-6);
+    this.owed -= sides;
+    return sides;
+  }
   /** What the ball mirrors: a picture in every direction from where it is. One side of the six is drawn anew each time. */
   captureReflections(sides = 1) {
     const ball = this.ballMeshes.get((this.camBall || this.physics.balls[0])?.id);
-    if (!ball) return;
+    if (!ball?.visible) return; // none, or one that is out of sight in a tunnel
     ball.getWorldPosition(this.cubeCam.position);
     const hide = [this.fx.group, ...this.ballMeshes.values()].filter((o) => o.visible); // a spark right at the ball would fill its whole reflection
     for (const o of hide) o.visible = false;
@@ -857,7 +910,7 @@ export class View extends Cameras {
     this.renderer.shadowMap.autoUpdate = !odd;
     this.composer.render();
     // after the main pass, which has drawn the shadows it needs
-    const sides = this.lean && !odd ? 0 : this.tier.sides[+CLOSE.has(this.camMode)];
+    const sides = this.lean && !odd ? 0 : this.mirrorSides();
     if (this.useReflections && sides) this.captureReflections(sides);
     for (const f of this.gone.splice(0)) f();
   }

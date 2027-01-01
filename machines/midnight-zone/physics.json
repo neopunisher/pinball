@@ -1,0 +1,16 @@
+{
+  "tiltDeg": 6.6,
+  "rollingDrag": 0.07,
+  "drop": {
+    "threshold": 30
+  },
+  "bumper": {
+    "kick": 185
+  },
+  "sling": {
+    "kick": 210
+  },
+  "nudge": {
+    "strength": 28
+  }
+}

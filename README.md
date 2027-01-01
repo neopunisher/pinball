@@ -76,7 +76,7 @@ turned away, and the card says what to do about it. If one machine is broken, th
 | **Lucky Tulip** | half pachinko | brass nails, three tulips that open one another, a bowl with three holes, a Ferris wheel, a bamboo tipper, and reels: three alike open the trapdoor for the Tulip Rush |
 | **Too Close to Call** | election night, November 2026 | knock the forecast needle blue or red and the desk calls a race of the US midterms for whoever really won it, from James Talarico to Byron Donalds; sweep the ballots into the box, tip Texas over, 5 chapters of close races, then the last call with three balls |
 
-The last ten could not be built, or only with a trick. The first five of them stand in rooms of their own, which play along:
+The last fourteen could not be built, or only with a trick. The first five of them and the last four stand in rooms of their own, which play along:
 
 | Machine | For | What is on it |
 | --- | --- | --- |
@@ -90,6 +90,10 @@ The last ten could not be built, or only with a trick. The first five of them st
 | **Back in Five Minutes** | second chances | a shop outside time: a pocket watch in the floor makes an echo of your ball that goes the same way again and hits it all again, and meeting yourself is a paradox |
 | **The Creature in Row G** | midnight movies | a 3-D monster picture whose creature has got out: the launch button changes the lens from red to cyan, and walls, bumpers and targets come and go with it |
 | **Liberty Out Loud** | speaking up | a town square and the five freedoms of the First Amendment: the ball has a voice that shouts down the black bars of the Bureau of Hush, a cracked bell, a printing press and five lanterns |
+| **Long Shadows** | patience | a garden under a sun that crosses the sky in a minute and a half, where every shadow is a solid wall: an obelisk's points at the stone that is worth hitting, those of two brass blades open one lane and shut another, and the launch button holds the sun still |
+| **Overgrown** | gardeners, by night | six vines that grow while you play: cut the green ends off before they close the lanes, let the ivy guard your outlanes and the rose come into bloom. A flytrap, toadstools, something in the compost, and one frost a ball that makes everything brittle |
+| **Full Circle** | a quiet evening | the ball is a brush: it rolls through ink, draws a line wherever it goes, and whatever a closed ring has inside it is hit. A turning moon, a carp pond, a bridge, and a button that lifts the brush |
+| **The Midnight Zone** | divers | the bed of the deep sea: vents breathe bubbles that carry the ball over everything, past jellyfish that nothing else reaches, until the launch button pops them. An anglerfish with its mouth open, and a ramp through the ribs of a whale |
 
 ## A machine is a zip
 
@@ -235,7 +239,7 @@ has and no others, so what two models share belongs in a file of its own. The ar
 `src/arcade.js`) and a few plain shapes for the small copy on the cabinet (`src/render/miniature.js`); the checks tell you if you
 forget.
 
-**Parts that nobody can build.** Thirteen more kinds, made the same way, are for tables that need not obey the laws of nature:
+**Parts that nobody can build.** Seventeen more kinds, made the same way, are for tables that need not obey the laws of nature:
 
 | Part | Example | What it does |
 | --- | --- | --- |
@@ -251,6 +255,10 @@ forget.
 | `echoes` | `{ "id": "ring", "x": 26, "y": 62, "sec": 8, "loops": 3 }` | a ring that makes an echo of the ball that rolls through it: the last seconds of its way are played again, and whatever it hit then is hit again now, and pays. A ball that meets its own echo makes a paradox |
 | `veils` | `{ "id": "gate", "world": "b", "a": [12, 68], "b": [24, 62] }` | a wall, post, bumper (`kick`) or target (`"kind": "target"`) that is there in one of two worlds only. The launch button changes the world; in the other one it is a drawing in the air that balls go through |
 | `shouts` | `{ "id": "box", "x": 26, "y": 44 }`, `{ "id": "bar1", "kind": "bar", "a": [8, 70], "b": [18, 75], "hits": 3 }` | the ball has a voice: it grows with every hit and is full at once on a soapbox, and then the launch button makes every ball shout: a ring of sound that hits whatever it reaches, and breaks the black bars that the rules lay over the table |
+| `bubbles` | `{ "id": "vent", "x": 20, "y": 46, "path": [[22, 56], [27, 68]] }` | a vent that breathes bubbles: one takes the ball inside and carries it over everything along its path, until LAUNCH pops it or the path ends. `"kind": "jelly"` is a jellyfish that only a ball in a bubble can sting, `"kind": "spike"` an urchin that pops what touches it |
+| `inks` | `{ "id": "stone", "x": 26, "y": 40, "r": 2.6, "line": 180 }` | an ink stone: a ball that rolls over it draws a line wherever it goes, until the ink is used up. Where the line crosses itself a ring closes, and everything inside it is hit. `"kind": "seal"` is a stamp made to be ringed, with a `mark` (`moon`, `carp`, `peak`, `crane`, `pine`, `wave`, `reed`, `cloud`). The launch button lifts the brush and sets it down |
+| `shadows` | `{ "id": "sun", "kind": "sun", "secs": 90 }`, `{ "id": "great", "x": 26, "y": 50, "h": 9, "great": true }` | a sun crosses the sky, and the shadow of every gnomon is a solid wall that swings with it, long in the morning and short at noon. `"kind": "stone"` is an hour stone that is worth hitting while the great shadow points at it; `"kind": "lantern"` throws shadows at night. The launch button holds the sun still |
+| `vines` | `{ "id": "ivy", "path": [[6, 50], [14, 56], [20, 52]], "rate": 1.5 }` | a wall that is alive: it grows from its root along its path. A ball cuts it off where it is still green and bounces off the wood further back; at the end of its path it blooms, and a ball that hits the flower makes it wither and start again. The launch button brings a frost, in which nothing grows and everything breaks |
 | `contraptions` | `{ "id": "clock", "x": 80, "y": 70, "z": 24, "nodes": [...], "poses": { ... } }` | a mechanism that hangs in the air: gears that mesh, chains, eyes, hands, a swarm of tiles that writes. `tools/machines/wonders.mjs` has six whole ones, a dragon among them |
 
 Cues in the rules bend the rest, for a while: `{ "ball": { "size": 0.55, "of": "bubble" } }` (0.5 to 2.2 times as big, made of
@@ -361,10 +369,17 @@ roughness map are made; and where it is big enough to see from the side (rock, c
 the surface itself. Workers make all those pictures while the page builds the table (`src/render/crew.js`); where a browser
 has none, the page does it. The menu has surface detail and glass shine on or off, and texture detail from 512 to 2048.
 An `exposure` of 1 is normal. White parts are held just below the brightness from which light spreads (`GLOW` in
-`src/render/view.js`), so only what shines by itself glows, however bright a skin is. A skin's `bloom.strength` is halved.
+`src/render/view.js`), so only what shines by itself glows, however bright a skin is. A skin's `bloom.strength` is taken at 0.6.
 An outer wall whose finish is stone, brick, planks, shingle, bark or crater is really built that way; quilt and tread are only
 drawn. A material's `grain` makes its pattern coarser. An inner wall with `"outer": true` becomes thick displaced rock behind its
 line; the ball rolls on the right of the way it is drawn.
+
+The wood is darker where little light gets in, around a post, along a wall, under a ramp and under each ball, and it has warm
+pools of light around the bumpers, slingshots, top lanes and targets, as from the bulbs of a real machine. Both are worked out
+once, while the table is built (`src/render/ground.js`), into one small texture, so they cost a picture next to nothing. The
+sheet of glass over the table mirrors the lit scoreboard (Glass shine in the menu), and the corners of the picture are a little
+darker than its middle. A skin that wants less says so in `render`: `bulbs: 0.5` (0: none), `contact: false` (neither shade nor
+bulbs), `pane: false`, `vignette: false`.
 
 The playfield is a sheet of painted plywood; its grain shows only close up. Openings are sawn out per pixel: a part that is
 sunk into the table says where with `cut(it)`, which returns `[{ x, y, r }]`, with `w` and `d` for a rectangle. Rollover wires
@@ -396,7 +411,7 @@ shot. The first lock is lit from the start, and two locked balls start multiball
 * The backglass has a real display, of the kind the machine is made with: turning score reels, glowing segments, a 128 x 32 dot matrix or painted letters. It shows every player's score and whose turn it is, the ball, extra balls (SHOOT AGAIN), the bonus as it counts down, combos, the chapter with its picture and the time left, DANGER and TILT, and after the game the match, whose numbers run and stop. Between games it goes through the high scores, the last game and the score that wins an extra ball.
 * Whoever makes the high-score table gets a close look at the display while entering initials. The camera goes up there by itself.
 * The cameras that move with the ball (`ball`, `chase`, `follow`) no longer lose it, on a phone neither. `cinema` goes to and fro in front of the machine.
-* The machine stands in a dark room, or in one of its own: a forge, a palace of crystal, an observatory, a study, a child's bedroom or a laboratory. Those take part in the game: they shake, change their light, fill with smoke and laser beams, and what lies about in them falls when gravity turns over.
+* The machine stands in a dark room, or in one of its own: a forge, a palace of crystal, an observatory, a study, a child's bedroom, a laboratory, a sundial courtyard, a greenhouse, an ink painter's teahouse or the sea bed. Those take part in the game: they shake, change their light, fill with smoke and laser beams, and what lies about in them falls when gravity turns over.
 * White is white, and only lamps and flashes glow. The ball stays bright steel on the dark tables too.
 * Sparks, rings and score numbers are drawn around the ball, never over it, and numbers do not lie on top of each other.
 * If your system asks for less motion, nothing shakes, flashes are weak, and lamps fade instead of blinking.
@@ -520,7 +535,7 @@ export default {
                flipperRubber, sling, target, dropTarget, cabinet, ramp, ball, plunger },
   lighting: { background: [top, bottom], exposure, env, ambient, key, lights: [], bloom: {strength,radius,threshold} },
   render: { pixelScale: 0.4, bloom: false, shadows: false },  // optional
-  room: { kind: 'forge'|'hall'|'observatory'|'parlour'|'bedroom'|'laboratory',
+  room: { kind: 'forge'|'hall'|'observatory'|'parlour'|'bedroom'|'laboratory'|'watchparty'|'courtyard'|'greenhouse'|'teahouse'|'seabed',
           floor, walls, light, accent, level: 1, haze: 0.3 },   // optional: a real room around the machine, see src/render/room.js
   backbox: { title, bg, fg, font, frame },
   sound: { style: 'em'|'synth'|'chip', root: 60, scale: 'major'|'minor'|'pent', bright, reverb, bumperPitch,

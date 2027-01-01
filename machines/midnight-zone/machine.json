@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "midnight-zone",
+  "name": "The Midnight Zone",
+  "version": "1.0.0",
+  "order": 250,
+  "theme": "future",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "A machine that stands on the sea bed, a thousand metres down. Vents breathe bubbles that lift the ball over everything: ride one, and pop it with LAUNCH to fall where you choose. The jellyfish hang where only a bubble reaches.",
+  "plugins": [
+    "plugins/deep.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

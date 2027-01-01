@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "long-shadows",
+  "name": "Long Shadows",
+  "version": "1.0.0",
+  "order": 220,
+  "theme": "future",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "A sundial garden where the sun crosses the sky in a minute and a half. Here every shadow is solid: they swing over the playfield like slow doors, push the ball, open one lane and close another. LAUNCH holds the sun still.",
+  "plugins": [
+    "plugins/daylight.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

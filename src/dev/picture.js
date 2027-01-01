@@ -258,9 +258,19 @@ export async function verifyPicture(P, check, fresh) {
       const b = physics.spawnBall(26, 45, 0, 0);
       view.update(1 / 60);
       const turns = (lean) => { view.lean = lean; view.render(); const { side } = view; for (let i = 0; i < 4; i++) view.render(); return (view.side - side + 600) % 6; };
-      const each = view.tier.sides[+['ball', 'follow', 'chase', 'drain'].includes(view.camMode)];
+      const cam = view.camMode;
+      view.camMode = 'ball'; // close to the ball, where its mirror is large in the picture
+      const each = view.tier.sides[1];
       const [full, half] = [turns(false), turns(true)];
       check('a slow device draws a side of the ball\'s mirror for every other picture only', full === (4 * each) % 6 && half === (2 * each) % 6, `sides drawn in four pictures: ${4 * each}, and ${half} when it is slow (on from ${full} to ${half} of six)`);
+      // from the player's place the ball is small, and its mirror is drawn less often, but never left as it was
+      view.camMode = 'player';
+      const capture = view.captureReflections;
+      const count = (lean) => { let n = 0; view.captureReflections = (k = 1) => { n += k; capture.call(view, k); }; view.lean = lean; for (let i = 0; i < 24; i++) view.render(); delete view.captureReflections; return n; };
+      const most = 24 * view.tier.sides[0];
+      const [quick, slow] = [count(false), count(true)];
+      check('from far away the ball\'s mirror is drawn less often, at least for every fourth picture, and on a slow device no more often than on a quick one', quick >= 6 && quick <= most && slow >= 6 && slow <= quick + 1, `sides drawn in 24 pictures: ${quick}, and ${slow} when it is slow`);
+      view.camMode = cam;
       physics.removeBall(b);
     }
     view.steps = was.steps;
@@ -417,7 +427,7 @@ export async function verifyPicture(P, check, fresh) {
   view.camSmooth = 100;
   // A light that is on its way somewhere is let arrive first (a house that flickers, a flasher that dies away): the picture
   // afterwards is of the same moment, but what mirrors the table is taken anew, and would show the light where it is by then.
-  const moving = () => Math.abs(view.gi.level - view.gi.target) > 0.002 || (view.dyn.flashers || []).some((f) => physics.time - f.until < 0.3);
+  const moving = () => view.room?.way.t < 1 || Math.abs(view.gi.level - view.gi.target) > 0.002 || (view.dyn.flashers || []).some((f) => physics.time - f.until < 0.3);
   for (let i = 0; i < 200 && moving(); i++) P.advance(1 / 20);
   P.advance(1 / 60);
   const whole = () => { for (let i = 0; i < 8; i++) view.render(); const p = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };

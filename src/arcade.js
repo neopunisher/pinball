@@ -698,6 +698,10 @@ function room(scene, M, width, x0, rows) {
 
 // What is special on a table, in a player's words, the rarest first. A | marks where the s goes when there are several of them
 const SPECIAL = {
+  shadows: { gnomon: 'solid shadow', sun: 'sun| that crosses the sky', stone: 'hour stone', lantern: 'lantern' },
+  vines: 'growing vine',
+  inks: { stone: 'inkwell', seal: 'seal| to ring' },
+  bubbles: 'bubble vent',
   splitters: 'ball splitter', echoes: 'time echo', veils: 'wall| from another world', shouts: { box: 'crate| to shout from', bar: 'black bar| to break' },
   needles: 'swinging needle', seesaws: 'tipping floor', ballots: 'ballot box| to fill',
   reels: 'set| of lucky reels', races: 'derby', chimes: { bars: 'glockenspiel', bells: 'set| of bells', strings: 'harp' },
@@ -1327,14 +1331,16 @@ export async function startArcade() {
     camera.lookAt(me.x + (calm ? 0 : Math.max(-40, Math.min(40, me.vx * 0.08))), look.y + (LOOK.far[0] - look.y) * arc, me.z - look.by - (LOOK.far[1] - look.by) * arc);
   }
 
-  /** What cabinets have in common is drawn only where you can see one, and what stands on a table only in the row you are in or on your way to. */
-  function show() {
+  /** What cabinets have in common is drawn only where you can see one, and what stands on a table only in the row you are in or on your way to.
+   *  Its playfield can be seen in the next row too. Further on the cabinets in between hide it, unless you see them `all` from above. */
+  function show(all) {
     for (const l of lots) l.count = 0;
     const put = (l, at, color) => { if (l.count < l.instanceMatrix.count) { l.setMatrixAt(l.count, at); l.setColorAt(l.count++, color); } };
     for (const s of seen) {
       const close = s.lane === here || s.lane === me.lane;
       s.own.solid.visible = close && !!s.m;
       s.own.clear.visible = close && s.panes;
+      s.own.field.visible = all || close || !!s.fall || s.lane.n < Math.max(here.n, me.lane.n) + 2;
       for (const l of s.alike) put(l, s.body.matrix, l.material === M.plastic ? s.trim : WHITE);
       if (close) for (const cap of s.caps) put(domes, spare4.multiplyMatrices(s.body.matrix, cap.at), s.lamp[cap.on]);
     }
@@ -1348,8 +1354,9 @@ export async function startArcade() {
     camera.updateMatrixWorld();
     sight.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     seen = machines.filter((s) => s.here && (renderer.shadowMap.needsUpdate || sight.intersectsBox(s.room))); // the shadows are drawn once, those of all machines
-    const now = [here.n, me.lane.n, ...seen.map((s) => s.id)].join();
-    if (now !== shown) { shown = now; show(); }
+    const all = !!me.hop || renderer.shadowMap.needsUpdate;
+    const now = [here.n, me.lane.n, all, ...seen.map((s) => s.id + (s.fall ? '+' : ''))].join();
+    if (now !== shown) { shown = now; show(all); }
     renderer.render(scene, camera);
   }
   function resize() {

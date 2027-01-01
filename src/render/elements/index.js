@@ -9,7 +9,7 @@
 // The table is rebuilt when the skin changes: everything under `root` is disposed for you (a texture made here
 // needs material.userData.ownMap = true).
 //
-// A table has a few of the forty kinds, and a page loads those only: bring() them before the table is built.
+// A table has a few of the forty-odd kinds, and a page loads those only: bring() them before the table is built.
 const FILES = {
   captives: () => import('./captives.js'),
   varis: () => import('./varis.js'),
@@ -53,6 +53,10 @@ const FILES = {
   needles: () => import('./needles.js'),
   ballots: () => import('./ballots.js'),
   seesaws: () => import('./seesaws.js'),
+  shadows: () => import('./shadows.js'),
+  vines: () => import('./vines.js'),
+  inks: () => import('./inks.js'),
+  bubbles: () => import('./bubbles.js'),
   flights: () => import('../parts/flights.js'), // no part, but as rare as one: ramps that lead through the air
 };
 

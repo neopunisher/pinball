@@ -1,0 +1,625 @@
+{
+  "howTo": [
+    "Thorns and yellow flowers: cut them, they shut the lanes.",
+    "Green leaves: let them grow, they help you.",
+    "Hit a flower. The midnight rose pays most.",
+    "LAUNCH brings a frost: the vines stop, and break."
+  ],
+  "action": "brings a frost: nothing grows, and every vine breaks where you hit it",
+  "game": {
+    "balls": 3,
+    "extraBalls": 1,
+    "replay": 1800000,
+    "skill": {
+      "top1": 8000,
+      "top2": 15000,
+      "top3": 8000
+    }
+  },
+  "shots": {
+    "ramp": {
+      "on": "ramp",
+      "id": "trellis",
+      "phase": "exit",
+      "lamp": "shotTrellis",
+      "name": "THE TRELLIS"
+    },
+    "gutter": {
+      "on": "spinner",
+      "id": "vane",
+      "lamp": "shotGutter",
+      "name": "THE GUTTER"
+    },
+    "trap": {
+      "on": "kicker",
+      "id": "trap",
+      "lamp": "shotTrap",
+      "name": "THE FLYTRAP"
+    },
+    "pods": {
+      "on": "drop",
+      "lamp": "shotPods",
+      "name": "SEED PODS"
+    },
+    "hatch": {
+      "on": "hole",
+      "id": "hatch",
+      "lamp": "shotHatch",
+      "name": "THE COMPOST"
+    },
+    "bells": {
+      "on": "standup",
+      "kind": "bell",
+      "lamp": "shotBells",
+      "name": "BELL JARS"
+    },
+    "toads": {
+      "on": "bumper",
+      "lamp": "shotToads",
+      "name": "TOADSTOOLS"
+    },
+    "cut": {
+      "on": "cut",
+      "name": "CUT A VINE"
+    },
+    "flower": {
+      "on": "vine",
+      "phase": "flower",
+      "lamp": "shotRose",
+      "name": "A FLOWER"
+    },
+    "rose": {
+      "on": "vine",
+      "id": "rose",
+      "phase": "flower",
+      "lamp": "shotRose",
+      "name": "THE MIDNIGHT ROSE"
+    },
+    "ice": {
+      "on": "vine",
+      "phase": "break",
+      "lamp": "frost",
+      "name": "BREAK A FROZEN VINE"
+    },
+    "beast": {
+      "on": "lurker",
+      "phase": "touch",
+      "lamp": "seed2",
+      "name": "WHAT IS IN THE COMPOST"
+    }
+  },
+  "story": {
+    "name": "A Night In The Glasshouse",
+    "description": "Three cuts, flowers, pods or bell jars light the flytrap and the trellis, which start the next chapter of the night. After five chapters the whole house blooms at once.",
+    "start": [
+      "trap",
+      "ramp",
+      "hatch"
+    ],
+    "qualify": {
+      "shot": [
+        "cut",
+        "flower",
+        "pods",
+        "bells"
+      ],
+      "count": 3,
+      "say": "THE FLYTRAP IS HUNGRY"
+    },
+    "chapters": [
+      {
+        "id": "pruning",
+        "name": "PRUNING",
+        "lamp": "ch1",
+        "image": "art/chapters/pruning.svg",
+        "intro": [
+          "THE BRAMBLES ARE OUT OF HAND",
+          "CUT THEM BACK"
+        ],
+        "time": 50,
+        "shotScore": 3000,
+        "award": 40000,
+        "goals": [
+          {
+            "shot": [
+              "cut",
+              "flower"
+            ],
+            "count": 4,
+            "say": "CUT THE VINES"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 1,
+            "color": "#dcffc8"
+          },
+          {
+            "room": {
+              "color": "#7ab070",
+              "level": 0.7
+            }
+          },
+          {
+            "part": "creeper",
+            "len": 7,
+            "rate": 3
+          },
+          {
+            "part": "bramble",
+            "len": 7,
+            "rate": 3
+          },
+          {
+            "part": "rose",
+            "rate": 2
+          },
+          {
+            "part": "honeysuckle",
+            "rate": 2
+          }
+        ],
+        "onEnd": [
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          },
+          {
+            "part": "creeper",
+            "rate": 1
+          },
+          {
+            "part": "bramble",
+            "rate": 1
+          },
+          {
+            "part": "rose",
+            "rate": 1
+          },
+          {
+            "part": "honeysuckle",
+            "rate": 1
+          }
+        ]
+      },
+      {
+        "id": "midnight",
+        "name": "MIDNIGHT BLOOM",
+        "lamp": "ch2",
+        "image": "art/chapters/midnight.svg",
+        "intro": [
+          "ONE NIGHT A YEAR IT OPENS",
+          "LET THE ROSE GROW, THEN HIT IT"
+        ],
+        "time": 60,
+        "shotScore": 10000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": "flower",
+            "count": 1,
+            "say": "HIT A FLOWER"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.7,
+            "color": "#cfe8ff"
+          },
+          {
+            "room": {
+              "color": "#cfe8ff",
+              "level": 0.4,
+              "haze": 0.4
+            }
+          },
+          {
+            "part": "rose",
+            "len": 9,
+            "rate": 6
+          }
+        ],
+        "onComplete": [
+          {
+            "flash": "all",
+            "dur": 0.8
+          },
+          {
+            "slow": 0.5,
+            "sec": 1.2
+          }
+        ],
+        "onEnd": [
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          },
+          {
+            "part": "creeper",
+            "rate": 1
+          },
+          {
+            "part": "bramble",
+            "rate": 1
+          },
+          {
+            "part": "rose",
+            "rate": 1
+          },
+          {
+            "part": "honeysuckle",
+            "rate": 1
+          }
+        ]
+      },
+      {
+        "id": "feeding",
+        "name": "FEEDING TIME",
+        "lamp": "ch3",
+        "image": "art/chapters/feeding.svg",
+        "intro": [
+          "THE FLYTRAP WANTS SUPPER",
+          "SHAKE FLIES OUT OF THE TOADSTOOLS"
+        ],
+        "time": 55,
+        "shotScore": 2000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": "toads",
+            "count": 6,
+            "say": "SHAKE THE TOADSTOOLS"
+          },
+          {
+            "shot": "trap",
+            "count": 1,
+            "say": "FEED THE FLYTRAP"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.75,
+            "color": "#ff9ab0"
+          },
+          {
+            "room": {
+              "color": "#ff5a6a",
+              "level": 0.7,
+              "sweep": 0.15
+            }
+          },
+          {
+            "part": "honeysuckle",
+            "len": 99
+          }
+        ],
+        "onEnd": [
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          },
+          {
+            "part": "creeper",
+            "rate": 1
+          },
+          {
+            "part": "bramble",
+            "rate": 1
+          },
+          {
+            "part": "rose",
+            "rate": 1
+          },
+          {
+            "part": "honeysuckle",
+            "rate": 1
+          }
+        ]
+      },
+      {
+        "id": "compost",
+        "name": "SOMETHING IN THE COMPOST",
+        "lamp": "ch4",
+        "image": "art/chapters/compost.svg",
+        "intro": [
+          "THE HEAP IS WARM. IT BREATHES",
+          "ROLL OVER IT. SEND IT BACK TO SLEEP"
+        ],
+        "time": 50,
+        "shotScore": 4000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": [
+              "beast",
+              "hatch"
+            ],
+            "count": 4,
+            "say": "ROLL OVER WHAT CRAWLS"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "compost",
+            "on": true
+          },
+          {
+            "quake": 0.5,
+            "sec": 1.6
+          },
+          {
+            "gi": 0.85,
+            "color": "#ecc890"
+          },
+          {
+            "room": {
+              "color": "#7a5228",
+              "level": 0.5,
+              "haze": 0.62
+            }
+          },
+          {
+            "smoke": 0.15,
+            "at": "hatch",
+            "color": "#b8c8a0",
+            "sec": 1
+          }
+        ],
+        "every": {
+          "sec": 9,
+          "do": [
+            [
+              {
+                "quake": 0.25,
+                "sec": 0.7
+              }
+            ],
+            [
+              {
+                "smoke": 0.1,
+                "at": "hatch",
+                "color": "#b8c8a0",
+                "sec": 0.8
+              }
+            ]
+          ]
+        },
+        "onEnd": [
+          {
+            "part": "compost",
+            "on": false
+          },
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          },
+          {
+            "part": "creeper",
+            "rate": 1
+          },
+          {
+            "part": "bramble",
+            "rate": 1
+          },
+          {
+            "part": "rose",
+            "rate": 1
+          },
+          {
+            "part": "honeysuckle",
+            "rate": 1
+          }
+        ]
+      },
+      {
+        "id": "frost",
+        "name": "THE FIRST FROST",
+        "lamp": "ch5",
+        "image": "art/chapters/frost.svg",
+        "intro": [
+          "SOMEBODY LEFT THE DOOR OPEN",
+          "BREAK WHAT IS FROZEN"
+        ],
+        "time": 45,
+        "shotScore": 5000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": "ice",
+            "count": 4,
+            "say": "BREAK FOUR FROZEN VINES"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "creeper",
+            "len": 7
+          },
+          {
+            "part": "bramble",
+            "len": 7
+          },
+          {
+            "part": "rose",
+            "len": 9
+          },
+          {
+            "part": "honeysuckle",
+            "len": 9,
+            "frost": 45
+          },
+          {
+            "gi": 0.8,
+            "color": "#a8d0ff"
+          },
+          {
+            "room": {
+              "color": "#a8d0ff",
+              "level": 0.95,
+              "haze": 0.5
+            }
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "rose",
+            "frost": 0.1
+          },
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          },
+          {
+            "part": "creeper",
+            "rate": 1
+          },
+          {
+            "part": "bramble",
+            "rate": 1
+          },
+          {
+            "part": "rose",
+            "rate": 1
+          },
+          {
+            "part": "honeysuckle",
+            "rate": 1
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "bloom",
+      "name": "EVERYTHING IN BLOOM",
+      "lamp": "finale",
+      "image": "art/chapters/bloom.svg",
+      "intro": [
+        "THE WHOLE HOUSE OPENS AT ONCE",
+        "EVERY LIT SHOT IS A JACKPOT"
+      ],
+      "time": 60,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "flower",
+          "ramp",
+          "gutter",
+          "trap",
+          "pods",
+          "hatch"
+        ],
+        "value": 14000,
+        "step": 1400
+      },
+      "onStart": [
+        {
+          "ballSave": 7
+        },
+        {
+          "part": "creeper",
+          "bloom": true,
+          "rate": 5
+        },
+        {
+          "part": "bramble",
+          "bloom": true,
+          "rate": 5
+        },
+        {
+          "part": "rose",
+          "bloom": true,
+          "rate": 5
+        },
+        {
+          "part": "honeysuckle",
+          "bloom": true,
+          "rate": 5
+        },
+        {
+          "part": "ivyL",
+          "bloom": true,
+          "rate": 5
+        },
+        {
+          "part": "ivyR",
+          "bloom": true,
+          "rate": 5
+        },
+        {
+          "gi": 1.25,
+          "color": "#ffe0f0"
+        },
+        {
+          "room": {
+            "color": "#8a5070",
+            "level": 0.9,
+            "haze": 0.82,
+            "sweep": 0.15
+          }
+        },
+        {
+          "quake": 0.4,
+          "sec": 1.4
+        }
+      ],
+      "every": {
+        "sec": 7,
+        "do": [
+          [
+            {
+              "show": "sweepUp"
+            }
+          ],
+          [
+            {
+              "flash": "all",
+              "dur": 0.3
+            }
+          ]
+        ]
+      },
+      "onEnd": [
+        {
+          "gi": 1
+        },
+        {
+          "room": null
+        },
+        {
+          "part": "creeper",
+          "rate": 1
+        },
+        {
+          "part": "bramble",
+          "rate": 1
+        },
+        {
+          "part": "rose",
+          "rate": 1
+        },
+        {
+          "part": "honeysuckle",
+          "rate": 1
+        },
+        {
+          "part": "ivyL",
+          "rate": 1
+        },
+        {
+          "part": "ivyR",
+          "rate": 1
+        }
+      ]
+    }
+  }
+}

@@ -108,8 +108,8 @@ export default {
     const flat = (m, s) => m.scale(new THREE.Vector3(s, 1, s));
     // the light that spills onto the wood around a lit lamp
     const spill = lit(view, new THREE.CircleGeometry(1, 16).rotateX(-TAU / 4), new THREE.MeshBasicMaterial({ color: 0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
-      lamps.map(({ def }) => flat(place(view.P(def.x, def.y, 0.1)), def.size * 2.4)),
-      'float far = min(1.0, length(at.xz)); outgoingLight += glow * pow(1.0 - far, 2.0);', sawn);
+      lamps.map(({ def }) => flat(place(view.P(def.x, def.y, 0.1)), def.size * 3.4)),
+      'float far = min(1.0, length(at.xz)); outgoingLight += glow * 1.2 * pow(1.0 - far, 3.0);', sawn);
     spill.renderOrder = -1; // under everything else you can see through
     root.add(spill);
     let n = 0;

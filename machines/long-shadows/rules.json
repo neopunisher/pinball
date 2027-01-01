@@ -1,0 +1,420 @@
+{
+  "howTo": [
+    "Shadows are solid. They turn with the sun.",
+    "The obelisk points at an hour stone: hit it.",
+    "LAUNCH holds the sun still, 3 times a ball.",
+    "The well and the stairs begin an hour of the story."
+  ],
+  "action": "holds the sun still for six seconds, three times with every ball",
+  "game": {
+    "balls": 3,
+    "extraBalls": 1,
+    "replay": 450000,
+    "skill": {
+      "top1": 8000,
+      "top2": 20000,
+      "top3": 8000
+    }
+  },
+  "shots": {
+    "strike": {
+      "on": "shadow",
+      "phase": "strike",
+      "lamp": "shotHours",
+      "name": "HOUR STONES"
+    },
+    "well": {
+      "on": "hole",
+      "id": "well",
+      "lamp": "shotWell",
+      "name": "THE WELL"
+    },
+    "stairs": {
+      "on": "ramp",
+      "id": "stairs",
+      "phase": "exit",
+      "lamp": "shotStairs",
+      "name": "THE STAIRS"
+    },
+    "west": {
+      "on": "rollover",
+      "id": "westGate",
+      "lamp": "shotWest",
+      "name": "EVENING GATE"
+    },
+    "east": {
+      "on": "spinner",
+      "id": "eastGate",
+      "lamp": "shotEast",
+      "name": "MORNING GATE"
+    },
+    "steps": {
+      "on": "drop",
+      "lamp": "shotSteps",
+      "name": "PYRAMID"
+    },
+    "tilesL": {
+      "on": "standup",
+      "kind": "west",
+      "lamp": "shotTiles",
+      "name": "TILES"
+    },
+    "tilesR": {
+      "on": "standup",
+      "kind": "east",
+      "lamp": "shotTilesR",
+      "name": "TILES"
+    },
+    "drums": {
+      "on": "bumper",
+      "lamp": "shotDrums",
+      "name": "DRUMS"
+    }
+  },
+  "story": {
+    "name": "The Hours Of A Day",
+    "description": "Two hits on hour stones, pyramid, tiles or gates light the well and the stairs, which begin an hour of the day. After dawn, noon, dusk and night comes the eclipse.",
+    "start": [
+      "well",
+      "stairs"
+    ],
+    "qualify": {
+      "shot": [
+        "strike",
+        "steps",
+        "west",
+        "east",
+        "tilesL",
+        "tilesR"
+      ],
+      "count": 2,
+      "say": "THE WELL AND THE STAIRS ARE LIT"
+    },
+    "chapters": [
+      {
+        "id": "dawn",
+        "name": "FIRST LIGHT",
+        "lamp": "ch1",
+        "image": "art/chapters/dawn.svg",
+        "intro": [
+          "THE SUN COMES UP",
+          "HIT THE LIT STONE"
+        ],
+        "time": 60,
+        "shotScore": 5000,
+        "award": 40000,
+        "goals": [
+          {
+            "shot": "strike",
+            "count": 2,
+            "say": "TWO HOUR STONES"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "sun",
+            "on": true,
+            "time": 0.1,
+            "sec": 1.8,
+            "pace": 0.8
+          },
+          {
+            "gi": 0.8,
+            "color": "#ffb08a"
+          },
+          {
+            "room": {
+              "color": "#c2562e",
+              "level": 0.62
+            }
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "sun",
+            "on": true,
+            "pace": 1
+          }
+        ]
+      },
+      {
+        "id": "noon",
+        "name": "HIGH NOON",
+        "lamp": "ch2",
+        "image": "art/chapters/noon.svg",
+        "intro": [
+          "THE SHADOWS ARE SHORT",
+          "EVERY WAY IS OPEN"
+        ],
+        "time": 50,
+        "shotScore": 5000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": [
+              "stairs",
+              "well"
+            ],
+            "count": 2,
+            "say": "STAIRS OR WELL"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "sun",
+            "on": true,
+            "time": 0.42,
+            "sec": 1.8,
+            "pace": 0.25
+          },
+          {
+            "gi": 1.1,
+            "color": "#fff0c8"
+          },
+          {
+            "room": {
+              "color": "#e8b23a",
+              "level": 1.5
+            }
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "sun",
+            "on": true,
+            "pace": 1
+          }
+        ]
+      },
+      {
+        "id": "dusk",
+        "name": "THE LONG SHADOW",
+        "lamp": "ch3",
+        "image": "art/chapters/dusk.svg",
+        "intro": [
+          "THE SUN GOES DOWN",
+          "TAKE THE PYRAMID BEFORE DARK"
+        ],
+        "time": 65,
+        "shotScore": 5000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": "steps",
+            "count": 1,
+            "say": "ONE PYRAMID TILE"
+          },
+          {
+            "shot": [
+              "west",
+              "east"
+            ],
+            "count": 1,
+            "say": "OUT BY A GATE"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "sun",
+            "on": true,
+            "time": 0.72,
+            "sec": 1.8,
+            "pace": 0.26
+          },
+          {
+            "gi": 0.8,
+            "color": "#ff8a5a"
+          },
+          {
+            "room": {
+              "color": "#c23a1e",
+              "level": 0.6
+            }
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "sun",
+            "on": true,
+            "pace": 1
+          }
+        ]
+      },
+      {
+        "id": "night",
+        "name": "LANTERN LIGHT",
+        "lamp": "ch4",
+        "image": "art/chapters/night.svg",
+        "intro": [
+          "ONE LANTERN IS LIT",
+          "ITS SHADOWS STAND APART"
+        ],
+        "time": 60,
+        "shotScore": 5000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": [
+              "tilesL",
+              "tilesR"
+            ],
+            "count": 2,
+            "say": "WALL TILES"
+          },
+          {
+            "shot": [
+              "stairs",
+              "well"
+            ],
+            "count": 1,
+            "say": "STAIRS OR WELL"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "sun",
+            "on": true,
+            "time": "night",
+            "sec": 1.8,
+            "pace": 0.3
+          },
+          {
+            "part": "lantern",
+            "on": true
+          },
+          {
+            "gi": 0.55,
+            "color": "#9fb4ff"
+          },
+          {
+            "room": {
+              "color": "#2a46a8",
+              "level": 0.42
+            }
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "sun",
+            "on": true,
+            "pace": 1
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "eclipse",
+      "name": "THE ECLIPSE",
+      "lamp": "finale",
+      "image": "art/chapters/eclipse.svg",
+      "intro": [
+        "THE MOON COVERS THE SUN",
+        "EVERY LIT SHOT IS A JACKPOT"
+      ],
+      "time": 60,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "strike",
+          "stairs",
+          "well",
+          "west",
+          "east",
+          "steps"
+        ],
+        "value": 8000,
+        "step": 500
+      },
+      "onStart": [
+        {
+          "ballSave": 9
+        },
+        {
+          "part": "sun",
+          "on": true,
+          "time": 0.1,
+          "sec": 1.2,
+          "pace": 1,
+          "eclipse": true
+        },
+        {
+          "part": "lantern",
+          "on": true
+        },
+        {
+          "quake": 0.5,
+          "sec": 1.8
+        },
+        {
+          "gi": 0.6,
+          "color": "#b8a0ff"
+        },
+        {
+          "room": {
+            "level": 0.4,
+            "haze": 0.4
+          }
+        }
+      ],
+      "every": {
+        "sec": 9,
+        "do": [
+          [
+            {
+              "part": "sun",
+              "on": true,
+              "eclipse": false
+            },
+            {
+              "say": "THE SUN IS BACK"
+            },
+            {
+              "gi": 0.9,
+              "color": "#ffd9a0"
+            },
+            {
+              "room": {
+                "color": "#e8b23a",
+                "level": 1.3
+              }
+            },
+            {
+              "show": "sweepUp"
+            }
+          ],
+          [
+            {
+              "part": "sun",
+              "on": true,
+              "eclipse": true
+            },
+            {
+              "say": "DARK AGAIN"
+            },
+            {
+              "gi": 0.6,
+              "color": "#b8a0ff"
+            },
+            {
+              "room": {
+                "level": 0.4,
+                "haze": 0.4
+              }
+            },
+            {
+              "show": "radial"
+            }
+          ]
+        ]
+      },
+      "onEnd": [
+        {
+          "part": "sun",
+          "on": true,
+          "pace": 1,
+          "eclipse": false
+        }
+      ]
+    }
+  }
+}

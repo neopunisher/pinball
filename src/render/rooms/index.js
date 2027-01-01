@@ -8,6 +8,10 @@ const FILES = {
   bedroom: () => import('./bedroom.js'),
   laboratory: () => import('./laboratory.js'),
   watchparty: () => import('./watchparty.js'),
+  courtyard: () => import('./courtyard.js'),
+  greenhouse: () => import('./greenhouse.js'),
+  teahouse: () => import('./teahouse.js'),
+  seabed: () => import('./seabed.js'),
 };
 const USUAL = 'hall';
 

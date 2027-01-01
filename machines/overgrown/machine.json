@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "overgrown",
+  "name": "Overgrown",
+  "version": "1.0.0",
+  "order": 230,
+  "theme": "future",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "A glasshouse nobody has weeded for a hundred years. The vines grow while you play: cut them back with the ball before they close the lanes, or let one reach the end of its way and bloom.",
+  "plugins": [
+    "plugins/gardener.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

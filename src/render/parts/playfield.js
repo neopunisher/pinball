@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { outlinePath, paintPlayfield } from '../../skins/_paint.js';
 import { outline, rod } from '../detail.js';
+import { Ground, ROOM } from '../ground.js';
 import { cached, made } from '../pbr.js';
 import { pits } from './holes.js';
 import { saw, sawnKey } from './lamps.js';
@@ -85,21 +86,28 @@ export default {
       mat.normalMap.repeat.set(W / VENEER, L / VENEER);
       mat.normalScale.set(0.4, 0.4);
     }
+    // and it is darker where little of the room's light gets in: around what stands on it, and under a ball (see ground.js)
+    const old = view.ground;
+    if (old) view.gone.push(() => old.dispose());
+    const ground = (view.ground = view.pbrOn && view.skin.render?.contact !== false ? new Ground(view) : null);
+    if (ground) { mat.aoMap = ground.texture; mat.color.multiplyScalar(ROOM); }
     mat.onBeforeCompile = (s) => {
+      ground?.ballShade(s, 'position');
       saw(view, sawn, s, 'position.xz');
       s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_NORMALMAP\ndiffuseColor.rgb *= 0.93 + 0.14 * texture2D(normalMap, vNormalMapUv).a;\n#endif');
     };
-    mat.customProgramCacheKey = () => `playfield ${sawnKey(sawn)}`;
+    mat.customProgramCacheKey = () => `playfield ${sawnKey(sawn)} ${!!ground}`;
     view.dyn.playfield = mat;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(W, L).rotateX(-Math.PI / 2), mat);
     mesh.receiveShadow = true;
+    mesh.renderOrder = 1; // after everything that stands on it: what they hide of the wood, and that is much, is not worked out at all
     root.add(mesh);
 
     const wires = (view.dyn.wires = lanes(view).map(({ x, y }, i) => ({ i, at: view.P(x, y), high: 0, was: null })));
     if (!wires.length) return;
     const { r, flat, slot } = WIRE;
     const bent = rod([[-0.6, -flat - 0.4], [0, -flat], [0, flat], [-0.6, flat + 0.4]].map(([h, z]) => new THREE.Vector3(0, h - r, z)), r, { seg: 6 });
-    const steel = new THREE.InstancedMesh(bent, view.stock('rail', 'chrome'), wires.length);
+    const steel = new THREE.InstancedMesh(bent, view.stock('rail', 'chrome').clone(), wires.length); // its own: a material that copies and single pieces share is set up anew whenever the one follows the other
     steel.castShadow = true;
     root.add(steel);
     const gap = new THREE.ShapeGeometry(outline([[-0.17, -slot], [0.17, -slot], [0.17, slot], [-0.17, slot]], 0.16), 3).rotateX(-Math.PI / 2);
@@ -109,7 +117,8 @@ export default {
       view.still(gap.clone(), dark, w.at.clone().setY(0.012), null, false);
     }
   },
-  update({ dyn: { wires }, ballMeshes, physics }) {
+  update({ dyn: { wires }, ballMeshes, physics, ground, shown }) {
+    ground?.follow(shown);
     for (const w of wires) w.high = WIRE.high;
     for (const m of ballMeshes.values()) { // a ball that rolls over a wire presses it down
       const p = m.position;

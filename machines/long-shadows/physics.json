@@ -1,0 +1,15 @@
+{
+  "tiltDeg": 7.1,
+  "drop": {
+    "threshold": 120
+  },
+  "bumper": {
+    "kick": 200
+  },
+  "sling": {
+    "kick": 240
+  },
+  "nudge": {
+    "strength": 28
+  }
+}

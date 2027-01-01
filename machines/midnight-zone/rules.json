@@ -1,0 +1,606 @@
+{
+  "howTo": [
+    "Touch a bubble with the ball: it takes you up.",
+    "LAUNCH pops it. Fall into the clam for a pearl.",
+    "Only a bubble reaches the jellyfish: sting them.",
+    "The lit mouth or the whale ribs start a dive."
+  ],
+  "action": "pops your bubble",
+  "game": {
+    "balls": 3,
+    "extraBalls": 1,
+    "replay": 600000,
+    "skill": {
+      "top1": 8000,
+      "top2": 20000,
+      "top3": 8000
+    }
+  },
+  "shots": {
+    "ride": {
+      "on": "bubble",
+      "phase": "take",
+      "lamp": "shotRide",
+      "name": "A BUBBLE"
+    },
+    "sting": {
+      "on": "bubble",
+      "phase": "sting",
+      "lamp": "shotSting",
+      "name": "JELLYFISH"
+    },
+    "clam": {
+      "on": "kicker",
+      "id": "clam",
+      "lamp": "shotClam",
+      "name": "THE CLAM"
+    },
+    "mouth": {
+      "on": "hole",
+      "id": "gullet",
+      "lamp": "shotMouth",
+      "name": "THE MOUTH"
+    },
+    "lure": {
+      "on": "mover",
+      "id": "lure",
+      "lamp": "shotLure",
+      "name": "THE LURE"
+    },
+    "ribs": {
+      "on": "ramp",
+      "id": "spine",
+      "phase": "exit",
+      "lamp": "shotRibs",
+      "name": "WHALE RIBS"
+    },
+    "worms": {
+      "on": "drop",
+      "lamp": "shotWorms",
+      "name": "TUBE WORMS"
+    },
+    "loop": {
+      "on": "spinner",
+      "id": "seapen",
+      "lamp": "shotLoop",
+      "name": "SEA PEN"
+    },
+    "current": {
+      "on": "zone",
+      "id": "current",
+      "phase": "enter",
+      "lamp": "shotCurrent",
+      "name": "THE CURRENT"
+    },
+    "limpets": {
+      "on": "standup",
+      "kind": "limpet",
+      "lamp": "shotLimpets",
+      "name": "LIMPETS"
+    },
+    "whelks": {
+      "on": "standup",
+      "kind": "whelk",
+      "lamp": "shotWhelks",
+      "name": "WHELKS"
+    },
+    "knock": {
+      "on": "standup",
+      "kind": "shell",
+      "lamp": "shotKnock",
+      "name": "KNOCK"
+    },
+    "garden": {
+      "on": "bumper",
+      "lamp": "shotGarden",
+      "name": "ANEMONES"
+    },
+    "asleep": {
+      "on": "deep",
+      "phase": "asleep",
+      "lamp": "shotUrchin",
+      "name": "THE URCHIN"
+    }
+  },
+  "story": {
+    "name": "The Long Dive",
+    "description": "Three worms, limpets, whelks, knocks, bubbles or pearls light the mouth and the whale ribs, which start the next dive. After five dives everything down here lights up at once.",
+    "start": [
+      "mouth",
+      "ribs"
+    ],
+    "qualify": {
+      "shot": [
+        "worms",
+        "limpets",
+        "whelks",
+        "knock",
+        "ride",
+        "clam"
+      ],
+      "count": 3,
+      "say": "THE MOUTH AND THE RIBS ARE LIT"
+    },
+    "chapters": [
+      {
+        "id": "light",
+        "name": "PAST THE LAST LIGHT",
+        "lamp": "ch1",
+        "image": "art/chapters/light.svg",
+        "intro": [
+          "THE SUN ENDS HERE",
+          "FOLLOW THE CURRENT DOWN"
+        ],
+        "time": 55,
+        "shotScore": 3000,
+        "award": 40000,
+        "goals": [
+          {
+            "shot": [
+              "loop",
+              "current",
+              "ribs"
+            ],
+            "count": 3,
+            "say": "SEA PEN, CURRENT OR RIBS"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.75,
+            "color": "#5fb0ff"
+          },
+          {
+            "room": {
+              "color": "#2f7fd0",
+              "level": 0.45,
+              "haze": 0.45
+            },
+            "sec": 5
+          }
+        ],
+        "every": {
+          "sec": 9,
+          "do": [
+            [
+              {
+                "gi": 0.6,
+                "color": "#4a8fe0"
+              }
+            ],
+            [
+              {
+                "gi": 0.5,
+                "color": "#3a6fc0"
+              }
+            ],
+            [
+              {
+                "gi": 0.42,
+                "color": "#2f54a0"
+              }
+            ]
+          ]
+        },
+        "onEnd": [
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          }
+        ]
+      },
+      {
+        "id": "vents",
+        "name": "THE VENT FIELD",
+        "lamp": "ch2",
+        "image": "art/chapters/vents.svg",
+        "intro": [
+          "THE SEA BED IS BOILING",
+          "RIDE WHAT IT BREATHES"
+        ],
+        "time": 60,
+        "shotScore": 3000,
+        "award": 45000,
+        "goals": [
+          {
+            "shot": "ride",
+            "count": 3,
+            "say": "RIDE THREE BUBBLES"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.7,
+            "color": "#ffb84a"
+          },
+          {
+            "room": {
+              "color": "#ff9a3a",
+              "level": 0.8,
+              "haze": 0.5
+            },
+            "sec": 2
+          },
+          {
+            "quake": 0.4,
+            "sec": 1.2
+          },
+          {
+            "smoke": 0.3,
+            "at": "ventL",
+            "color": "#3a4650",
+            "sec": 2
+          },
+          {
+            "smoke": 0.3,
+            "at": "ventR",
+            "color": "#3a4650",
+            "sec": 2
+          },
+          {
+            "part": "ventL",
+            "on": true,
+            "every": 2.2,
+            "breathe": true
+          },
+          {
+            "part": "ventR",
+            "on": true,
+            "every": 2.2,
+            "breathe": true
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "ventL",
+            "on": true,
+            "every": 4.6,
+            "rise": 15
+          },
+          {
+            "part": "ventR",
+            "on": true,
+            "every": 5.4,
+            "rise": 14
+          },
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          }
+        ]
+      },
+      {
+        "id": "bloom",
+        "name": "THE BLOOM",
+        "lamp": "ch3",
+        "image": "art/chapters/bloom.svg",
+        "intro": [
+          "THE JELLYFISH ARE LIGHTING UP",
+          "STING THEM FROM A BUBBLE"
+        ],
+        "time": 65,
+        "shotScore": 3000,
+        "award": 55000,
+        "goals": [
+          {
+            "shot": "sting",
+            "count": 3,
+            "say": "STING THREE JELLYFISH"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.85,
+            "color": "#ff8fe4"
+          },
+          {
+            "room": {
+              "color": "#a8389a",
+              "level": 0.85,
+              "haze": 0.25,
+              "sweep": 0.12
+            },
+            "sec": 2
+          },
+          {
+            "part": "urchin",
+            "on": false
+          },
+          {
+            "part": "ventL",
+            "on": true,
+            "every": 2.6,
+            "breathe": true
+          },
+          {
+            "part": "ventR",
+            "on": true,
+            "every": 2.6,
+            "breathe": true
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "urchin",
+            "on": true
+          },
+          {
+            "part": "ventL",
+            "on": true,
+            "every": 4.6,
+            "rise": 15
+          },
+          {
+            "part": "ventR",
+            "on": true,
+            "every": 5.4,
+            "rise": 14
+          },
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          }
+        ]
+      },
+      {
+        "id": "passing",
+        "name": "SOMETHING LARGE PASSES",
+        "lamp": "ch4",
+        "image": "art/chapters/passing.svg",
+        "intro": [
+          "KEEP STILL",
+          "ONLY THE LURE IS LIT"
+        ],
+        "time": 60,
+        "shotScore": 4000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": [
+              "lure",
+              "mouth"
+            ],
+            "count": 3,
+            "say": "THE LURE OR THE MOUTH"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.42,
+            "color": "#5a86c8"
+          },
+          {
+            "room": {
+              "color": "#1f3f6a",
+              "level": 0.16,
+              "haze": 0.5
+            },
+            "sec": 2.5
+          },
+          {
+            "quake": 0.5,
+            "sec": 2.5
+          }
+        ],
+        "every": {
+          "sec": 11,
+          "do": [
+            [
+              {
+                "quake": 0.35,
+                "sec": 1.6
+              },
+              {
+                "flash": "mid",
+                "dur": 0.5
+              }
+            ]
+          ]
+        },
+        "onEnd": [
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          }
+        ]
+      },
+      {
+        "id": "pearls",
+        "name": "THE PEARL",
+        "lamp": "ch5",
+        "image": "art/chapters/pearls.svg",
+        "intro": [
+          "THE CLAM HAS OPENED",
+          "FALL IN FROM ABOVE"
+        ],
+        "time": 65,
+        "shotScore": 4000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": [
+              "clam",
+              "worms"
+            ],
+            "count": 3,
+            "say": "THE CLAM OR THE WORMS"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.75,
+            "color": "#b89aff"
+          },
+          {
+            "room": {
+              "color": "#a98aff",
+              "level": 0.8,
+              "haze": 0.3
+            },
+            "sec": 2
+          },
+          {
+            "part": "ventL",
+            "on": true,
+            "every": 2.4,
+            "breathe": true
+          }
+        ],
+        "onEnd": [
+          {
+            "part": "ventL",
+            "on": true,
+            "every": 4.6,
+            "rise": 15
+          },
+          {
+            "part": "ventR",
+            "on": true,
+            "every": 5.4,
+            "rise": 14
+          },
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "glow",
+      "name": "EVERYTHING SHINES",
+      "lamp": "finale",
+      "image": "art/chapters/glow.svg",
+      "intro": [
+        "THE WHOLE SEA LIGHTS UP",
+        "EVERY LIT SHOT IS A JACKPOT"
+      ],
+      "time": 60,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "ride",
+          "sting",
+          "clam",
+          "mouth",
+          "ribs",
+          "loop",
+          "worms"
+        ],
+        "value": 6500,
+        "step": 350
+      },
+      "onStart": [
+        {
+          "ballSave": 9
+        },
+        {
+          "gi": 0.85,
+          "color": "#35f0e0"
+        },
+        {
+          "room": {
+            "color": "#2ab8b4",
+            "level": 1.15,
+            "haze": 0.22,
+            "sweep": 0.2,
+            "lasers": {
+              "n": 12,
+              "form": "fan"
+            }
+          },
+          "sec": 2
+        },
+        {
+          "quake": 0.5,
+          "sec": 2
+        },
+        {
+          "part": "urchin",
+          "on": false
+        },
+        {
+          "part": "ventL",
+          "on": true,
+          "every": 1.6,
+          "rise": 18,
+          "breathe": true
+        },
+        {
+          "part": "ventR",
+          "on": true,
+          "every": 1.6,
+          "rise": 18,
+          "breathe": true
+        }
+      ],
+      "every": {
+        "sec": 6,
+        "do": [
+          [
+            {
+              "show": "sweepUp"
+            },
+            {
+              "room": {
+                "color": "#a8389a",
+                "level": 1.15,
+                "haze": 0.22,
+                "sweep": 0.2
+              },
+              "sec": 2
+            }
+          ],
+          [
+            {
+              "show": "radial"
+            },
+            {
+              "room": {
+                "color": "#2ab8b4",
+                "level": 1.15,
+                "haze": 0.22,
+                "sweep": 0.2
+              },
+              "sec": 2
+            }
+          ]
+        ]
+      },
+      "onEnd": [
+        {
+          "part": "urchin",
+          "on": true
+        },
+        {
+          "part": "ventL",
+          "on": true,
+          "every": 4.6,
+          "rise": 15
+        },
+        {
+          "part": "ventR",
+          "on": true,
+          "every": 5.4,
+          "rise": 14
+        },
+        {
+          "gi": 1
+        },
+        {
+          "room": null
+        }
+      ]
+    }
+  }
+}

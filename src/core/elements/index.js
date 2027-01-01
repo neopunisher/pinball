@@ -80,6 +80,11 @@ import shouts from './shouts.js';
 import needles from './needles.js';
 import ballots from './ballots.js';
 import seesaws from './seesaws.js';
+// shadows that are solid, walls that grow, a line the ball draws, and bubbles that carry it
+import shadows from './shadows.js';
+import vines from './vines.js';
+import inks from './inks.js';
+import bubbles from './bubbles.js';
 
-export const ELEMENTS = [captives, varis, popups, rotos, gallery, discs, zones, bowls, jumps, movers, kickbacks, diverters, cannons, locks, magnasaves, portals, morphs, wells, lasers, fires, clocks, lurkers, shields, contraptions, phantoms, reels, races, chimes, mills, lifts, tippers, nails, tulips, trapdoors, roulettes, splitters, echoes, veils, shouts, needles, ballots, seesaws];
+export const ELEMENTS = [captives, varis, popups, rotos, gallery, discs, zones, bowls, jumps, movers, kickbacks, diverters, cannons, locks, magnasaves, portals, morphs, wells, lasers, fires, clocks, lurkers, shields, contraptions, phantoms, reels, races, chimes, mills, lifts, tippers, nails, tulips, trapdoors, roulettes, splitters, echoes, veils, shouts, needles, ballots, seesaws, shadows, vines, inks, bubbles];
 export const ELEMENT_LISTS = ELEMENTS.map((e) => e.list);

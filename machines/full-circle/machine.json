@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "full-circle",
+  "name": "Full Circle",
+  "version": "1.0.0",
+  "order": 240,
+  "theme": "future",
+  "authors": [
+    {
+      "name": "Carter Cole",
+      "github": "neopunisher"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "description": "An ink painter's room on a still night. The ball is the brush: roll it through the ink and it draws where it goes, and whatever it draws a ring around is yours.",
+  "plugins": [
+    "plugins/brush.js"
+  ],
+  "builtinPlugins": {
+    "disable": [
+      "multiball",
+      "mystery-award"
+    ]
+  }
+}

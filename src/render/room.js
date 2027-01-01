@@ -11,6 +11,11 @@
 //               bedroom      a child's room at night: moonlight through the window, a night-light that throws stars
 //               laboratory   tiles, coils that spark, glass vessels that glow
 //               watchparty   an evening before two big screens with the results of the game on them: sofas, guests, balloons, confetti
+//               courtyard    a sundial garden open to the sky: arches, a dial in the floor, water. Its sun goes where the colour
+//                            and level say: day, dawn and dusk (red), night (blue), an eclipse (below 0.62 without a colour)
+//               greenhouse   an old glasshouse at night: white iron ribs, moonlight through the panes, ferns, palms and a vine, fireflies
+//               teahouse     an ink painter's room at night: straw mats, paper screens, lanterns, the moon in a round window
+//               seabed       the floor of the deep sea: black smokers, tube worms, the bones of a whale, lights that live in black water
 //               (anything else is taken for the hall)
 //     floor, walls    tint what they are made of ('#ffffff' leaves them as they are)
 //     light     colour of the lamps            accent   of what glows by itself (molten metal, windows, crystals, liquids)
@@ -146,6 +151,7 @@ class Room {
     this.lamps = []; // the lamps of the room: { at, hue, k, cone, on: Hanging or null, low: how far under its cord it shines }
     this.sides = [{ color: look.light, k: 1 }, { color: look.light, k: 1 }];
     this.moves = [];
+    this.ordinary = null; // see ordinary() below
     this.screens = [];
     this.joy = { left: 0, right: 0, third: 0 }; // how glad the guests of either side are, 0 to 1
     const arcs = [];
@@ -162,6 +168,7 @@ class Room {
       lamp: (o) => { this.lamps.push({ k: 1, cone: -2, size: 6, low: 0, on: null, ...o, color: o.color ? new THREE.Color(o.color) : null, at: new THREE.Vector3(...(o.at || [0, 0, 0])) }); },
       onMachine: (...sides) => { this.sides = sides.map((o) => ({ ...o, color: new THREE.Color(o.color) })); }, // what falls on the machine from the left, and from the right
       move: (pieces, fn) => { this.moves.push({ part: S.part(pieces), fn }); },
+      ordinary: (fn) => { this.ordinary = fn; }, // a kind that works out its light by itself: fn(room, true) makes it that of an ordinary evening, fn(room, false) what it was
       arc: (o) => { arcs.push(o); },
       screen: (o) => { this.screens.push(new Screen(view, group, o)); },
     });
@@ -248,6 +255,7 @@ class Room {
     const { renderer, scene } = view;
     const { uniforms: u } = shell;
     Object.assign(this, { now: { ...this.usual }, way: { t: 1, sec: 1 } }); // on an ordinary evening, whatever goes on just then
+    this.ordinary?.(this, true);
     this.shine(0);
     if (kind.sun) shell.shadow();
     const hidden = [...this.small.map((o) => o.mesh), ...(shell.below ? [shell.below] : []), ...this.screens.flatMap((o) => [o.mesh, o.under])]; // what is on the screens changes, and this is drawn once
@@ -284,6 +292,7 @@ class Room {
     u.echo.value = this.probe.texture;
     u.haze.value = air;
     Object.assign(this, { now, way });
+    this.ordinary?.(this, false);
   }
 
   // ---- what happens ----------------------------------------------------------

@@ -306,3 +306,54 @@ export function buildBackbox(view) {
   view.world.add(glass);
   view.bbKey = '';
 }
+
+/**
+ * The sheet of glass over the table. All there is to see of it is what it mirrors: the lit scoreboard, upside down and faint
+ * over the far end of the playfield, as strong as real glass shows it from where the camera stands. Only the player's camera
+ * sees it (layer 2), and only from above.
+ */
+export function buildPane(view) {
+  view.pane = null;
+  if (!view.quality.glass || !view.pbrOn || view.skin.render?.pane === false) return;
+  const { geometry: { parameters: { width, height } } } = view.screen;
+  const into = { value: new THREE.Matrix4() };
+  const pane = (view.pane = new THREE.Mesh(new THREE.PlaneGeometry(view.W + 1, view.L).rotateX(-UP), new THREE.ShaderMaterial({
+    name: 'Pane',
+    uniforms: { tBoard: { value: view.bbTex }, uInto: into, uSize: { value: new THREE.Vector2(width, height) } },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec3 vAt;
+      varying vec3 vUp;
+      void main() {
+        vec4 at = modelMatrix * vec4(position, 1.0);
+        vAt = at.xyz;
+        vUp = mat3(modelMatrix) * vec3(0.0, 1.0, 0.0);
+        gl_Position = projectionMatrix * viewMatrix * at;
+      }`,
+    fragmentShader: `uniform sampler2D tBoard;
+      uniform mat4 uInto; // from the room to the board's own glass
+      uniform vec2 uSize;
+      varying vec3 vAt;
+      varying vec3 vUp;
+      void main() {
+        vec3 up = normalize(vUp);
+        vec3 see = normalize(vAt - cameraPosition);
+        vec3 from = (uInto * vec4(vAt, 1.0)).xyz;
+        vec3 way = mat3(uInto) * reflect(see, up);
+        if (way.z > -0.001) discard;
+        vec2 uv = (from.xy - way.xy * from.z / way.z) / uSize + 0.5;
+        vec2 in2 = smoothstep(vec2(0.0), vec2(0.03), uv) * smoothstep(vec2(0.0), vec2(0.03), 1.0 - uv);
+        float much = in2.x * in2.y;
+        if (much <= 0.0) discard;
+        float mirrors = 0.08 + 0.92 * pow(1.0 - clamp(-dot(see, up), 0.0, 1.0), 5.0); // both faces of the glass
+        gl_FragColor = vec4(texture2D(tBoard, uv, 1.0).rgb * min(0.3, mirrors) * much, 1.0);
+      }`,
+  })));
+  pane.position.y = TOP + 0.3;
+  pane.renderOrder = 4;
+  pane.layers.set(2);
+  view.camera.layers.enable(2);
+  pane.onBeforeRender = () => into.value.copy(view.screen.matrixWorld).invert();
+  view.tableRoot.add(pane);
+}

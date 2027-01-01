@@ -1,0 +1,10 @@
+{
+  "tiltDeg": 7,
+  "sling": {
+    "kick": 220
+  },
+  "inks": {
+    "wide": 1.5,
+    "thin": 0.42
+  }
+}

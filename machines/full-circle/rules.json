@@ -1,0 +1,412 @@
+{
+  "howTo": [
+    "Roll over the ink stone: now the ball draws.",
+    "Cross your own line and the ring is closed.",
+    "Red seals inside a ring are yours.",
+    "LAUNCH lifts the brush, to keep ink for later."
+  ],
+  "action": "lifts the brush, and sets it down again",
+  "game": {
+    "balls": 3,
+    "extraBalls": 1,
+    "replay": 500000,
+    "skill": {
+      "top1": 5000,
+      "top2": 10000,
+      "top3": 20000
+    }
+  },
+  "shots": {
+    "ring": {
+      "on": "ink",
+      "phase": "ring",
+      "lamp": "jackpot",
+      "name": "ANY RING"
+    },
+    "moon": {
+      "on": "ink",
+      "id": "moon",
+      "phase": "hit",
+      "lamp": "shotMoon",
+      "name": "THE MOON"
+    },
+    "wheel": {
+      "on": "disc",
+      "id": "wheel",
+      "lamp": "shotMoon",
+      "name": "THE MOON"
+    },
+    "carp": {
+      "on": "brush",
+      "phase": "carp",
+      "lamp": "shotCarp",
+      "name": "THE CARP"
+    },
+    "pond": {
+      "on": "spinner",
+      "id": "reed",
+      "lamp": "shotPond",
+      "name": "ROUND THE POND"
+    },
+    "peak": {
+      "on": "ink",
+      "id": "peak",
+      "phase": "hit",
+      "lamp": "shotPeak",
+      "name": "THE MOUNTAIN"
+    },
+    "bridge": {
+      "on": "ramp",
+      "id": "bridge",
+      "phase": "exit",
+      "lamp": "shotBridge",
+      "name": "THE BRIDGE"
+    },
+    "lamps": {
+      "on": "bumper",
+      "lamp": "shotLamps",
+      "name": "LANTERNS"
+    },
+    "blocksL": {
+      "on": "standup",
+      "kind": "left",
+      "lamp": "shotBlocksL",
+      "name": "LEFT SEAL BLOCKS"
+    },
+    "blocksR": {
+      "on": "standup",
+      "kind": "right",
+      "lamp": "shotBlocksR",
+      "name": "RIGHT SEAL BLOCKS"
+    }
+  },
+  "story": {
+    "name": "One Brush, Five Pictures",
+    "description": "A ring with something in it, or a seal block, lights the bridge and the moon, which begin the next picture. After five pictures the scroll is full, and every ball draws.",
+    "start": [
+      "bridge",
+      "wheel"
+    ],
+    "qualify": {
+      "shot": [
+        "ring",
+        "blocksL",
+        "blocksR"
+      ],
+      "count": 2,
+      "say": "THE NEXT PICTURE WAITS"
+    },
+    "chapters": [
+      {
+        "id": "moon",
+        "name": "THE MOON",
+        "lamp": "ch1",
+        "image": "art/chapters/moon.svg",
+        "intro": [
+          "THE MOON IS IN THE WATER",
+          "DRAW A RING AROUND IT"
+        ],
+        "time": 60,
+        "shotScore": 4000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": "moon",
+            "count": 1,
+            "say": "RING THE MOON"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "stone",
+            "on": true,
+            "line": 260
+          },
+          {
+            "gi": 0.6,
+            "color": "#cfdcff"
+          },
+          {
+            "room": {
+              "color": "#b9ccff",
+              "level": 0.5,
+              "haze": 0.3
+            }
+          }
+        ],
+        "onEnd": [
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          }
+        ]
+      },
+      {
+        "id": "carp",
+        "name": "THE CARP",
+        "lamp": "ch2",
+        "image": "art/chapters/carp.svg",
+        "intro": [
+          "THREE CARP IN A STILL POND",
+          "ROUND THE POND, ROUND THE CARP"
+        ],
+        "time": 60,
+        "shotScore": 4000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": "carp",
+            "count": 6,
+            "say": "RING SIX CARP"
+          }
+        ],
+        "onStart": [
+          {
+            "gi": 0.75,
+            "color": "#8fc4ff"
+          },
+          {
+            "room": {
+              "color": "#6fa4e0",
+              "level": 0.7,
+              "sweep": 0.08,
+              "haze": 0.35
+            }
+          }
+        ],
+        "onEnd": [
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          }
+        ]
+      },
+      {
+        "id": "lanterns",
+        "name": "THE LANTERNS",
+        "lamp": "ch3",
+        "image": "art/chapters/lanterns.svg",
+        "intro": [
+          "THE LANTERNS SWING",
+          "KNOCK THEM ALL AWAKE"
+        ],
+        "time": 60,
+        "shotScore": 3000,
+        "award": 50000,
+        "goals": [
+          {
+            "shot": "lamps",
+            "count": 8,
+            "say": "EIGHT KNOCKS AT THE LANTERNS"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "rain",
+            "on": true,
+            "line": 260
+          },
+          {
+            "gi": 0.55,
+            "color": "#ffb04a"
+          },
+          {
+            "room": {
+              "color": "#ffa040",
+              "level": 0.75
+            }
+          }
+        ],
+        "onEnd": [
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          }
+        ]
+      },
+      {
+        "id": "peak",
+        "name": "THE MOUNTAIN",
+        "lamp": "ch4",
+        "image": "art/chapters/peak.svg",
+        "intro": [
+          "THE MOUNTAIN COMES OUT OF THE MIST",
+          "OVER THE BRIDGE, OR ALL THE WAY ROUND IT"
+        ],
+        "time": 60,
+        "shotScore": 5000,
+        "award": 60000,
+        "goals": [
+          {
+            "shot": [
+              "peak",
+              "bridge"
+            ],
+            "count": 2,
+            "say": "RING IT, OR CROSS THE BRIDGE"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "stone",
+            "on": true,
+            "line": 420
+          },
+          {
+            "smoke": 0.4,
+            "at": "peak",
+            "color": "#f2ede0",
+            "sec": 3
+          },
+          {
+            "quake": 0.3,
+            "sec": 1
+          },
+          {
+            "gi": 0.7,
+            "color": "#dfe8d8"
+          },
+          {
+            "room": {
+              "color": "#c8d8c8",
+              "level": 0.6,
+              "haze": 0.6
+            }
+          }
+        ],
+        "onEnd": [
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          }
+        ]
+      },
+      {
+        "id": "crane",
+        "name": "THE CRANE",
+        "lamp": "ch5",
+        "image": "art/chapters/crane.svg",
+        "intro": [
+          "A CRANE LIFTS OFF THE PAPER",
+          "THREE RINGS BEFORE IT IS GONE"
+        ],
+        "time": 60,
+        "shotScore": 5000,
+        "award": 70000,
+        "goals": [
+          {
+            "shot": "ring",
+            "count": 3,
+            "say": "THREE RINGS WITH SOMETHING IN THEM"
+          }
+        ],
+        "onStart": [
+          {
+            "part": "stone",
+            "on": true,
+            "line": 300
+          },
+          {
+            "gi": 0.9,
+            "color": "#ffffff"
+          },
+          {
+            "room": {
+              "color": "#ffffff",
+              "level": 1.15,
+              "haze": 0.3
+            }
+          }
+        ],
+        "onEnd": [
+          {
+            "gi": 1
+          },
+          {
+            "room": null
+          }
+        ]
+      }
+    ],
+    "finale": {
+      "id": "circle",
+      "name": "FULL CIRCLE",
+      "lamp": "finale",
+      "image": "art/chapters/circle.svg",
+      "intro": [
+        "THE SCROLL IS FULL",
+        "THREE BRUSHES AT ONCE"
+      ],
+      "time": 60,
+      "multiball": 3,
+      "jackpot": {
+        "shots": [
+          "moon",
+          "carp",
+          "peak",
+          "bridge",
+          "ring",
+          "blocksL",
+          "blocksR"
+        ],
+        "value": 8000,
+        "step": 500
+      },
+      "onStart": [
+        {
+          "ballSave": 10
+        },
+        {
+          "part": "stone",
+          "on": true,
+          "line": 420,
+          "dip": true
+        },
+        {
+          "gi": 0.9,
+          "color": "#ffd9a0"
+        },
+        {
+          "room": {
+            "color": "#ffc060",
+            "level": 1.1,
+            "sweep": 0.12,
+            "haze": 0.4
+          }
+        }
+      ],
+      "every": {
+        "sec": 7,
+        "do": [
+          [
+            {
+              "part": "stone",
+              "on": true,
+              "line": 420,
+              "dip": true
+            },
+            {
+              "show": "radial"
+            }
+          ]
+        ]
+      },
+      "onEnd": [
+        {
+          "gi": 1
+        },
+        {
+          "room": null
+        }
+      ]
+    }
+  }
+}

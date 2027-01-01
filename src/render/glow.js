@@ -110,19 +110,29 @@ export class Glow extends UnrealBloomPass {
   }
 }
 
-/** The picture, with the light that `glow` has spread, in the colours of the screen. */
+// how a picture's numbers become those of the screen, with nothing read that was not read before
+const EDGE = 'uniform sampler2D tDiffuse;\nuniform sampler2D tGlow;\nuniform float uEdge;';
+const DARKEN = 'vec2 fromMiddle = vUv - 0.5;\ngl_FragColor.rgb *= 1.0 - uEdge * smoothstep( 0.1, 0.62, dot( fromMiddle, fromMiddle ) );';
+// a screen has 256 steps of brightness, and in a dark room the steps of a slow gradient show as bands: each pixel is rounded up or down by its place
+const FINE = 'gl_FragColor.rgb += ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5 ) / 255.0;';
+
+/**
+ * The picture, with the light that `glow` has spread, in the colours of the screen. edge: how much darker the corners are
+ * than the middle, as through a lens (0: not at all), which draws the eye to the table.
+ */
 export class Screen extends Pass {
-  constructor(glow) {
+  constructor(glow, edge = 0) {
     super();
     this.glow = glow;
     this.needsSwap = false; // or every other picture would be drawn into the first target
-    this.uniforms = { tDiffuse: { value: null }, tGlow: { value: null }, toneMappingExposure: { value: 1 } };
+    this.uniforms = { tDiffuse: { value: null }, tGlow: { value: null }, toneMappingExposure: { value: 1 }, uEdge: { value: edge } };
     this.material = new THREE.RawShaderMaterial({
       name: 'Screen',
       uniforms: this.uniforms,
       vertexShader: OutputShader.vertexShader,
-      fragmentShader: swap(swap(OutputShader.fragmentShader, 'uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\nuniform sampler2D tGlow;'),
-        'gl_FragColor = texture2D( tDiffuse, vUv );', 'gl_FragColor = vec4( texture2D( tDiffuse, vUv ).rgb, 1.0 );\n#ifdef GLOW\ngl_FragColor.rgb += texture2D( tGlow, vUv ).rgb;\n#endif'), // opaque: what is in alpha is not for the page (the floor of a room keeps there how far it is a mirror), or its black would show through
+      fragmentShader: swap(swap(swap(OutputShader.fragmentShader, 'uniform sampler2D tDiffuse;', EDGE),
+        'gl_FragColor = texture2D( tDiffuse, vUv );', `gl_FragColor = vec4( texture2D( tDiffuse, vUv ).rgb, 1.0 );\n#ifdef GLOW\ngl_FragColor.rgb += texture2D( tGlow, vUv ).rgb;\n#endif\n${DARKEN}`), // opaque: what is in alpha is not for the page (the floor of a room keeps there how far it is a mirror), or its black would show through
+        'gl_FragColor = sRGBTransferOETF( gl_FragColor );', `gl_FragColor = sRGBTransferOETF( gl_FragColor );\n${FINE}`),
       depthTest: false,
       depthWrite: false,
     });
